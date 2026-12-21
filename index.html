@@ -1,1 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Ammu — Our Daily Corner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="floating-layer" id="floating-layer" aria-hidden="true"></div>
+
+  <!-- Secret Code Lock Screen -->
+  <section class="lock-screen" id="lock-screen">
+    <div class="lock-card" id="lock-card">
+      <div class="lock-badge" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <div class="lock-eyebrow" id="lock-eyebrow">Private Space</div>
+      <h1 class="lock-title serif" id="lock-title">Just for You &amp; Me</h1>
+      <p class="lock-subtitle" id="lock-subtitle">
+        A quiet little corner made to make your day softer, warmer, and brighter.
+        Enter our secret code to step inside.
+      </p>
+
+      <!-- Step 1: Google Sign-In Authentication (Free Firebase Spark Plan) -->
+      <div class="google-auth-box" id="google-auth-box">
+        <button type="button" class="google-btn" id="google-signin-btn">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+            <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+            <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+            <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <p class="mobile-note" id="google-auth-status">
+          Preview mode: add your free Firebase config in <code>script.js</code> for live Google Sign-In on GitHub Pages.
+        </p>
+      </div>
+
+      <div class="error-msg" id="error-msg" role="alert"></div>
+      <div class="daily-edition-note" id="lock-edition-note"></div>
+    </div>
+  </section>
+
+  <!-- Separate Page 2: Secret Code Identity Page (Shown After Mobile Login) -->
+  <section class="lock-screen hidden" id="identity-screen">
+    <div class="lock-card" id="identity-card">
+      <div class="lock-badge" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v2h20v-2c0-3.3-6.7-5-10-5z"/>
+        </svg>
+      </div>
+      <div class="lock-eyebrow">Step 2 of 2 · Verified</div>
+      <h1 class="lock-title serif">Who's Here Today?</h1>
+      <p class="lock-subtitle">
+        Google Sign-In is confirmed. Enter your personal secret code so we know whether it's <strong>Ammu</strong> or <strong>Me</strong>.
+      </p>
+      <div class="demo-otp-banner" id="mobile-verified-banner">Signed in with Google ✓</div>
+      <form class="secret-form" id="identity-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            type="password"
+            id="mobile-secret-input"
+            class="secret-input"
+            placeholder="Enter your secret code..."
+            aria-label="Secret code to identify user"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-eye"
+            id="mobile-toggle-eye"
+            aria-label="Show secret code"
+            title="Show or hide code"
+          >👁️</button>
+        </div>
+        <button type="submit" class="btn-primary" id="mobile-secret-submit-btn">
+          Confirm &amp; Enter
+        </button>
+      </form>
+      <div class="error-msg" id="identity-error-msg" role="alert"></div>
+      <div class="otp-links" style="justify-content: center; margin-top: 10px;">
+        <button type="button" class="hint-toggle" id="mobile-secret-back-btn">Use a different login</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Unlocked Website -->
+  <main class="app-shell hidden" id="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-heart" id="brand-heart">♥</span>
+        <span class="serif" id="brand-name">Our Little Corner</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn pill-btn-chat" id="chat-btn" aria-label="Open live chat">
+          <span class="chat-dot" id="chat-status-dot"></span>
+          <span>Chat</span>
+          <span class="chat-badge hidden" id="chat-unread-badge">0</span>
+        </button>
+        <button type="button" class="pill-btn" id="lock-btn">Lock 🔒</button>
+      </div>
+    </header>
+
+    <section class="hero-card">
+      <div class="hero-meta-row">
+        <div class="hero-date" id="hero-date">Today</div>
+        <span class="edition-pill" id="edition-pill">Today's Edition</span>
+      </div>
+      <h1 class="hero-title serif" id="hero-greeting">Good day, Ammu</h1>
+      <p class="hero-subtitle" id="hero-subtitle">
+        Whenever life feels busy, loud, or just a little heavy, come here for a soft reset.
+        You're loved more than words can fit on a screen.
+      </p>
+      <div class="morning-wish-box" id="morning-wish-box">
+        <span class="wish-label" id="wish-label">Today's Morning Wish</span>
+        <p class="wish-text serif" id="wish-text"></p>
+      </div>
+      <div class="hero-stats">
+        <span class="stat-chip">Smiles opened: <strong id="stat-smiles">0</strong></span>
+        <span class="stat-chip">Self-care today: <strong id="stat-care">0/5</strong></span>
+        <span class="stat-chip">Coupons: <strong id="stat-coupons">6 left</strong></span>
+      </div>
+    </section>
+
+    <!-- Mood Check-In + Tap for a Smile -->
+    <div class="grid-two">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title serif" id="mood-card-title">How's your heart right now?</h2>
+            <p class="card-desc" id="mood-card-desc">Pick the one that fits this moment best.</p>
+          </div>
+        </div>
+        <div class="mood-pills" id="mood-pills"></div>
+        <div class="mood-response" id="mood-response"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title serif" id="smile-card-title">A Little Reason to Smile</h2>
+            <p class="card-desc" id="smile-card-desc">Tap whenever you need a gentle reminder.</p>
+          </div>
+        </div>
+        <div class="smile-box">
+          <p class="smile-quote serif" id="smile-quote">
+            "Tap the button below whenever you want a sweet note from me."
+          </p>
+        </div>
+        <button type="button" class="btn-primary" id="smile-btn">
+          Give me a smile ✨
+        </button>
+      </section>
+    </div>
+
+    <!-- Open When Letters + Self-Care Checklist -->
+    <div class="grid-two">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title serif" id="open-card-title">Open When...</h2>
+            <p class="card-desc" id="open-card-desc">Little envelopes kept ready for whenever you need them.</p>
+          </div>
+        </div>
+        <div class="open-when-grid" id="open-when-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title serif" id="care-card-title">Gentle Checklist for Today</h2>
+            <p class="card-desc" id="care-card-desc">Small things that help you feel a little lighter.</p>
+          </div>
+          <button type="button" class="pill-btn" id="reset-care-btn">Reset</button>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="care-progress"></div>
+        </div>
+        <ul class="checklist" id="care-list"></ul>
+      </section>
+    </div>
+
+    <!-- Love Coupons -->
+    <section class="card card-full">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title serif" id="coupon-card-title">Redeem Anytime Coupons</h2>
+          <p class="card-desc" id="coupon-card-desc">No expiration date. Tap one to redeem, then show me a screenshot.</p>
+        </div>
+      </div>
+      <div class="coupon-grid" id="coupon-grid"></div>
+    </section>
+
+    <!-- Breathing Corner + Mini Notes -->
+    <div class="grid-two">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title serif" id="breathe-card-title">Quiet Breather</h2>
+            <p class="card-desc" id="breathe-card-desc">Follow the circle for a soft 4-4-4 rhythm.</p>
+          </div>
+        </div>
+        <div class="breathe-area">
+          <div class="breathe-circle" id="breathe-circle">Ready</div>
+          <button type="button" class="btn-secondary" id="breathe-btn">
+            Start 1-minute breather
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title serif" id="note-card-title">Our Little Note Box</h2>
+            <p class="card-desc" id="note-card-desc">Leave a thought, craving, or song saved on this device.</p>
+          </div>
+        </div>
+        <form class="note-form" id="note-form">
+          <input
+            type="text"
+            id="note-input"
+            class="note-input"
+            placeholder="Write something sweet or a craving..."
+            maxlength="140"
+          />
+          <button type="submit" class="btn-secondary" id="note-save-btn">Save</button>
+        </form>
+        <div class="notes-list" id="notes-list"></div>
+      </section>
+    </div>
+
+    <footer class="footer" id="footer-text">
+      Made with love, just for Ammu ♥
+    </footer>
+  </main>
+
+  <!-- Letter Modal -->
+  <div class="modal-backdrop hidden" id="letter-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="modal-close" aria-label="Close letter">×</button>
+      <div class="modal-emoji" id="modal-emoji">💌</div>
+      <h3 class="modal-title serif" id="modal-title">Open when...</h3>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="modal-fav-btn">🤍 Save as favorite</button>
+        <button type="button" class="btn-secondary" id="modal-done-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Chat Drawer -->
+  <div class="chat-backdrop hidden" id="chat-backdrop" aria-hidden="true"></div>
+  <aside class="chat-drawer hidden" id="chat-drawer" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+    <div class="chat-header">
+      <div>
+        <div class="chat-title-row">
+          <h2 class="chat-title serif" id="chat-title">Our Chat</h2>
+          <span class="chat-mode-pill" id="chat-mode-pill">Local</span>
+        </div>
+        <p class="chat-subtitle" id="chat-subtitle">Updates live across tabs · Connect Firebase for 2 phones</p>
+      </div>
+      <div class="chat-header-actions">
+        <button type="button" class="icon-btn" id="chat-sync-toggle" title="Live sync settings" aria-label="Live sync settings">⚙️</button>
+        <button type="button" class="icon-btn" id="chat-close-btn" title="Close chat" aria-label="Close chat">×</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Firebase Live Sync Setup -->
+    <div class="chat-sync-panel hidden" id="chat-sync-panel">
+      <div class="sync-label">Live Sync Across Two Phones (Free Firebase RTDB)</div>
+      <p class="sync-help">
+        Paste your Firebase Realtime Database URL (e.g. <code>https://your-app-default-rtdb.firebaseio.com</code>)
+        so you and Ammu get instant live messages from GitHub Pages.
+      </p>
+      <div class="sync-row">
+        <input type="url" id="firebase-url-input" class="sync-input" placeholder="https://your-db.firebaseio.com" />
+        <button type="button" class="btn-secondary sync-save-btn" id="firebase-save-btn">Connect</button>
+      </div>
+      <div class="sync-row sync-meta-row">
+        <span class="sync-status-text" id="sync-status-text">Currently in local mode (this browser).</span>
+        <button type="button" class="link-btn hidden" id="firebase-disconnect-btn">Disconnect</button>
+      </div>
+    </div>
+
+    <!-- Auto-identified from secret code -->
+    <div class="chat-role-bar">
+      <span class="chat-identity-text" id="chat-identity-text">Signed in as <strong>Ammu</strong></span>
+      <span class="chat-direction-pill" id="chat-direction-pill">Ammu → Me</span>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+
+    <!-- Quick Emoji Reactions -->
+    <div class="chat-quick-bar" aria-label="Quick reactions">
+      <button type="button" class="quick-chip" data-quick="I love you 💕">I love you 💕</button>
+      <button type="button" class="quick-chip" data-quick="Miss you 🥺">Miss you 🥺</button>
+      <button type="button" class="quick-chip" data-quick="Big hug 🤗">Big hug 🤗</button>
+      <button type="button" class="quick-chip" data-quick="Smile! ✨">Smile! ✨</button>
+    </div>
+
+    <!-- Input Form -->
+    <form class="chat-form" id="chat-form" autocomplete="off">
+      <input
+        type="text"
+        id="chat-input"
+        class="chat-input"
+        placeholder="Message to Ammu..."
+        maxlength="400"
+        aria-label="Chat message"
+      />
+      <button type="submit" class="chat-send-btn" id="chat-send-btn" aria-label="Send message">
+        Send
+      </button>
+    </form>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
 
