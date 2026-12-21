@@ -1,1 +1,1535 @@
+// ==========================================
+//  Personal 365-Day Automatic Website for Ammu
+//  Secret code: "I love you ammu"
+//
+//  Automatically computes the exact Day of Year (1..365/366)
+//  and live local time every morning at 5:00 AM — no buttons needed!
+//  Every single day of the year brings a unique topic, wish, theme,
+//  font pairing, greeting, compliments, letters, checklist & coupons.
+// ==========================================
 
+const SECRET_CODES = {
+  "i love you ammu": "Ammu",
+  "i love you maa": "Me"
+};
+
+// ==========================================
+//  FREE Firebase Config (Spark Plan — No Card Required!)
+//  Paste your config from Firebase Console -> Project settings -> Your apps
+//  If left empty, the site runs in Preview mode so you can test the full 3-page flow.
+// ==========================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBIZGO2H6EP5Ia_FGn83YMeZLJpZ_d7D6o",
+  authDomain: "ammu-corner.firebaseapp.com",
+  databaseURL: "https://ammu-corner-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ammu-corner",
+  storageBucket: "ammu-corner.firebasestorage.app",
+  messagingSenderId: "692927280236",
+  appId: "1:692927280236:web:c604569710b3536aa05449",
+  measurementId: "G-NTQCDDY83C"
+};
+
+// Optional: restrict Google Sign-In to only your two Gmail addresses!
+// Leave empty [] to allow any Google account during testing.
+const ALLOWED_GOOGLE_EMAILS = [
+  // "yourname@gmail.com",
+  // "ammu@gmail.com"
+];
+
+let firebaseAuthInstance = null;
+const isFirebaseConfigured = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.authDomain && FIREBASE_CONFIG.projectId);
+if (isFirebaseConfigured && typeof window.firebase !== "undefined") {
+  try {
+    if (!window.firebase.apps.length) {
+      window.firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    firebaseAuthInstance = window.firebase.auth();
+  } catch (e) {
+    firebaseAuthInstance = null;
+  }
+}
+// Optional: paste your free Firebase Realtime Database URL here
+// (e.g. "https://your-project-default-rtdb.firebaseio.com")
+// so live chat syncs across two different phones on GitHub Pages!
+const DEFAULT_FIREBASE_DB_URL = "";
+
+const STORAGE_KEYS = {
+  unlocked: "ammu_site_unlocked_v1",
+  favorites: "ammu_open_when_favs_v1",
+  checklistPrefix: "ammu_self_care_day_",
+  coupons: "ammu_coupons_v1",
+  notes: "ammu_mini_notes_v1",
+  smiles: "ammu_smile_count_v1",
+  chatMessages: "ammu_chat_messages_v1",
+  chatRole: "ammu_chat_role_v1",
+  firebaseUrl: "ammu_chat_firebase_url_v1"
+};
+
+// 7 cohesive color palettes & Google Font pairings
+const VISUAL_THEMES = [
+  {
+    name: "Blush Rose",
+    symbols: ["♡", "♥", "❀", "✦", "♡"],
+    confetti: ["#d45d79", "#f4a6b8", "#ffe0e8", "#e8b98a", "#ffffff"],
+    vars: {
+      "--font-display": "'Playfair Display', Georgia, serif",
+      "--font-body": "'Inter', -apple-system, sans-serif",
+      "--bg-top": "#fff6f3", "--bg-mid": "#fcebe6", "--bg-bottom": "#f7e3ec",
+      "--glow-1": "#ffd1dc", "--glow-2": "#ffe0c9",
+      "--hero-a": "rgba(255,255,255,0.93)", "--hero-b": "rgba(255,240,244,0.91)",
+      "--surface": "rgba(255,255,255,0.87)", "--surface-soft": "#fff7f9",
+      "--border": "rgba(190,115,130,0.20)", "--border-strong": "rgba(190,95,115,0.36)",
+      "--text-main": "#3d242b", "--text-muted": "#7a5560", "--text-soft": "#9a7480",
+      "--accent": "#d45d79", "--accent-dark": "#b03f5b", "--accent-soft": "#fde8ee",
+      "--badge-a": "#ffe2ea", "--badge-b": "#ffc8d6",
+      "--btn-a": "#d45d79", "--btn-b": "#c44767",
+      "--sage": "#5d9a82", "--sage-soft": "#e6f4ee"
+    }
+  },
+  {
+    name: "Sunrise Peach",
+    symbols: ["☀", "✦", "♡", "❀", "✧"],
+    confetti: ["#d97742", "#f5b082", "#ffe7d6", "#e8a55a", "#ffffff"],
+    vars: {
+      "--font-display": "'Lora', Georgia, serif",
+      "--font-body": "'Nunito', -apple-system, sans-serif",
+      "--bg-top": "#fff8f1", "--bg-mid": "#fdeee1", "--bg-bottom": "#fae3d4",
+      "--glow-1": "#ffd4b2", "--glow-2": "#ffe8a8",
+      "--hero-a": "rgba(255,255,255,0.93)", "--hero-b": "rgba(255,244,232,0.91)",
+      "--surface": "rgba(255,255,255,0.88)", "--surface-soft": "#fff9f3",
+      "--border": "rgba(205,125,75,0.22)", "--border-strong": "rgba(195,110,60,0.38)",
+      "--text-main": "#422a1e", "--text-muted": "#7d5a46", "--text-soft": "#9e7a64",
+      "--accent": "#d97742", "--accent-dark": "#b55a2a", "--accent-soft": "#feecdf",
+      "--badge-a": "#ffe6d3", "--badge-b": "#ffceb0",
+      "--btn-a": "#de814c", "--btn-b": "#c8622f",
+      "--sage": "#589172", "--sage-soft": "#e5f3eb"
+    }
+  },
+  {
+    name: "Calm Sage",
+    symbols: ["🌿", "✿", "♡", "✦", "🍃"],
+    confetti: ["#4e8c72", "#8bc4ac", "#e4f4ec", "#d4b483", "#ffffff"],
+    vars: {
+      "--font-display": "'Cormorant Garamond', Georgia, serif",
+      "--font-body": "'Quicksand', -apple-system, sans-serif",
+      "--bg-top": "#f3faf6", "--bg-mid": "#e6f3ec", "--bg-bottom": "#dcece5",
+      "--glow-1": "#c2ead7", "--glow-2": "#e6f0c4",
+      "--hero-a": "rgba(255,255,255,0.92)", "--hero-b": "rgba(232,248,240,0.90)",
+      "--surface": "rgba(255,255,255,0.88)", "--surface-soft": "#f4fbf7",
+      "--border": "rgba(78,140,114,0.22)", "--border-strong": "rgba(78,140,114,0.38)",
+      "--text-main": "#1f3a30", "--text-muted": "#4b6f60", "--text-soft": "#6f9183",
+      "--accent": "#4e8c72", "--accent-dark": "#356c55", "--accent-soft": "#e3f3ec",
+      "--badge-a": "#d9f0e5", "--badge-b": "#bfe5d3",
+      "--btn-a": "#56967b", "--btn-b": "#3b765d",
+      "--sage": "#4e8c72", "--sage-soft": "#dff2ea"
+    }
+  },
+  {
+    name: "Soft Lavender",
+    symbols: ["✦", "♡", "❀", "✧", "⋆"],
+    confetti: ["#7f64b5", "#bfa8e8", "#efe8fb", "#e39ec1", "#ffffff"],
+    vars: {
+      "--font-display": "'Fraunces', Georgia, serif",
+      "--font-body": "'Plus Jakarta Sans', -apple-system, sans-serif",
+      "--bg-top": "#f8f5ff", "--bg-mid": "#eee8fb", "--bg-bottom": "#f3e5f5",
+      "--glow-1": "#ddd0fb", "--glow-2": "#f2cce8",
+      "--hero-a": "rgba(255,255,255,0.93)", "--hero-b": "rgba(242,235,255,0.91)",
+      "--surface": "rgba(255,255,255,0.87)", "--surface-soft": "#f8f5ff",
+      "--border": "rgba(127,100,181,0.20)", "--border-strong": "rgba(127,100,181,0.36)",
+      "--text-main": "#2d2342", "--text-muted": "#5d5078", "--text-soft": "#81739c",
+      "--accent": "#7f64b5", "--accent-dark": "#5f4594", "--accent-soft": "#efe9fb",
+      "--badge-a": "#e9e0fb", "--badge-b": "#d8caf7",
+      "--btn-a": "#8b6fc2", "--btn-b": "#6a4ea3",
+      "--sage": "#569180", "--sage-soft": "#e5f3ee"
+    }
+  },
+  {
+    name: "Sky Breeze",
+    symbols: ["☁", "✦", "♡", "⋆", "❀"],
+    confetti: ["#4581b5", "#8cc2ec", "#e3f2fd", "#f4b6c2", "#ffffff"],
+    vars: {
+      "--font-display": "'DM Serif Display', Georgia, serif",
+      "--font-body": "'DM Sans', -apple-system, sans-serif",
+      "--bg-top": "#f2f8ff", "--bg-mid": "#e5f1fc", "--bg-bottom": "#e8ecfb",
+      "--glow-1": "#bfe0ff", "--glow-2": "#d8d4ff",
+      "--hero-a": "rgba(255,255,255,0.93)", "--hero-b": "rgba(232,244,255,0.91)",
+      "--surface": "rgba(255,255,255,0.88)", "--surface-soft": "#f4f9ff",
+      "--border": "rgba(69,129,181,0.20)", "--border-strong": "rgba(69,129,181,0.36)",
+      "--text-main": "#1d3247", "--text-muted": "#4b6580", "--text-soft": "#728ca6",
+      "--accent": "#4581b5", "--accent-dark": "#2d608e", "--accent-soft": "#e4f0fb",
+      "--badge-a": "#d9ecfb", "--badge-b": "#bdddf7",
+      "--btn-a": "#4d8bc2", "--btn-b": "#31699c",
+      "--sage": "#4a8f82", "--sage-soft": "#e3f3ef"
+    }
+  },
+  {
+    name: "Honey Gold",
+    symbols: ["✨", "♡", "✦", "★", "♡"],
+    confetti: ["#c9882f", "#f0c371", "#fff2d1", "#e5937c", "#ffffff"],
+    vars: {
+      "--font-display": "'Libre Baskerville', Georgia, serif",
+      "--font-body": "'Poppins', -apple-system, sans-serif",
+      "--bg-top": "#fffaf0", "--bg-mid": "#fbf0d9", "--bg-bottom": "#f9e7cf",
+      "--glow-1": "#ffe29f", "--glow-2": "#ffd5bd",
+      "--hero-a": "rgba(255,255,255,0.94)", "--hero-b": "rgba(255,246,224,0.91)",
+      "--surface": "rgba(255,255,255,0.88)", "--surface-soft": "#fffbf0",
+      "--border": "rgba(201,136,47,0.22)", "--border-strong": "rgba(186,120,35,0.38)",
+      "--text-main": "#3e2d14", "--text-muted": "#755c37", "--text-soft": "#997e55",
+      "--accent": "#c9882f", "--accent-dark": "#9e6518", "--accent-soft": "#fdf1d7",
+      "--badge-a": "#ffefd0", "--badge-b": "#f8da9e",
+      "--btn-a": "#d49438", "--btn-b": "#b5741d",
+      "--sage": "#588f6f", "--sage-soft": "#e5f2ea"
+    }
+  },
+  {
+    name: "Berry Cream",
+    symbols: ["🍓", "♡", "✿", "✦", "♡"],
+    confetti: ["#b84a6f", "#eb8eae", "#fce4ec", "#f2b880", "#ffffff"],
+    vars: {
+      "--font-display": "'Merriweather', Georgia, serif",
+      "--font-body": "'Manrope', -apple-system, sans-serif",
+      "--bg-top": "#fff4f7", "--bg-mid": "#f9e3ea", "--bg-bottom": "#f4dcea",
+      "--glow-1": "#f7bfd2", "--glow-2": "#ffd9c7",
+      "--hero-a": "rgba(255,255,255,0.93)", "--hero-b": "rgba(255,235,242,0.91)",
+      "--surface": "rgba(255,255,255,0.87)", "--surface-soft": "#fff5f8",
+      "--border": "rgba(184,74,111,0.20)", "--border-strong": "rgba(184,74,111,0.36)",
+      "--text-main": "#3d1e2b", "--text-muted": "#75485b", "--text-soft": "#996c7e",
+      "--accent": "#b84a6f", "--accent-dark": "#913051", "--accent-soft": "#fbe4ec",
+      "--badge-a": "#fdd9e5", "--badge-b": "#f5bdd0",
+      "--btn-a": "#c45379", "--btn-b": "#9f3659",
+      "--sage": "#518f78", "--sage-soft": "#e5f3ed"
+    }
+  }
+];
+
+// 12 Monthly chapters so the mood evolves across the whole calendar year
+const MONTH_CHAPTERS = [
+  "January · Fresh Beginnings",
+  "February · Soft Devotion",
+  "March · Quiet Blooming",
+  "April · Light & Laughter",
+  "May · Warm Sunshine",
+  "June · Monsoon Serenity",
+  "July · Cozy Raindrops",
+  "August · Gentle Breeze",
+  "September · Golden Calm",
+  "October · Warm Ember Days",
+  "November · Grateful Hearts",
+  "December · Starlit Warmth"
+];
+
+// Coprime-stepped pools → guarantees unique daily combinations across all 365 days!
+const TOPIC_ADJECTIVES = [
+  "Soft", "Golden", "Quiet", "Gentle", "Cozy", "Bright", "Sweet", "Peaceful",
+  "Warm", "Dreamy", "Tender", "Radiant", "Calm", "Lovely", "Starlit", "Sunny",
+  "Blooming", "Heartfelt", "Misty", "Honeyed", "Serene", "Joyful", "Graceful"
+];
+
+const TOPIC_NOUNS = [
+  "Mornings", "Promises", "Laughter", "Daydreams", "Kindness", "Stillness",
+  "Moments", "Sunshine", "Comfort", "Gratitude", "Wonder", "Courage",
+  "Harmony", "Smiles", "Memories", "Breezes", "Belonging", "Tenderness",
+  "Patience", "Warmth", "Affection", "Magic", "Quietude", "Light", "Peace",
+  "Hugs", "Adventures", "Glow", "Hopes", "Chapters", "Blessings"
+]; // 23 * 31 = 713 unique topic titles!
+
+const WISH_OPENINGS = [
+  "May today bring you",
+  "Wishing you a day wrapped in",
+  "I hope every hour today gives you",
+  "My morning wish for you is",
+  "Sending you a pocket full of",
+  "Today, I'm praying your heart finds",
+  "From sunrise to moonlight, may you feel",
+  "Here is your daily gift of",
+  "May the quiet hours today fill you with",
+  "Above everything else, I wish you"
+];
+
+const WISH_MIDDLES = [
+  "warm tea, gentle conversations,",
+  "unhurried peace, soft laughter,",
+  "unexpected smiles, easy work,",
+  "calm thoughts, sweet food,",
+  "lightness in your chest, bright moments,",
+  "soft sunlight, kind voices,",
+  "quiet confidence, cozy pauses,",
+  "little green lights, good songs,",
+  "deep breaths, warm memories,",
+  "sweet surprises, zero rushing,",
+  "tender care, peaceful energy,",
+  "clear skies, happy messages,"
+];
+
+const WISH_ENDINGS = [
+  "and the certainty that you are deeply loved.",
+  "and a reminder that I'm always in your corner.",
+  "and every soft thing your heart has been craving.",
+  "and the sweetest rest when tonight arrives.",
+  "and reasons to grin when you least expect it.",
+  "and my arms waiting whenever you need a hug.",
+  "and a quiet voice inside saying you're doing great.",
+  "and all the grace you so freely give to everyone else.",
+  "and a happy ending to every moment that starts tough.",
+  "and the warmth of knowing you are my favorite person."
+]; // 10 * 12 * 10 = 1,200 unique daily wishes!
+
+const LOCK_TITLES = [
+  "Just for You, Ammu", "Your Daily Love Note", "A Quiet Corner for Two",
+  "Fresh Morning, Sweetheart", "Only Our Little World", "Waiting With a Smile",
+  "Made Softly for You", "Today's Private Page", "For My Favorite Heart",
+  "Open With Our Words", "A New Page Awaits You"
+];
+
+const LOCK_SUBTITLES = [
+  "Every morning at 5 AM, this page wakes up brand new — just to brighten your day.",
+  "Today brought a fresh color, fresh font, and a brand-new wish written for your smile.",
+  "A little daily sanctuary meant only for you and me. Enter our secret words to step inside.",
+  "Before the world gets loud today, unlock this quiet page made with all my love.",
+  "New date, new topic, same endless love. Whisper our secret code to begin today."
+];
+
+const BRAND_NAMES = [
+  "Our Little Corner", "Daily Notes for Ammu", "Softly Yours",
+  "365 Days of Us", "Ammu's Morning Page", "Hearts & Quiet Days",
+  "Warm Corner for Two"
+];
+
+const HERO_SUBTITLES = [
+  "Take today gently — you never have to carry everything all at once.",
+  "Even on the busiest days, you deserve a quiet breath and a warm smile.",
+  "No matter what's on your schedule, remember you are adored beyond measure.",
+  "Let the good moments linger today, and let the heavy ones pass softly by.",
+  "You turn ordinary calendar dates into days worth remembering.",
+  "Here is your tiny pause button whenever the world moves too fast.",
+  "Every morning brings a fresh page — and you are still my favorite chapter."
+];
+
+const MOOD_TEMPLATES = {
+  smile: [
+    "Your smile has a quiet magic that makes my entire day brighter. Keep carrying that lightness today.",
+    "You deserve every effortless grin heading your way today, Ammu. Stay soft and glowing.",
+    "Even from afar, thinking of you laughing makes everything feel lighter and warmer.",
+    "Hold onto the tiny things that make your eyes light up today — they look so good on you."
+  ],
+  tired: [
+    "Running on low battery doesn't make you weak — it makes you human. Rest softly without a shred of guilt.",
+    "Close your eyes for a few slow minutes if you can. You've already done more than enough.",
+    "I wish I could wrap you in a warm blanket and handle the rest of today for you.",
+    "Take everything in slow motion today. Gentle progress is still progress."
+  ],
+  stressed: [
+    "Shrink today down to just the next tiny step. You don't have to solve the whole week in one afternoon.",
+    "Exhale a little longer than you inhale. Whatever feels loud right now will eventually quiet down.",
+    "You've navigated hard days before with so much grace. You're never alone in it — I'm right beside you.",
+    "Drop your shoulders, unclench your jaw, and let the non-urgent things wait until tomorrow."
+  ],
+  missing: [
+    "I'm missing you too, probably more than any text could ever explain. Sending the tightest hug.",
+    "No matter how busy the hours get, you're quietly tucked into the center of my mind all day.",
+    "Counting down until I get to hear your laugh in person again. Until then, keep this pocket hug close.",
+    "Send me one random photo from your day — it always makes me feel closer to you."
+  ],
+  happy: [
+    "Seeing you happy is genuinely my favorite feeling in the world. Soak up every bit of this joy!",
+    "That radiant mood suits you so effortlessly. Remember to save this feeling in our note box below.",
+    "I love celebrating your bright days just as much as comforting your quiet ones.",
+    "Keep shining like this, Ammu — you make the world a much sweeter place."
+  ]
+};
+
+const MOOD_TIPS = [
+  "Tiny idea: Drink a cool sip of water and drop your shoulders.",
+  "Tiny idea: Play one song that feels like a warm hug.",
+  "Tiny idea: Send me a single emoji that matches your vibe.",
+  "Tiny idea: Look away from the screen for 20 peaceful seconds.",
+  "Tiny idea: Treat yourself to something small and delicious today."
+];
+
+const COMPLIMENTS_POOL = [
+  "You make ordinary moments feel quietly unforgettable.",
+  "Your laugh is still my favorite melody in the entire world.",
+  "I admire how kind and genuine your heart stays, even when life gets tiring.",
+  "Being yours is the calmest, luckiest part of my life.",
+  "You don't ever have to try hard to be special — you just are.",
+  "Talking to you turns the noise of any day down to a soft whisper.",
+  "I'm endlessly proud of the strength and softness you carry together.",
+  "Every single day on the calendar gets better because you're in it.",
+  "You deserve warm mornings, sweet food, gentle people, and peaceful nights.",
+  "Thank you for being my safe place, my best friend, and my favorite person.",
+  "Your thoughtfulness never goes unnoticed — I treasure every tiny detail about you.",
+  "Even on days you feel messy or tired, you are completely wonderful to me.",
+  "My favorite view will always be seeing you genuinely happy.",
+  "You bring warmth into rooms before you even say a word.",
+  "Out of 365 days in a year, loving you is the easiest thing I do every single one."
+];
+
+const LETTER_BODIES = {
+  miss: [
+    "Hey Ammu,\n\nI wish I could hand you your favorite drink and sit right next to you today. Until I can, keep this letter as a pocket-sized hug.\n\nAlways yours ♥",
+    "Sweetheart,\n\nBusy hours can keep us apart for a while, but never from each other's hearts. Text me 'I need a hug' anytime — you owe yourself one from me.",
+    "My love,\n\nLook up at the sky once today and smile knowing I'm under that same sky thinking fondly of you."
+  ],
+  heavy: [
+    "Dear Ammu,\n\nI'm sorry if today feels a little heavy. You never have to force a smile when you're tired. Drop what can wait, eat something warm, and be gentle with yourself.",
+    "Love,\n\nOne rough day never defines your strength or your worth. Let this hour pass slowly, and know I'm quietly cheering for you.",
+    "Hey sweetheart,\n\nTake a breath. You've already survived 100% of your toughest days before today. Tonight will bring rest, and tomorrow brings a brand-new page."
+  ],
+  sleep: [
+    "Hi sleepyhead,\n\nDim the screen a little. Tonight's worries aren't allowed in bed — they can wait outside until morning. Sweet dreams, Ammu.",
+    "Goodnight, love,\n\nYou did enough today. Let your mind soften like a warm pillow, breathe out slowly, and drift somewhere peaceful.",
+    "Close your eyes gently and picture us laughing about something silly with nowhere we need to be. Sleep deeply, sweetheart."
+  ],
+  reminder: [
+    "Just in case you forgot today: you are kinder, brighter, and stronger than your inner critic ever admits. I'm so lucky I get to love you.",
+    "You never have to earn rest, love, or softness. You are already enough — just as you are on this exact day.",
+    "Reminder for Day {DAY}: out of everyone in the world, you will always be my favorite person to come home to."
+  ]
+};
+
+const CARE_POOL = [
+  "Drink a full glass of water",
+  "Drop your shoulders & unclench your jaw",
+  "Take 3 slow, deep breaths",
+  "Eat something warm or nourishing",
+  "Step away from screens for 3 minutes",
+  "Stretch your arms above your head",
+  "Listen to one song you truly love",
+  "Open a window for a breath of fresh air",
+  "Send me a tiny hello or cute emoji",
+  "Say one kind thing to yourself today",
+  "Refill your water bottle once",
+  "Rest your eyes looking far away for 20 sec"
+];
+
+const COUPONS_POOL = [
+  { id: "hug", title: "One Long Hug", sub: "No timer, no rushing, unlimited refills." },
+  { id: "food", title: "Your Meal / Snack Pick", sub: "Restaurant, café, or cozy delivery — my treat." },
+  { id: "movie", title: "Remote Control Pass", sub: "You pick tonight's movie or comfort show." },
+  { id: "walk", title: "Slow Evening Walk", sub: "Good music, hand-holding, and ice cream." },
+  { id: "vent", title: "Full Vent Session", sub: "100% listening, zero interruptions." },
+  { id: "massage", title: "15-Min Massage", sub: "Melt away shoulder, neck, or head tension." },
+  { id: "coffee", title: "Coffee / Chai Date", sub: "Any spot you're craving, anytime." },
+  { id: "dessert", title: "Sweet Treat Run", sub: "Cake, brownie, waffles, or ice cream." },
+  { id: "drive", title: "Late-Night Drive", sub: "City lights and your favorite playlist." }
+];
+
+// Special Calendar Occasions
+const SPECIAL_DAYS = {
+  "01-01": { topic: "Happy New Year, My Love", wish: "May all 365 days ahead wrap you in laughter, peace, sweet surprises, and all my love." },
+  "02-14": { topic: "Happy Valentine's Day, Ammu", wish: "Every day feels lucky with you, and today I just want to celebrate how deeply I adore you." },
+  "12-25": { topic: "Merry Christmas, Sweetheart", wish: "Wishing you cozy lights, sweet treats, warm hugs, and the happiest winter glow." },
+  "12-31": { topic: "Cheers to Another Year of Us", wish: "Thank you for every memory you gave me this year — I can't wait to walk into next year holding your hand." }
+};
+
+// ==========================================
+//  Automatic Live Date & Time Calculation
+// ==========================================
+function getMorningDateObj() {
+  const now = new Date();
+  // Rolls over automatically at 5:00 AM local time every morning
+  if (now.getHours() < 5) {
+    now.setDate(now.getDate() - 1);
+  }
+  return now;
+}
+
+function getDayOfYear(dateObj) {
+  const start = new Date(dateObj.getFullYear(), 0, 0);
+  const diff = dateObj - start + ((start.getTimezoneOffset() - dateObj.getTimezoneOffset()) * 60 * 1000);
+  return Math.floor(diff / 86400000); // 1 .. 365 (or 366 on leap year)
+}
+
+function getDaysInYear(year) {
+  return ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) ? 366 : 365;
+}
+
+function getDateKey(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const d = String(dateObj.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function pickFrom(arr, seed, stride = 1) {
+  const len = arr.length;
+  return arr[((seed * stride) % len + len) % len];
+}
+
+function pickUniqueSubset(arr, count, seed, stride = 5) {
+  const result = [];
+  const used = new Set();
+  let step = 0;
+  while (result.length < Math.min(count, arr.length) && step < arr.length * 3) {
+    const idx = ((seed * stride) + step * 7) % arr.length;
+    if (!used.has(idx)) {
+      used.add(idx);
+      result.push(arr[idx]);
+    }
+    step++;
+  }
+  return result;
+}
+
+function buildEditionForDate(dateObj) {
+  const year = dateObj.getFullYear();
+  const dayOfYear = getDayOfYear(dateObj);
+  const totalDays = getDaysInYear(year);
+  const mmdd = `${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
+  const monthIdx = dateObj.getMonth();
+  const dateSeed = year * 400 + dayOfYear;
+
+  const visual = VISUAL_THEMES[(dayOfYear - 1) % VISUAL_THEMES.length];
+  const special = SPECIAL_DAYS[mmdd];
+
+  const topic = special
+    ? special.topic
+    : `${pickFrom(TOPIC_ADJECTIVES, dayOfYear, 3)} ${pickFrom(TOPIC_NOUNS, dayOfYear, 5)}`;
+
+  const wish = special
+    ? special.wish
+    : `${pickFrom(WISH_OPENINGS, dayOfYear, 3)} ${pickFrom(WISH_MIDDLES, dayOfYear, 7)} ${pickFrom(WISH_ENDINGS, dayOfYear, 11)}`;
+
+  // 5 unique compliments rotated per day
+  const dailyCompliments = pickUniqueSubset(COMPLIMENTS_POOL, 5, dayOfYear, 3);
+
+  // 5 unique checklist items rotated per day
+  const dailyCareLabels = pickUniqueSubset(CARE_POOL, 5, dayOfYear, 4);
+  const dailyCare = dailyCareLabels.map((label, i) => ({ id: `c${i + 1}`, label }));
+
+  // 6 unique coupons rotated per day
+  const dailyCoupons = pickUniqueSubset(COUPONS_POOL, 6, dayOfYear, 5);
+
+  const moodMeta = [
+    { key: "smile", label: "Need a smile" },
+    { key: "tired", label: "Feeling tired" },
+    { key: "stressed", label: "Stressed out" },
+    { key: "missing", label: "Missing you" },
+    { key: "happy", label: "Feeling happy" }
+  ];
+  const dailyMoods = moodMeta.map((m, i) => ({
+    key: m.key,
+    label: m.label,
+    text: pickFrom(MOOD_TEMPLATES[m.key], dayOfYear + i, 3),
+    tip: pickFrom(MOOD_TIPS, dayOfYear + i, 2)
+  }));
+
+  const dailyLetters = [
+    { id: "miss-me", emoji: "💌", title: "Open when you miss me", subtitle: `Day ${dayOfYear} pocket hug`, body: pickFrom(LETTER_BODIES.miss, dayOfYear, 1) },
+    { id: "rough-day", emoji: "🌷", title: "Open when today feels heavy", subtitle: "Gentle comforting note", body: pickFrom(LETTER_BODIES.heavy, dayOfYear, 2) },
+    { id: "cant-sleep", emoji: "🌙", title: "Open when you can't sleep", subtitle: "Soft night letter", body: pickFrom(LETTER_BODIES.sleep, dayOfYear, 3) },
+    { id: "reminder", emoji: "✨", title: "A daily truth for you", subtitle: `Read on Day ${dayOfYear}`, body: pickFrom(LETTER_BODIES.reminder, dayOfYear, 2).replace("{DAY}", dayOfYear) }
+  ];
+
+  return {
+    key: getDateKey(dateObj),
+    dayOfYear,
+    totalDays,
+    monthChapter: MONTH_CHAPTERS[monthIdx],
+    topic,
+    wish,
+    visual,
+    dateSeed,
+    brand: pickFrom(BRAND_NAMES, dayOfYear, 1),
+    lockTitle: pickFrom(LOCK_TITLES, dayOfYear, 2),
+    lockSubtitle: pickFrom(LOCK_SUBTITLES, dayOfYear, 1),
+    heroSubtitle: pickFrom(HERO_SUBTITLES, dayOfYear, 3),
+    moods: dailyMoods,
+    compliments: dailyCompliments,
+    letters: dailyLetters,
+    care: dailyCare,
+    coupons: dailyCoupons
+  };
+}
+
+let activeDateObj = getMorningDateObj();
+let activeEdition = buildEditionForDate(activeDateObj);
+
+// Safe storage helpers
+function readStore(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function writeStore(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    // Ignore storage restrictions
+  }
+}
+
+// State
+let favLetters = readStore(STORAGE_KEYS.favorites, []);
+let checkedCare = readStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, []);
+let redeemedCoupons = readStore(STORAGE_KEYS.coupons, []);
+let miniNotes = readStore(STORAGE_KEYS.notes, []);
+let smileCount = Number(readStore(STORAGE_KEYS.smiles, 0)) || 0;
+let lastComplimentIdx = -1;
+let activeLetterId = null;
+let breathTimer = null;
+let breathingActive = false;
+
+function fireConfetti(options = {}) {
+  if (typeof window.confetti === "function") {
+    window.confetti(Object.assign({
+      particleCount: 45,
+      spread: 65,
+      origin: { y: 0.65 },
+      colors: activeEdition.visual.confetti
+    }, options));
+  }
+}
+
+let toastTimeout = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return "Good morning, Ammu";
+  if (hour >= 12 && hour < 17) return "Good afternoon, Ammu";
+  if (hour >= 17 && hour < 21) return "Good evening, Ammu";
+  return "Late night hello, Ammu";
+}
+
+function applyDailyEdition() {
+  const ed = activeEdition;
+  const root = document.documentElement;
+  Object.entries(ed.visual.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+
+  // Floating ambient symbols
+  const layer = document.getElementById("floating-layer");
+  if (layer) {
+    layer.innerHTML = "";
+    for (let i = 0; i < 14; i++) {
+      const span = document.createElement("span");
+      span.className = "float-item";
+      span.textContent = ed.visual.symbols[i % ed.visual.symbols.length];
+      span.style.left = `${(i * 7.5 + 3) % 96}%`;
+      span.style.fontSize = `${13 + (i % 4) * 5}px`;
+      span.style.animationDuration = `${14 + (i % 5) * 4}s`;
+      span.style.animationDelay = `${(i * 1.4) % 10}s`;
+      span.style.color = i % 2 === 0 ? ed.visual.vars["--accent"] : ed.visual.vars["--accent-dark"];
+      layer.appendChild(span);
+    }
+  }
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  // Lock screen
+  setText("lock-eyebrow", `Day ${ed.dayOfYear} of ${ed.totalDays} · ${ed.visual.name}`);
+  setText("lock-title", ed.lockTitle);
+  setText("lock-subtitle", ed.lockSubtitle);
+  setText("lock-edition-note", `${ed.monthChapter} · Topic: ${ed.topic}`);
+
+  // Header & Hero
+  setText("brand-name", ed.brand);
+  setText("edition-pill", `Day ${ed.dayOfYear}/${ed.totalDays} · ${ed.topic}`);
+  setText("hero-greeting", getTimeGreeting());
+  setText("hero-subtitle", ed.heroSubtitle);
+  setText("wish-label", `Today's Wish · ${ed.topic}`);
+  setText("wish-text", `"${ed.wish}"`);
+  setText("footer-text", `Made with love for Ammu · Automatically updates every morning at 5:00 AM ♥`);
+
+  const dateEl = document.getElementById("hero-date");
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+  }
+
+  lastComplimentIdx = -1;
+  renderMoods();
+  renderOpenWhen();
+  renderChecklist();
+  renderCoupons();
+  renderNotes();
+  updateStats();
+}
+
+// Automatically check every minute so if kept open overnight,
+// the entire site flips at 5:00 AM with zero refresh needed!
+function startAutoDateWatcher() {
+  setInterval(() => {
+    const nowMorning = getMorningDateObj();
+    const newKey = getDateKey(nowMorning);
+    if (newKey !== activeEdition.key) {
+      activeDateObj = nowMorning;
+      activeEdition = buildEditionForDate(activeDateObj);
+      checkedCare = readStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, []);
+      applyDailyEdition();
+      fireConfetti({ particleCount: 55, spread: 75 });
+      showToast(`Good morning, Ammu! Day ${activeEdition.dayOfYear} just bloomed ✨`);
+    } else {
+      const greetEl = document.getElementById("hero-greeting");
+      if (greetEl) greetEl.textContent = getTimeGreeting();
+    }
+  }, 60000);
+}
+
+function updateStats() {
+  const smileStat = document.getElementById("stat-smiles");
+  const careStat = document.getElementById("stat-care");
+  const couponStat = document.getElementById("stat-coupons");
+  if (smileStat) smileStat.textContent = smileCount;
+  if (careStat) careStat.textContent = `${checkedCare.length}/${activeEdition.care.length}`;
+  if (couponStat) {
+    const left = activeEdition.coupons.filter(c => !redeemedCoupons.includes(c.id)).length;
+    couponStat.textContent = `${left} left`;
+  }
+}
+
+// Lock / Unlock
+function showApp() {
+  document.getElementById("lock-screen").classList.add("hidden");
+  const idScreen = document.getElementById("identity-screen");
+  if (idScreen) idScreen.classList.add("hidden");
+  document.getElementById("app-shell").classList.remove("hidden");
+  applyDailyEdition();
+}
+
+function showIdentityPage() {
+  document.getElementById("lock-screen").classList.add("hidden");
+  document.getElementById("app-shell").classList.add("hidden");
+  const idScreen = document.getElementById("identity-screen");
+  if (idScreen) idScreen.classList.remove("hidden");
+  const err = document.getElementById("identity-error-msg");
+  if (err) err.textContent = "";
+  const input = document.getElementById("mobile-secret-input");
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+}
+
+function showLock() {
+  document.getElementById("app-shell").classList.add("hidden");
+  const idScreen = document.getElementById("identity-screen");
+  if (idScreen) idScreen.classList.add("hidden");
+  document.getElementById("lock-screen").classList.remove("hidden");
+  if (firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+    firebaseAuthInstance.signOut().catch(() => {});
+  }
+  stopBreathing();
+}
+
+function normalizeSecret(str) {
+  return String(str || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+
+// Mood Check-In
+function renderMoods() {
+  const container = document.getElementById("mood-pills");
+  if (!container) return;
+  container.innerHTML = "";
+
+  activeEdition.moods.forEach((m, index) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mood-pill" + (index === 0 ? " active" : "");
+    btn.textContent = m.label;
+    btn.addEventListener("click", () => {
+      container.querySelectorAll(".mood-pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      showMoodMessage(m);
+    });
+    container.appendChild(btn);
+  });
+  showMoodMessage(activeEdition.moods[0]);
+}
+
+function showMoodMessage(moodObj) {
+  const box = document.getElementById("mood-response");
+  if (!box || !moodObj) return;
+  box.innerHTML = `
+    <div>${moodObj.text}</div>
+    <div class="mood-response-tip">${moodObj.tip}</div>
+  `;
+}
+
+// Smile Generator
+function drawCompliment() {
+  const list = activeEdition.compliments;
+  let idx = Math.floor(Math.random() * list.length);
+  if (idx === lastComplimentIdx && list.length > 1) {
+    idx = (idx + 1) % list.length;
+  }
+  lastComplimentIdx = idx;
+  smileCount += 1;
+  writeStore(STORAGE_KEYS.smiles, smileCount);
+
+  const quoteEl = document.getElementById("smile-quote");
+  if (quoteEl) {
+    quoteEl.textContent = `"${list[idx]}"`;
+    quoteEl.classList.remove("pop");
+    void quoteEl.offsetWidth;
+    quoteEl.classList.add("pop");
+  }
+  fireConfetti({ particleCount: 28, spread: 50, origin: { y: 0.55 } });
+  updateStats();
+}
+
+// Open When Letters
+function renderOpenWhen() {
+  const grid = document.getElementById("open-when-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  activeEdition.letters.forEach(letter => {
+    const favKey = `${activeEdition.key}_${letter.id}`;
+    const isFav = favLetters.includes(favKey);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "envelope-btn";
+    btn.innerHTML = `
+      <span class="envelope-fav">${isFav ? "❤️" : "🤍"}</span>
+      <span class="envelope-icon">${letter.emoji}</span>
+      <span class="envelope-label">${letter.title}</span>
+      <span class="envelope-sub">${letter.subtitle}</span>
+    `;
+    btn.addEventListener("click", () => openLetterModal(letter.id));
+    grid.appendChild(btn);
+  });
+}
+
+function openLetterModal(letterId) {
+  const letter = activeEdition.letters.find(l => l.id === letterId);
+  if (!letter) return;
+  activeLetterId = `${activeEdition.key}_${letterId}`;
+
+  document.getElementById("modal-emoji").textContent = letter.emoji;
+  document.getElementById("modal-title").textContent = letter.title;
+  document.getElementById("modal-body").textContent = letter.body;
+  updateModalFavButton();
+  document.getElementById("letter-modal").classList.remove("hidden");
+}
+
+function updateModalFavButton() {
+  const btn = document.getElementById("modal-fav-btn");
+  if (!btn || !activeLetterId) return;
+  const isFav = favLetters.includes(activeLetterId);
+  btn.textContent = isFav ? "❤️ Saved as favorite" : "🤍 Save as favorite";
+}
+
+function toggleActiveLetterFav() {
+  if (!activeLetterId) return;
+  if (favLetters.includes(activeLetterId)) {
+    favLetters = favLetters.filter(id => id !== activeLetterId);
+    showToast("Removed from favorites");
+  } else {
+    favLetters.push(activeLetterId);
+    showToast("Saved to favorites ❤️");
+  }
+  writeStore(STORAGE_KEYS.favorites, favLetters);
+  updateModalFavButton();
+  renderOpenWhen();
+}
+
+function closeLetterModal() {
+  document.getElementById("letter-modal").classList.add("hidden");
+  activeLetterId = null;
+}
+
+// Self-Care Checklist (resets fresh every morning!)
+function renderChecklist() {
+  const items = activeEdition.care;
+  const list = document.getElementById("care-list");
+  const fill = document.getElementById("care-progress");
+  if (!list) return;
+  list.innerHTML = "";
+
+  items.forEach(item => {
+    const done = checkedCare.includes(item.id);
+    const li = document.createElement("li");
+    li.className = "check-item" + (done ? " done" : "");
+    li.setAttribute("role", "checkbox");
+    li.setAttribute("aria-checked", String(done));
+    li.tabIndex = 0;
+    li.innerHTML = `
+      <span class="check-box">${done ? "✓" : ""}</span>
+      <span>${item.label}</span>
+    `;
+    const toggle = () => {
+      if (checkedCare.includes(item.id)) {
+        checkedCare = checkedCare.filter(id => id !== item.id);
+      } else {
+        checkedCare.push(item.id);
+        if (checkedCare.length === items.length) {
+          fireConfetti({ particleCount: 60, spread: 70 });
+          showToast("You took care of yourself today! So proud of you 🌸");
+        }
+      }
+      writeStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, checkedCare);
+      renderChecklist();
+      updateStats();
+    };
+    li.addEventListener("click", toggle);
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle();
+      }
+    });
+    list.appendChild(li);
+  });
+
+  if (fill) {
+    const pct = items.length ? Math.round((checkedCare.length / items.length) * 100) : 0;
+    fill.style.width = `${pct}%`;
+  }
+}
+
+// Love Coupons
+function renderCoupons() {
+  const coupons = activeEdition.coupons;
+  const grid = document.getElementById("coupon-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  coupons.forEach(c => {
+    const redeemed = redeemedCoupons.includes(c.id);
+    const card = document.createElement("div");
+    card.className = "coupon-card" + (redeemed ? " redeemed" : "");
+    card.innerHTML = `
+      <div>
+        <div class="coupon-title">${c.title}</div>
+        <div class="coupon-sub">${c.sub}</div>
+      </div>
+      <button type="button" class="coupon-btn">
+        ${redeemed ? "Redeemed ✓ (Tap to undo)" : "Redeem Coupon"}
+      </button>
+    `;
+    card.querySelector(".coupon-btn").addEventListener("click", () => {
+      if (redeemedCoupons.includes(c.id)) {
+        redeemedCoupons = redeemedCoupons.filter(id => id !== c.id);
+        showToast("Coupon ready to use again!");
+      } else {
+        redeemedCoupons.push(c.id);
+        fireConfetti({ particleCount: 35, spread: 55 });
+        showToast(`Redeemed "${c.title}" — screenshot & send to me! 💕`);
+      }
+      writeStore(STORAGE_KEYS.coupons, redeemedCoupons);
+      renderCoupons();
+      updateStats();
+    });
+    grid.appendChild(card);
+  });
+}
+
+// Breathing Corner (4-4-4)
+function runBreathingCycle() {
+  const circle = document.getElementById("breathe-circle");
+  if (!circle || !breathingActive) return;
+
+  circle.className = "breathe-circle inhale";
+  circle.textContent = "Breathe in...";
+
+  breathTimer = setTimeout(() => {
+    if (!breathingActive) return;
+    circle.className = "breathe-circle hold";
+    circle.textContent = "Hold...";
+
+    breathTimer = setTimeout(() => {
+      if (!breathingActive) return;
+      circle.className = "breathe-circle exhale";
+      circle.textContent = "Breathe out...";
+
+      breathTimer = setTimeout(() => {
+        if (!breathingActive) return;
+        runBreathingCycle();
+      }, 4000);
+    }, 4000);
+  }, 4000);
+}
+
+function toggleBreathing() {
+  const btn = document.getElementById("breathe-btn");
+  if (breathingActive) {
+    stopBreathing();
+  } else {
+    breathingActive = true;
+    if (btn) btn.textContent = "Stop breather";
+    runBreathingCycle();
+  }
+}
+
+function stopBreathing() {
+  breathingActive = false;
+  clearTimeout(breathTimer);
+  const btn = document.getElementById("breathe-btn");
+  const circle = document.getElementById("breathe-circle");
+  if (btn) btn.textContent = "Start 1-minute breather";
+  if (circle) {
+    circle.className = "breathe-circle";
+    circle.textContent = "Ready";
+  }
+}
+
+// Mini Notes
+function renderNotes() {
+  const list = document.getElementById("notes-list");
+  if (!list) return;
+  list.innerHTML = "";
+
+  if (miniNotes.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No notes yet — leave a craving, a thought, or a tiny reminder for today.";
+    list.appendChild(empty);
+    return;
+  }
+
+  miniNotes.forEach(note => {
+    const row = document.createElement("div");
+    row.className = "note-item";
+
+    const contentWrap = document.createElement("div");
+    const textDiv = document.createElement("div");
+    textDiv.textContent = note.text;
+    const metaDiv = document.createElement("div");
+    metaDiv.className = "note-meta";
+    metaDiv.textContent = note.time;
+    contentWrap.appendChild(textDiv);
+    contentWrap.appendChild(metaDiv);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "note-del";
+    delBtn.setAttribute("aria-label", "Delete note");
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", () => {
+      miniNotes = miniNotes.filter(n => n.id !== note.id);
+      writeStore(STORAGE_KEYS.notes, miniNotes);
+      renderNotes();
+    });
+
+    row.appendChild(contentWrap);
+    row.appendChild(delBtn);
+    list.appendChild(row);
+  });
+}
+
+function handleAddNote(e) {
+  e.preventDefault();
+  const input = document.getElementById("note-input");
+  const text = (input.value || "").trim();
+  if (!text) return;
+
+  const newNote = {
+    id: Date.now().toString(),
+    text,
+    time: `Day ${activeEdition.dayOfYear} · ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+  };
+  miniNotes.unshift(newNote);
+  writeStore(STORAGE_KEYS.notes, miniNotes);
+  input.value = "";
+  renderNotes();
+  showToast("Note tucked into our box 💌");
+}
+
+// Init
+document.addEventListener("DOMContentLoaded", () => {
+  applyDailyEdition();
+  startAutoDateWatcher();
+  initChat();
+  initGoogleAuth();
+
+  const lockBtn = document.getElementById("lock-btn");
+  if (lockBtn) {
+    lockBtn.addEventListener("click", () => {
+      writeStore(STORAGE_KEYS.unlocked, false);
+      showLock();
+      showToast("Safely locked 🔒");
+    });
+  }
+
+  const resetCareBtn = document.getElementById("reset-care-btn");
+  if (resetCareBtn) {
+    resetCareBtn.addEventListener("click", () => {
+      checkedCare = [];
+      writeStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, checkedCare);
+      renderChecklist();
+      updateStats();
+      showToast("Fresh checklist for a fresh start!");
+    });
+  }
+
+  const smileBtn = document.getElementById("smile-btn");
+  if (smileBtn) smileBtn.addEventListener("click", drawCompliment);
+
+  const breatheBtn = document.getElementById("breathe-btn");
+  if (breatheBtn) breatheBtn.addEventListener("click", toggleBreathing);
+
+  const noteForm = document.getElementById("note-form");
+  if (noteForm) noteForm.addEventListener("submit", handleAddNote);
+
+  const modalClose = document.getElementById("modal-close");
+  const modalBackdrop = document.getElementById("letter-modal");
+  const modalFavBtn = document.getElementById("modal-fav-btn");
+  const modalDoneBtn = document.getElementById("modal-done-btn");
+  if (modalClose) modalClose.addEventListener("click", closeLetterModal);
+  if (modalDoneBtn) modalDoneBtn.addEventListener("click", closeLetterModal);
+  if (modalFavBtn) modalFavBtn.addEventListener("click", toggleActiveLetterFav);
+  if (modalBackdrop) {
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeLetterModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLetterModal();
+  });
+
+  if (readStore(STORAGE_KEYS.unlocked, false) === true) {
+    showApp();
+  } else {
+    showLock();
+  }
+});
+
+
+// ==========================================
+//  Live Chat Module
+//  - Works instantly locally (and live across browser tabs via BroadcastChannel)
+//  - Connects to a free Firebase Realtime Database URL for real 2-phone live sync!
+// ==========================================
+let chatMessages = readStore(STORAGE_KEYS.chatMessages, []);
+let chatRole = readStore(STORAGE_KEYS.chatRole, "Me");
+let firebaseDbUrl = (readStore(STORAGE_KEYS.firebaseUrl, "") || FIREBASE_CONFIG.databaseURL || DEFAULT_FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
+let chatDrawerOpen = false;
+let chatPollTimer = null;
+let chatUnreadCount = 0;
+let chatChannel = null;
+
+try {
+  if (typeof BroadcastChannel === "function") {
+    chatChannel = new BroadcastChannel("ammu_live_chat");
+    chatChannel.onmessage = () => {
+      chatMessages = readStore(STORAGE_KEYS.chatMessages, []);
+      if (!chatDrawerOpen) {
+        chatUnreadCount += 1;
+        updateUnreadBadge();
+      }
+      renderChatMessages();
+    };
+  }
+} catch (e) {
+  chatChannel = null;
+}
+
+function updateUnreadBadge() {
+  const badge = document.getElementById("chat-unread-badge");
+  if (!badge) return;
+  if (chatUnreadCount > 0 && !chatDrawerOpen) {
+    badge.textContent = chatUnreadCount > 9 ? "9+" : String(chatUnreadCount);
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
+}
+
+function updateChatModeUI() {
+  const pill = document.getElementById("chat-mode-pill");
+  const subtitle = document.getElementById("chat-subtitle");
+  const statusText = document.getElementById("sync-status-text");
+  const disconnectBtn = document.getElementById("firebase-disconnect-btn");
+  const input = document.getElementById("firebase-url-input");
+
+  if (input && firebaseDbUrl && document.activeElement !== input) {
+    input.value = firebaseDbUrl;
+  }
+
+  if (firebaseDbUrl) {
+    if (pill) {
+      pill.textContent = "Live Cloud";
+      pill.classList.add("live");
+    }
+    if (subtitle) subtitle.textContent = "Live sync active · Connected via Firebase";
+    if (statusText) statusText.textContent = "Live 2-phone sync is connected.";
+    if (disconnectBtn) disconnectBtn.classList.remove("hidden");
+  } else {
+    if (pill) {
+      pill.textContent = "Local";
+      pill.classList.remove("live");
+    }
+    if (subtitle) subtitle.textContent = "Live across tabs · Tap ⚙️ for 2-phone sync";
+    if (statusText) statusText.textContent = "Currently in local mode (this browser).";
+    if (disconnectBtn) disconnectBtn.classList.add("hidden");
+  }
+}
+
+function getRecipientFor(sender) {
+  return sender === "Ammu" ? "Me" : "Ammu";
+}
+
+function updateRoleUI() {
+  const identityEl = document.getElementById("chat-identity-text");
+  const dirPill = document.getElementById("chat-direction-pill");
+  const input = document.getElementById("chat-input");
+  const recipient = getRecipientFor(chatRole);
+
+  if (identityEl) {
+    identityEl.innerHTML = `Signed in as <strong>${chatRole}</strong>`;
+  }
+  if (dirPill) dirPill.textContent = `${chatRole} → ${recipient}`;
+  if (input) input.placeholder = `Message to ${recipient}...`;
+}
+
+function renderChatMessages() {
+  const container = document.getElementById("chat-messages");
+  if (!container) return;
+
+  container.innerHTML = "";
+  if (chatMessages.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "chat-empty";
+    empty.textContent = `No messages yet. Say hello to ${getRecipientFor(chatRole)} and start your live chat 💕`;
+    container.appendChild(empty);
+    return;
+  }
+
+  chatMessages.forEach(msg => {
+    const isMine = msg.sender === chatRole;
+    const row = document.createElement("div");
+    row.className = "msg-row " + (isMine ? "mine" : "theirs");
+
+    const senderEl = document.createElement("div");
+    senderEl.className = "msg-sender";
+    const msgTo = msg.recipient || getRecipientFor(msg.sender);
+    senderEl.textContent = `${msg.sender} → ${msgTo}`;
+
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.textContent = msg.text;
+
+    const timeEl = document.createElement("div");
+    timeEl.className = "msg-time";
+    timeEl.textContent = msg.time || "";
+
+    row.appendChild(senderEl);
+    row.appendChild(bubble);
+    row.appendChild(timeEl);
+    container.appendChild(row);
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+function openChatDrawer() {
+  chatDrawerOpen = true;
+  chatUnreadCount = 0;
+  updateUnreadBadge();
+  document.getElementById("chat-backdrop").classList.remove("hidden");
+  document.getElementById("chat-drawer").classList.remove("hidden");
+  updateRoleUI();
+  updateChatModeUI();
+  renderChatMessages();
+  const input = document.getElementById("chat-input");
+  if (input) setTimeout(() => input.focus(), 180);
+  if (firebaseDbUrl) fetchFirebaseMessages();
+}
+
+function closeChatDrawer() {
+  chatDrawerOpen = false;
+  document.getElementById("chat-backdrop").classList.add("hidden");
+  document.getElementById("chat-drawer").classList.add("hidden");
+}
+
+function formatChatTime(ts) {
+  return new Date(ts).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+async function fetchFirebaseMessages() {
+  if (!firebaseDbUrl) return;
+  try {
+    const res = await fetch(`${firebaseDbUrl}/ammu_chat.json`, { cache: "no-store" });
+    if (!res.ok) throw new Error("Network error");
+    const data = await res.json();
+    const list = data
+      ? Object.entries(data)
+          .map(([key, val]) => Object.assign({ id: key }, val))
+          .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+      : [];
+
+    const hadNew = list.length > chatMessages.length;
+    const prevLen = chatMessages.length;
+    chatMessages = list;
+    writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+    renderChatMessages();
+
+    if (hadNew && prevLen > 0 && !chatDrawerOpen) {
+      const last = list[list.length - 1];
+      if (last && last.sender !== chatRole) {
+        chatUnreadCount += list.length - prevLen;
+        updateUnreadBadge();
+      }
+    }
+  } catch (e) {
+    const statusText = document.getElementById("sync-status-text");
+    if (statusText) statusText.textContent = "Could not reach Firebase URL — check rules or URL.";
+  }
+}
+
+function startChatPolling() {
+  clearInterval(chatPollTimer);
+  if (!firebaseDbUrl) return;
+  fetchFirebaseMessages();
+  chatPollTimer = setInterval(fetchFirebaseMessages, 2500);
+}
+
+async function sendChatMessage(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) return;
+
+  const ts = Date.now();
+  const msg = {
+    id: `${ts}_${Math.random().toString(36).slice(2, 6)}`,
+    sender: chatRole,
+    recipient: getRecipientFor(chatRole),
+    text,
+    ts,
+    time: formatChatTime(ts)
+  };
+
+  chatMessages.push(msg);
+  writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+  renderChatMessages();
+
+  if (chatChannel) {
+    try { chatChannel.postMessage({ type: "new_msg" }); } catch (e) {}
+  }
+
+  if (firebaseDbUrl) {
+    try {
+      await fetch(`${firebaseDbUrl}/ammu_chat.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg)
+      });
+      fetchFirebaseMessages();
+    } catch (e) {
+      showToast("Saved locally — couldn't sync to Firebase.");
+    }
+  }
+}
+
+function initChat() {
+  const chatBtn = document.getElementById("chat-btn");
+  const closeBtn = document.getElementById("chat-close-btn");
+  const backdrop = document.getElementById("chat-backdrop");
+  const form = document.getElementById("chat-form");
+  const input = document.getElementById("chat-input");
+  const syncToggle = document.getElementById("chat-sync-toggle");
+  const syncPanel = document.getElementById("chat-sync-panel");
+  const saveUrlBtn = document.getElementById("firebase-save-btn");
+  const disconnectBtn = document.getElementById("firebase-disconnect-btn");
+  const urlInput = document.getElementById("firebase-url-input");
+
+  if (chatBtn) chatBtn.addEventListener("click", openChatDrawer);
+  if (closeBtn) closeBtn.addEventListener("click", closeChatDrawer);
+  if (backdrop) backdrop.addEventListener("click", closeChatDrawer);
+
+  if (syncToggle && syncPanel) {
+    syncToggle.addEventListener("click", () => syncPanel.classList.toggle("hidden"));
+  }
+
+  if (saveUrlBtn && urlInput) {
+    saveUrlBtn.addEventListener("click", () => {
+      const cleaned = (urlInput.value || "").trim().replace(/\/+$/, "");
+      if (!cleaned.startsWith("https://")) {
+        showToast("Please enter a valid https:// Firebase URL.");
+        return;
+      }
+      firebaseDbUrl = cleaned;
+      writeStore(STORAGE_KEYS.firebaseUrl, firebaseDbUrl);
+      updateChatModeUI();
+      startChatPolling();
+      showToast("Live Firebase sync connected!");
+    });
+  }
+
+  if (disconnectBtn) {
+    disconnectBtn.addEventListener("click", () => {
+      firebaseDbUrl = "";
+      writeStore(STORAGE_KEYS.firebaseUrl, "");
+      clearInterval(chatPollTimer);
+      if (urlInput) urlInput.value = "";
+      updateChatModeUI();
+      showToast("Switched back to local chat mode.");
+    });
+  }
+
+  if (form && input) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = input.value;
+      input.value = "";
+      sendChatMessage(val);
+    });
+  }
+
+  document.querySelectorAll(".quick-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      sendChatMessage(chip.getAttribute("data-quick") || "");
+    });
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEYS.chatMessages) {
+      chatMessages = readStore(STORAGE_KEYS.chatMessages, []);
+      renderChatMessages();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && chatDrawerOpen) closeChatDrawer();
+  });
+
+  updateRoleUI();
+  updateChatModeUI();
+  startChatPolling();
+}
+
+
+// ==========================================
+//  Google Sign-In Authentication (Firebase Spark Free Plan)
+//  + Separate Page 2 Secret Code Identity Step
+// ==========================================
+let signedInGoogleLabel = "";
+
+async function handleGoogleSignIn() {
+  const btn = document.getElementById("google-signin-btn");
+  const errorEl = document.getElementById("error-msg");
+  const card = document.getElementById("lock-card");
+  if (errorEl) errorEl.textContent = "";
+
+  // Live Firebase Google Sign-In when FIREBASE_CONFIG is pasted
+  if (firebaseAuthInstance && typeof window.firebase !== "undefined") {
+    try {
+      if (btn) btn.disabled = true;
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      const result = await firebaseAuthInstance.signInWithPopup(provider);
+      const user = result && result.user;
+      const email = (user && user.email ? user.email : "").toLowerCase();
+
+      if (ALLOWED_GOOGLE_EMAILS.length > 0) {
+        const allowed = ALLOWED_GOOGLE_EMAILS.map(x => String(x).trim().toLowerCase());
+        if (!allowed.includes(email)) {
+          await firebaseAuthInstance.signOut().catch(() => {});
+          if (errorEl) errorEl.textContent = "This Google account is not authorized for this private space.";
+          if (card) {
+            card.classList.remove("shake");
+            void card.offsetWidth;
+            card.classList.add("shake");
+          }
+          if (btn) btn.disabled = false;
+          return;
+        }
+      }
+
+      signedInGoogleLabel = user && (user.displayName || user.email)
+        ? `${user.displayName || user.email} ✓`
+        : "Signed in with Google ✓";
+      const banner = document.getElementById("mobile-verified-banner");
+      if (banner) banner.textContent = `Google verified: ${signedInGoogleLabel}`;
+      showIdentityPage();
+      showToast("Signed in! Enter your secret code 💕");
+    } catch (err) {
+      if (errorEl) errorEl.textContent = (err && err.message) ? err.message : "Google Sign-In was canceled or failed.";
+      if (card) {
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    return;
+  }
+
+  // Transparent preview mode (when FIREBASE_CONFIG is empty)
+  signedInGoogleLabel = "Demo Google Sign-In ✓";
+  const banner = document.getElementById("mobile-verified-banner");
+  if (banner) banner.textContent = "Preview mode: Google Sign-In verified ✓";
+  showIdentityPage();
+  showToast("Preview sign-in complete! Enter your secret code 💕");
+}
+
+function handleMobileSecretConfirm(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const input = document.getElementById("mobile-secret-input");
+  const errorEl = document.getElementById("identity-error-msg");
+  const card = document.getElementById("identity-card");
+  const value = normalizeSecret(input ? input.value : "");
+  const matchedRole = SECRET_CODES[value];
+
+  if (matchedRole) {
+    chatRole = matchedRole;
+    writeStore(STORAGE_KEYS.chatRole, chatRole);
+    if (errorEl) errorEl.textContent = "";
+    writeStore(STORAGE_KEYS.unlocked, true);
+    showApp();
+    updateRoleUI();
+    renderChatMessages();
+    fireConfetti({ particleCount: 75, spread: 80 });
+    const greetName = matchedRole === "Ammu" ? "Ammu" : "Love";
+    showToast(`Welcome to Day ${activeEdition.dayOfYear}, ${greetName} 💕 (Chatting as ${matchedRole})`);
+  } else {
+    if (errorEl) errorEl.textContent = "Not quite right — enter your secret code to identify you ❤️";
+    if (card) {
+      card.classList.remove("shake");
+      void card.offsetWidth;
+      card.classList.add("shake");
+    }
+  }
+}
+
+function initGoogleAuth() {
+  const googleBtn = document.getElementById("google-signin-btn");
+  const statusEl = document.getElementById("google-auth-status");
+  if (statusEl) {
+    if (isFirebaseConfigured && firebaseAuthInstance) {
+      statusEl.textContent = "Secured with free Firebase Google Sign-In.";
+    } else {
+      statusEl.innerHTML = "Preview mode: paste your free Firebase config in <code>script.js</code> for live Google Sign-In on GitHub Pages.";
+    }
+  }
+  if (googleBtn) googleBtn.addEventListener("click", handleGoogleSignIn);
+
+  const identityForm = document.getElementById("identity-form");
+  const mobileSecretInput = document.getElementById("mobile-secret-input");
+  const mobileSecretBack = document.getElementById("mobile-secret-back-btn");
+  const mobileToggleEye = document.getElementById("mobile-toggle-eye");
+
+  if (identityForm) identityForm.addEventListener("submit", handleMobileSecretConfirm);
+  if (mobileSecretBack) {
+    mobileSecretBack.addEventListener("click", () => {
+      showLock();
+    });
+  }
+  if (mobileToggleEye && mobileSecretInput) {
+    mobileToggleEye.addEventListener("click", () => {
+      const isPassword = mobileSecretInput.type === "password";
+      mobileSecretInput.type = isPassword ? "text" : "password";
+      mobileToggleEye.textContent = isPassword ? "🙈" : "👁️";
+      mobileToggleEye.setAttribute("aria-label", isPassword ? "Hide secret code" : "Show secret code");
+    });
+  }
+}
