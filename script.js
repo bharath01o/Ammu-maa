@@ -1050,6 +1050,7 @@ document.addEventListener("DOMContentLoaded", () => {
   applyDailyEdition();
   startAutoDateWatcher();
   initChat();
+  initMsgActions();
   initGoogleAuth();
 
   const lockBtn = document.getElementById("lock-btn");
@@ -1218,10 +1219,18 @@ function renderChatMessages() {
     const bubble = document.createElement("div");
     bubble.className = "msg-bubble";
     bubble.textContent = msg.text;
+    bubble.title = "Hold or right-click to edit or delete";
+    attachMessageLongPress(bubble, msg);
 
     const timeEl = document.createElement("div");
     timeEl.className = "msg-time";
     timeEl.textContent = msg.time || "";
+    if (msg.edited) {
+      const edSpan = document.createElement("span");
+      edSpan.className = "msg-edited";
+      edSpan.textContent = "(edited)";
+      timeEl.appendChild(edSpan);
+    }
 
     row.appendChild(senderEl);
     row.appendChild(bubble);
@@ -1318,8 +1327,8 @@ async function sendChatMessage(rawText) {
 
   if (firebaseDbUrl) {
     try {
-      await fetch(`${firebaseDbUrl}/ammu_chat.json`, {
-        method: "POST",
+      await fetch(`${firebaseDbUrl}/ammu_chat/${encodeURIComponent(msg.id)}.json`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(msg)
       });
@@ -1532,4 +1541,212 @@ function initGoogleAuth() {
       mobileToggleEye.setAttribute("aria-label", isPassword ? "Hide secret code" : "Show secret code");
     });
   }
+}
+
+
+// ==========================================
+//  Long-Press / Right-Click Message Edit & Delete
+// ==========================================
+let selectedChatMsg = null;
+
+function attachMessageLongPress(el, msg) {
+  let pressTimer = null;
+  let moved = false;
+
+  const start = () => {
+    moved = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      if (!moved) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(25); } catch (e) {}
+        }
+        openMsgActionModal(msg);
+      }
+    }, 450);
+  };
+
+  const cancel = () => {
+    clearTimeout(pressTimer);
+  };
+
+  el.addEventListener("touchstart", start, { passive: true });
+  el.addEventListener("touchmove", () => { moved = true; cancel(); }, { passive: true });
+  el.addEventListener("touchend", cancel);
+  el.addEventListener("touchcancel", cancel);
+
+  el.addEventListener("mousedown", (e) => {
+    if (e.button === 0) start();
+  });
+  el.addEventListener("mouseup", cancel);
+  el.addEventListener("mouseleave", cancel);
+
+  el.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    cancel();
+    openMsgActionModal(msg);
+  });
+}
+
+function openMsgActionModal(msg) {
+  selectedChatMsg = msg;
+  const modal = document.getElementById("msg-action-modal");
+  const preview = document.getElementById("msg-preview-box");
+  const btnGroup = document.getElementById("msg-action-buttons");
+  const editForm = document.getElementById("msg-edit-form");
+  const editBtn = document.getElementById("msg-edit-btn");
+  const deleteBtn = document.getElementById("msg-delete-btn");
+
+  if (!modal || !preview) return;
+  preview.textContent = msg.text;
+  if (btnGroup) btnGroup.classList.remove("hidden");
+  if (editForm) editForm.classList.add("hidden");
+
+  const isMine = msg.sender === chatRole;
+  if (editBtn) editBtn.classList.toggle("hidden", !isMine);
+  if (deleteBtn) deleteBtn.classList.toggle("hidden", !isMine);
+
+  modal.classList.remove("hidden");
+}
+
+function closeMsgActionModal() {
+  const modal = document.getElementById("msg-action-modal");
+  if (modal) modal.classList.add("hidden");
+  selectedChatMsg = null;
+}
+
+function copySelectedMessage() {
+  if (!selectedChatMsg) return;
+  const text = selectedChatMsg.text || "";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("Message copied!");
+    }).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+  closeMsgActionModal();
+}
+
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("Message copied!");
+  } catch (e) {
+    showToast("Could not copy message.");
+  }
+}
+
+async function saveEditedMessage(e) {
+  e.preventDefault();
+  if (!selectedChatMsg) return;
+  const editInput = document.getElementById("msg-edit-input");
+  const updatedText = (editInput ? editInput.value : "").trim();
+  if (!updatedText) return;
+
+  const targetId = selectedChatMsg.id;
+  const idx = chatMessages.findIndex(m => m.id === targetId);
+  if (idx !== -1) {
+    chatMessages[idx] = Object.assign({}, chatMessages[idx], {
+      text: updatedText,
+      edited: true
+    });
+    writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+    renderChatMessages();
+    if (chatChannel) {
+      try { chatChannel.postMessage({ type: "edit_msg" }); } catch (err) {}
+    }
+  }
+
+  if (firebaseDbUrl) {
+    try {
+      await fetch(`${firebaseDbUrl}/ammu_chat/${encodeURIComponent(targetId)}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: updatedText, edited: true })
+      });
+      fetchFirebaseMessages();
+    } catch (err) {
+      showToast("Edited locally — couldn't sync to Firebase.");
+    }
+  }
+
+  closeMsgActionModal();
+  showToast("Message updated ✓");
+}
+
+async function deleteSelectedMessage() {
+  if (!selectedChatMsg) return;
+  const targetId = selectedChatMsg.id;
+  chatMessages = chatMessages.filter(m => m.id !== targetId);
+  writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+  renderChatMessages();
+  if (chatChannel) {
+    try { chatChannel.postMessage({ type: "delete_msg" }); } catch (err) {}
+  }
+
+  if (firebaseDbUrl) {
+    try {
+      await fetch(`${firebaseDbUrl}/ammu_chat/${encodeURIComponent(targetId)}.json`, {
+        method: "DELETE"
+      });
+      fetchFirebaseMessages();
+    } catch (err) {
+      showToast("Deleted locally — couldn't sync to Firebase.");
+    }
+  }
+
+  closeMsgActionModal();
+  showToast("Message deleted.");
+}
+
+function initMsgActions() {
+  const modal = document.getElementById("msg-action-modal");
+  const closeBtn = document.getElementById("msg-action-close");
+  const copyBtn = document.getElementById("msg-copy-btn");
+  const editBtn = document.getElementById("msg-edit-btn");
+  const deleteBtn = document.getElementById("msg-delete-btn");
+  const editForm = document.getElementById("msg-edit-form");
+  const editInput = document.getElementById("msg-edit-input");
+  const editCancel = document.getElementById("msg-edit-cancel-btn");
+  const btnGroup = document.getElementById("msg-action-buttons");
+
+  if (closeBtn) closeBtn.addEventListener("click", closeMsgActionModal);
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeMsgActionModal();
+    });
+  }
+  if (copyBtn) copyBtn.addEventListener("click", copySelectedMessage);
+  if (deleteBtn) deleteBtn.addEventListener("click", deleteSelectedMessage);
+
+  if (editBtn && editForm && editInput && btnGroup) {
+    editBtn.addEventListener("click", () => {
+      if (!selectedChatMsg) return;
+      btnGroup.classList.add("hidden");
+      editForm.classList.remove("hidden");
+      editInput.value = selectedChatMsg.text || "";
+      editInput.focus();
+    });
+  }
+
+  if (editCancel && editForm && btnGroup) {
+    editCancel.addEventListener("click", () => {
+      editForm.classList.add("hidden");
+      btnGroup.classList.remove("hidden");
+    });
+  }
+
+  if (editForm) editForm.addEventListener("submit", saveEditedMessage);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMsgActionModal();
+  });
 }
