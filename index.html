@@ -327,6 +327,29 @@
     </form>
   </aside>
 
+  <!-- Message Action Modal (Long-press / Right-click Edit & Delete) -->
+  <div class="modal-backdrop hidden" id="msg-action-modal" role="dialog" aria-modal="true" aria-labelledby="msg-action-title">
+    <div class="modal-card msg-action-card">
+      <button type="button" class="modal-close" id="msg-action-close" aria-label="Close message options">×</button>
+      <div class="msg-action-title serif" id="msg-action-title">Message Options</div>
+      <div class="msg-preview-box" id="msg-preview-box"></div>
+
+      <div id="msg-action-buttons" class="msg-action-buttons">
+        <button type="button" class="btn-secondary msg-action-btn" id="msg-copy-btn">Copy text</button>
+        <button type="button" class="btn-secondary msg-action-btn" id="msg-edit-btn">Edit message</button>
+        <button type="button" class="btn-danger msg-action-btn" id="msg-delete-btn">Delete message</button>
+      </div>
+
+      <form id="msg-edit-form" class="msg-edit-form hidden" autocomplete="off">
+        <input type="text" id="msg-edit-input" class="note-input" maxlength="400" placeholder="Update message..." aria-label="Edit message text" />
+        <div class="msg-edit-actions">
+          <button type="button" class="btn-secondary" id="msg-edit-cancel-btn">Cancel</button>
+          <button type="submit" class="btn-primary" style="width:auto; padding:10px 18px;">Save Edit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
