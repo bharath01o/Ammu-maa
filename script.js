@@ -291,7 +291,7 @@ const LOCK_SUBTITLES = [
 
 const BRAND_NAMES = [
   "Our Little Corner", "Daily Notes for Ammu", "Softly Yours",
-  "365 Days of Us", "Ammu's Morning Page", "Hearts & Quiet Days",
+  "Always & Everyday", "Ammu's Morning Page", "Hearts & Quiet Days",
   "Warm Corner for Two"
 ];
 
@@ -361,7 +361,7 @@ const COMPLIMENTS_POOL = [
   "Even on days you feel messy or tired, you are completely wonderful to me.",
   "My favorite view will always be seeing you genuinely happy.",
   "You bring warmth into rooms before you even say a word.",
-  "Out of 365 days in a year, loving you is the easiest thing I do every single one."
+  "Every single day of the year, loving you is the easiest thing I do."
 ];
 
 const LETTER_BODIES = {
@@ -416,7 +416,7 @@ const COUPONS_POOL = [
 
 // Special Calendar Occasions
 const SPECIAL_DAYS = {
-  "01-01": { topic: "Happy New Year, My Love", wish: "May all 365 days ahead wrap you in laughter, peace, sweet surprises, and all my love." },
+  "01-01": { topic: "Happy New Year, My Love", wish: "May every single day ahead wrap you in laughter, peace, sweet surprises, and all my love." },
   "02-14": { topic: "Happy Valentine's Day, Ammu", wish: "Every day feels lucky with you, and today I just want to celebrate how deeply I adore you." },
   "12-25": { topic: "Merry Christmas, Sweetheart", wish: "Wishing you cozy lights, sweet treats, warm hugs, and the happiest winter glow." },
   "12-31": { topic: "Cheers to Another Year of Us", wish: "Thank you for every memory you gave me this year — I can't wait to walk into next year holding your hand." }
@@ -515,10 +515,10 @@ function buildEditionForDate(dateObj) {
   }));
 
   const dailyLetters = [
-    { id: "miss-me", emoji: "💌", title: "Open when you miss me", subtitle: `Day ${dayOfYear} pocket hug`, body: pickFrom(LETTER_BODIES.miss, dayOfYear, 1) },
+    { id: "miss-me", emoji: "💌", title: "Open when you miss me", subtitle: "A pocket hug for today", body: pickFrom(LETTER_BODIES.miss, dayOfYear, 1) },
     { id: "rough-day", emoji: "🌷", title: "Open when today feels heavy", subtitle: "Gentle comforting note", body: pickFrom(LETTER_BODIES.heavy, dayOfYear, 2) },
     { id: "cant-sleep", emoji: "🌙", title: "Open when you can't sleep", subtitle: "Soft night letter", body: pickFrom(LETTER_BODIES.sleep, dayOfYear, 3) },
-    { id: "reminder", emoji: "✨", title: "A daily truth for you", subtitle: `Read on Day ${dayOfYear}`, body: pickFrom(LETTER_BODIES.reminder, dayOfYear, 2).replace("{DAY}", dayOfYear) }
+    { id: "reminder", emoji: "✨", title: "A daily truth for you", subtitle: "Read whenever you need it", body: pickFrom(LETTER_BODIES.reminder, dayOfYear, 2).replace("Day {DAY}: ", "") }
   ];
 
   return {
@@ -599,8 +599,72 @@ function getTimeGreeting() {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return "Good morning, Ammu";
   if (hour >= 12 && hour < 17) return "Good afternoon, Ammu";
-  if (hour >= 17 && hour < 21) return "Good evening, Ammu";
-  return "Late night hello, Ammu";
+  return "Good evening, Ammu";
+}
+
+// Automatic Voice Greeting (uses built-in browser Speech Synthesis)
+let hasSpokenGreeting = false;
+let voiceGreetingEnabled = true;
+
+function pickWarmVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const preferred = [
+    v => /en[-_]IN/i.test(v.lang) && /female|neerja|heera|samantha|google/i.test(v.name),
+    v => /en[-_]GB/i.test(v.lang) && /female|libby|sonia|google uk english female/i.test(v.name),
+    v => /en[-_]US/i.test(v.lang) && /female|samantha|aria|jenny|zira|google us english/i.test(v.name),
+    v => /^en/i.test(v.lang)
+  ];
+  for (const test of preferred) {
+    const found = voices.find(test);
+    if (found) return found;
+  }
+  return voices[0];
+}
+
+function speakGreeting(force = false) {
+  if (!voiceGreetingEnabled && !force) return;
+  if (!("speechSynthesis" in window)) return;
+  if (hasSpokenGreeting && !force) return;
+
+  const text = getTimeGreeting();
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "en-IN";
+    utter.rate = 0.94;
+    utter.pitch = 1.05;
+    utter.volume = 1.0;
+    const voice = pickWarmVoice();
+    if (voice) utter.voice = voice;
+
+    utter.onstart = () => { hasSpokenGreeting = true; };
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    // Ignore speech errors on restricted devices
+  }
+}
+
+function setupAutoVoiceGreeting() {
+  // Attempt immediate automatic speech on page open
+  if ("speechSynthesis" in window) {
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.addEventListener("voiceschanged", () => {
+        if (!hasSpokenGreeting) speakGreeting(false);
+      }, { once: true });
+    }
+    setTimeout(() => speakGreeting(false), 350);
+  }
+
+  // Fallback for mobile browsers that block autoplay speech before the first tap
+  const triggerOnFirstTap = () => {
+    if (!hasSpokenGreeting) speakGreeting(false);
+    document.removeEventListener("pointerdown", triggerOnFirstTap);
+    document.removeEventListener("keydown", triggerOnFirstTap);
+  };
+  document.addEventListener("pointerdown", triggerOnFirstTap, { once: true });
+  document.addEventListener("keydown", triggerOnFirstTap, { once: true });
 }
 
 function applyDailyEdition() {
@@ -631,14 +695,14 @@ function applyDailyEdition() {
   };
 
   // Lock screen
-  setText("lock-eyebrow", `Day ${ed.dayOfYear} of ${ed.totalDays} · ${ed.visual.name}`);
-  setText("lock-title", ed.lockTitle);
+  setText("lock-eyebrow", ed.visual.name);
+  setText("lock-title", getTimeGreeting());
   setText("lock-subtitle", ed.lockSubtitle);
   setText("lock-edition-note", `${ed.monthChapter} · Topic: ${ed.topic}`);
 
   // Header & Hero
   setText("brand-name", ed.brand);
-  setText("edition-pill", `Day ${ed.dayOfYear}/${ed.totalDays} · ${ed.topic}`);
+  setText("edition-pill", ed.topic);
   setText("hero-greeting", getTimeGreeting());
   setText("hero-subtitle", ed.heroSubtitle);
   setText("wish-label", `Today's Wish · ${ed.topic}`);
@@ -676,10 +740,13 @@ function startAutoDateWatcher() {
       checkedCare = readStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, []);
       applyDailyEdition();
       fireConfetti({ particleCount: 55, spread: 75 });
-      showToast(`Good morning, Ammu! Day ${activeEdition.dayOfYear} just bloomed ✨`);
+      showToast(`${getTimeGreeting()}! Today's fresh edition just bloomed ✨`);
     } else {
+      const greetText = getTimeGreeting();
       const greetEl = document.getElementById("hero-greeting");
-      if (greetEl) greetEl.textContent = getTimeGreeting();
+      const lockTitleEl = document.getElementById("lock-title");
+      if (greetEl) greetEl.textContent = greetText;
+      if (lockTitleEl) lockTitleEl.textContent = greetText;
     }
   }, 60000);
 }
@@ -703,6 +770,7 @@ function showApp() {
   if (idScreen) idScreen.classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");
   applyDailyEdition();
+  if (!hasSpokenGreeting) speakGreeting(false);
 }
 
 function showIdentityPage() {
@@ -1036,7 +1104,7 @@ function handleAddNote(e) {
   const newNote = {
     id: Date.now().toString(),
     text,
-    time: `Day ${activeEdition.dayOfYear} · ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+    time: new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
   };
   miniNotes.unshift(newNote);
   writeStore(STORAGE_KEYS.notes, miniNotes);
@@ -1049,6 +1117,15 @@ function handleAddNote(e) {
 document.addEventListener("DOMContentLoaded", () => {
   applyDailyEdition();
   startAutoDateWatcher();
+  setupAutoVoiceGreeting();
+
+  const voiceBtn = document.getElementById("voice-btn");
+  if (voiceBtn) {
+    voiceBtn.addEventListener("click", () => {
+      speakGreeting(true);
+      showToast(`${getTimeGreeting()} 🔊`);
+    });
+  }
   initChat();
   initMsgActions();
   initGoogleAuth();
@@ -1499,7 +1576,7 @@ function handleMobileSecretConfirm(e) {
     renderChatMessages();
     fireConfetti({ particleCount: 75, spread: 80 });
     const greetName = matchedRole === "Ammu" ? "Ammu" : "Love";
-    showToast(`Welcome to Day ${activeEdition.dayOfYear}, ${greetName} 💕 (Chatting as ${matchedRole})`);
+    showToast(`${getTimeGreeting()} 💕 (Chatting as ${matchedRole})`);
   } else {
     if (errorEl) errorEl.textContent = "Not quite right — enter your secret code to identify you ❤️";
     if (card) {
