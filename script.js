@@ -44,6 +44,9 @@ if (isFirebaseConfigured && typeof window.firebase !== "undefined") {
       window.firebase.initializeApp(FIREBASE_CONFIG);
     }
     firebaseAuthInstance = window.firebase.auth();
+    if (window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
+      firebaseAuthInstance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+    }
   } catch (e) {
     firebaseAuthInstance = null;
   }
@@ -62,7 +65,9 @@ const STORAGE_KEYS = {
   smiles: "ammu_smile_count_v1",
   chatMessages: "ammu_chat_messages_v1",
   chatRole: "ammu_chat_role_v1",
-  firebaseUrl: "ammu_chat_firebase_url_v1"
+  firebaseUrl: "ammu_chat_firebase_url_v1",
+  deviceUserLabel: "ammu_device_user_label_v1",
+  favSongs: "ammu_fav_songs_v1"
 };
 
 // 7 cohesive color palettes & Google Font pairings
@@ -1127,6 +1132,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   initChat();
+  initSongs();
   initMsgActions();
   initGoogleAuth();
 
@@ -1134,6 +1140,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (lockBtn) {
     lockBtn.addEventListener("click", () => {
       writeStore(STORAGE_KEYS.unlocked, false);
+      writeStore(STORAGE_KEYS.deviceUserLabel, "");
       showLock();
       showToast("Safely locked 🔒");
     });
@@ -1175,10 +1182,54 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") closeLetterModal();
   });
 
-  if (readStore(STORAGE_KEYS.unlocked, false) === true) {
+  const savedUnlocked = readStore(STORAGE_KEYS.unlocked, false) === true;
+  const savedRole = readStore(STORAGE_KEYS.chatRole, "");
+  const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "");
+
+  if (savedUnlocked && (savedRole === "Ammu" || savedRole === "Me")) {
+    chatRole = savedRole;
     showApp();
+  } else if (savedLabel) {
+    // Already signed in on this device once, just needs identity confirmation
+    signedInGoogleLabel = savedLabel;
+    const banner = document.getElementById("mobile-verified-banner");
+    if (banner) banner.textContent = `Google verified: ${savedLabel}`;
+    showIdentityPage();
   } else {
     showLock();
+  }
+
+  // Also restore persisted Firebase session automatically on this device
+  if (firebaseAuthInstance) {
+    firebaseAuthInstance.onAuthStateChanged((user) => {
+      if (!user) return;
+      const email = (user.email || "").toLowerCase();
+      if (ALLOWED_GOOGLE_EMAILS.length > 0) {
+        const allowed = ALLOWED_GOOGLE_EMAILS.map(x => String(x).trim().toLowerCase());
+        if (!allowed.includes(email)) return;
+      }
+      const label = (user.displayName || user.email)
+        ? `${user.displayName || user.email} ✓`
+        : "Signed in with Google ✓";
+      writeStore(STORAGE_KEYS.deviceUserLabel, label);
+
+      // Keep user straight inside if already unlocked on this device
+      if (readStore(STORAGE_KEYS.unlocked, false) === true) {
+        const r = readStore(STORAGE_KEYS.chatRole, "");
+        if (r === "Ammu" || r === "Me") {
+          chatRole = r;
+          showApp();
+          return;
+        }
+      }
+      // If sitting on Page 1 login with an already-remembered Google session, advance to Step 2
+      const lockEl = document.getElementById("lock-screen");
+      if (lockEl && !lockEl.classList.contains("hidden")) {
+        const banner = document.getElementById("mobile-verified-banner");
+        if (banner) banner.textContent = `Google verified: ${label}`;
+        showIdentityPage();
+      }
+    });
   }
 });
 
@@ -1533,6 +1584,7 @@ async function handleGoogleSignIn() {
       signedInGoogleLabel = user && (user.displayName || user.email)
         ? `${user.displayName || user.email} ✓`
         : "Signed in with Google ✓";
+      writeStore(STORAGE_KEYS.deviceUserLabel, signedInGoogleLabel);
       const banner = document.getElementById("mobile-verified-banner");
       if (banner) banner.textContent = `Google verified: ${signedInGoogleLabel}`;
       showIdentityPage();
@@ -1825,5 +1877,147 @@ function initMsgActions() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeMsgActionModal();
+  });
+}
+
+
+// ==========================================
+//  Kannada Love Songs Playlist Drawer
+// ==========================================
+const KANNADA_LOVE_SONGS = [
+  { id: "anisuthide", title: "Anisuthide", movie: "Mungaru Male", singer: "Sonu Nigam" },
+  { id: "ninnindale", title: "Ninnindale", movie: "Milana", singer: "Sonu Nigam" },
+  { id: "nee-sanihake", title: "Nee Sanihake Bandre", movie: "Maleyali Jotheyali", singer: "Sonu Nigam" },
+  { id: "oh-gunavantha", title: "Oh Gunavantha", movie: "Jothe Jotheyali", singer: "Sonu Nigam, Shreya Ghoshal" },
+  { id: "ee-manasella", title: "Ee Manasella Neene", movie: "Monalisa", singer: "Rajesh Krishnan, Shreya Ghoshal" },
+  { id: "usire-usire", title: "Usire Usire", movie: "Huchcha", singer: "Rajesh Krishnan" },
+  { id: "muddu-manase", title: "Muddu Manase", movie: "Majestic", singer: "P. Unnikrishnan" },
+  { id: "olave-nannolave", title: "Olave Nannolave", movie: "Laali Haadu", singer: "Srinivas, K. S. Chithra" },
+  { id: "belakina-kavithe", title: "Belakina Kavithe", movie: "Banaras", singer: "Kannada Romantic Hit" },
+  { id: "modala-maleyante", title: "Modala Maleyante", movie: "Myna", singer: "Kannada Romantic Hit" },
+  { id: "dwapara", title: "Dwapara", movie: "Krishnam Pranaya Sakhi", singer: "Kannada Romantic Hit" },
+  { id: "jagave-neenu", title: "Jagave Neenu", movie: "Love 360", singer: "Kannada Romantic Hit" }
+];
+
+let favSongs = readStore(STORAGE_KEYS.favSongs, []);
+let songsDrawerOpen = false;
+
+function buildSongSearchUrl(song) {
+  const q = `${song.title} ${song.movie} Kannada song`;
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+}
+
+function renderSongsList(filterText = "") {
+  const listEl = document.getElementById("songs-list");
+  if (!listEl) return;
+  const q = String(filterText || "").trim().toLowerCase();
+
+  const matches = KANNADA_LOVE_SONGS.filter(s => {
+    if (!q) return true;
+    return (
+      s.title.toLowerCase().includes(q) ||
+      s.movie.toLowerCase().includes(q) ||
+      s.singer.toLowerCase().includes(q)
+    );
+  });
+
+  // Sort favorites to top while keeping playlist order
+  matches.sort((a, b) => Number(favSongs.includes(b.id)) - Number(favSongs.includes(a.id)));
+
+  listEl.innerHTML = "";
+  if (matches.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "chat-empty";
+    empty.textContent = "No matching song found — try another title or movie.";
+    listEl.appendChild(empty);
+    return;
+  }
+
+  matches.forEach(song => {
+    const isFav = favSongs.includes(song.id);
+    const card = document.createElement("div");
+    card.className = "song-card";
+
+    const disc = document.createElement("div");
+    disc.className = "song-disc";
+    disc.textContent = "♪";
+
+    const info = document.createElement("div");
+    info.className = "song-info";
+    const title = document.createElement("div");
+    title.className = "song-title";
+    title.textContent = song.title;
+    const meta = document.createElement("div");
+    meta.className = "song-meta";
+    meta.textContent = `${song.movie} · ${song.singer}`;
+    info.appendChild(title);
+    info.appendChild(meta);
+
+    const actions = document.createElement("div");
+    actions.className = "song-actions";
+
+    const favBtn = document.createElement("button");
+    favBtn.type = "button";
+    favBtn.className = "song-fav-btn";
+    favBtn.setAttribute("aria-label", isFav ? "Remove from favorite songs" : "Add to favorite songs");
+    favBtn.textContent = isFav ? "❤️" : "🤍";
+    favBtn.addEventListener("click", () => {
+      if (favSongs.includes(song.id)) {
+        favSongs = favSongs.filter(id => id !== song.id);
+        showToast("Removed from favorite songs");
+      } else {
+        favSongs.push(song.id);
+        showToast(`Saved "${song.title}" to favorites ❤️`);
+      }
+      writeStore(STORAGE_KEYS.favSongs, favSongs);
+      const searchEl = document.getElementById("songs-search-input");
+      renderSongsList(searchEl ? searchEl.value : "");
+    });
+
+    const playLink = document.createElement("a");
+    playLink.className = "song-play-link";
+    playLink.href = buildSongSearchUrl(song);
+    playLink.target = "_blank";
+    playLink.rel = "noopener noreferrer";
+    playLink.textContent = "Play ▶";
+
+    actions.appendChild(favBtn);
+    actions.appendChild(playLink);
+
+    card.appendChild(disc);
+    card.appendChild(info);
+    card.appendChild(actions);
+    listEl.appendChild(card);
+  });
+}
+
+function openSongsDrawer() {
+  songsDrawerOpen = true;
+  document.getElementById("songs-backdrop").classList.remove("hidden");
+  document.getElementById("songs-drawer").classList.remove("hidden");
+  const searchEl = document.getElementById("songs-search-input");
+  renderSongsList(searchEl ? searchEl.value : "");
+}
+
+function closeSongsDrawer() {
+  songsDrawerOpen = false;
+  document.getElementById("songs-backdrop").classList.add("hidden");
+  document.getElementById("songs-drawer").classList.add("hidden");
+}
+
+function initSongs() {
+  const songsBtn = document.getElementById("songs-btn");
+  const closeBtn = document.getElementById("songs-close-btn");
+  const backdrop = document.getElementById("songs-backdrop");
+  const searchInput = document.getElementById("songs-search-input");
+
+  if (songsBtn) songsBtn.addEventListener("click", openSongsDrawer);
+  if (closeBtn) closeBtn.addEventListener("click", closeSongsDrawer);
+  if (backdrop) backdrop.addEventListener("click", closeSongsDrawer);
+  if (searchInput) {
+    searchInput.addEventListener("input", () => renderSongsList(searchInput.value));
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && songsDrawerOpen) closeSongsDrawer();
   });
 }
