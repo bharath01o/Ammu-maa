@@ -2035,3 +2035,322 @@ html, body {
 .song-play-btn.is-playing {
   background: var(--accent-dark);
 }
+
+/* Shared MP3 Songs Form & Native Audio Player */
+.song-add-toggle {
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.songs-add-panel {
+  padding: 13px 16px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.songs-add-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-dark);
+  letter-spacing: 0.02em;
+}
+
+.songs-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.songs-add-row .note-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.songs-add-submit {
+  padding: 10px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.songs-add-tip {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.songs-add-tip code {
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.05);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.songs-add-error {
+  font-size: 12px;
+  color: #b42318;
+  margin: 0;
+  min-height: 0;
+}
+
+.songs-add-error:empty {
+  display: none;
+}
+
+.song-audio-wrap {
+  padding: 10px 14px 12px;
+  background: #1b1420;
+}
+
+.song-player-audio {
+  width: 100%;
+  height: 38px;
+  display: block;
+  border-radius: 999px;
+}
+
+.song-player-status {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #ffd0dc;
+  line-height: 1.35;
+}
+
+.song-player-nav {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.song-player-nav:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.song-badge-shared {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.song-badge-mp3 {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: #e8f7ee;
+  color: #166534;
+  vertical-align: middle;
+}
+
+.song-del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.song-del-btn:hover {
+  background: #fee4e2;
+  color: #b42318;
+  border-color: #fecdca;
+}
+
+.song-play-btn.needs-mp3 {
+  background: var(--surface-soft);
+  color: var(--accent-dark);
+  border: 1px dashed var(--accent);
+}
+
+/* Direct MP3 File Picker */
+.song-file-drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.song-file-drop:hover {
+  background: var(--accent-soft);
+}
+
+.song-file-drop.has-file {
+  border-style: solid;
+  background: #e8f7ee;
+  border-color: #166534;
+}
+
+.song-file-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.song-file-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-file-drop.has-file .song-file-text {
+  color: #166534;
+}
+
+.song-file-input {
+  display: none;
+}
+
+.songs-or-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: -2px 0;
+}
+
+/* Floating Background Now-Playing Bar */
+.mini-bg-player {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-dark) 0%, #2a1829 100%);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  z-index: 950;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.mini-bg-player.hidden {
+  display: none;
+}
+
+.mini-bg-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mini-bg-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff7fa3;
+  flex-shrink: 0;
+  animation: liveDotPulse 1.4s ease-in-out infinite;
+}
+
+.mini-bg-dot.paused {
+  animation: none;
+  opacity: 0.45;
+}
+
+.mini-bg-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mini-bg-title {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.mini-bg-sub {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-bg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mini-bg-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.mini-bg-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.06);
+}
+
+.mini-bg-stop {
+  font-size: 17px;
+  background: rgba(255, 95, 130, 0.32);
+}
