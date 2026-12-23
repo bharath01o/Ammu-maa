@@ -272,14 +272,63 @@
       <div>
         <div class="chat-title-row">
           <h2 class="chat-title serif" id="songs-title">Kannada Love Songs</h2>
-          <span class="chat-mode-pill live">Playlist</span>
+          <span class="chat-mode-pill live" id="songs-mode-pill">Shared MP3</span>
         </div>
-        <p class="chat-subtitle">Romantic melodies picked just for you &amp; Ammu 💕</p>
+        <p class="chat-subtitle">Play MP3s here · Anyone can add songs for all 💕</p>
       </div>
       <div class="chat-header-actions">
+        <button type="button" class="pill-btn song-add-toggle" id="songs-add-toggle" aria-expanded="false">+ Add Song</button>
         <button type="button" class="icon-btn" id="songs-close-btn" title="Close songs" aria-label="Close songs">×</button>
       </div>
     </div>
+
+    <form class="songs-add-panel hidden" id="songs-add-form">
+      <div class="songs-add-title">Add an MP3 Song for Everyone</div>
+      <input
+        type="text"
+        id="song-add-title"
+        class="note-input"
+        placeholder="Song title (e.g. Anisuthide)"
+        maxlength="80"
+        required
+      />
+      <input
+        type="text"
+        id="song-add-artist"
+        class="note-input"
+        placeholder="Movie / Singer (e.g. Mungaru Male · Sonu Nigam)"
+        maxlength="100"
+      />
+      <label class="song-file-drop" for="song-add-file">
+        <span class="song-file-icon" aria-hidden="true">🎵</span>
+        <span class="song-file-text" id="song-file-label">Choose MP3 file from phone / PC</span>
+        <input
+          type="file"
+          id="song-add-file"
+          class="song-file-input"
+          accept=".mp3,audio/mpeg,audio/*"
+        />
+      </label>
+      <div class="songs-or-divider"><span>OR paste a direct link</span></div>
+      <input
+        type="url"
+        id="song-add-url"
+        class="note-input"
+        placeholder="Optional MP3 link (https://.../song.mp3)"
+      />
+      <div class="songs-add-row">
+        <input
+          type="text"
+          id="song-add-by"
+          class="note-input"
+          placeholder="Your name (optional)"
+          maxlength="40"
+        />
+        <button type="submit" class="primary-btn songs-add-submit" id="song-add-submit">Share Song</button>
+      </div>
+      <p class="songs-add-tip">Upload an MP3 file directly (up to 5 MB) or paste a direct <code>.mp3</code> link for larger songs. Everyone who visits can play it.</p>
+      <p class="songs-add-error" id="song-add-error" role="alert"></p>
+    </form>
 
     <div class="songs-search-bar">
       <input
@@ -298,19 +347,14 @@
           <span class="song-player-title" id="song-player-title">Now Playing</span>
         </div>
         <div class="song-player-controls">
-          <a class="song-player-yt" id="song-player-yt-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open in YouTube ↗</a>
+          <button type="button" class="song-player-nav" id="song-prev-btn" title="Previous MP3" aria-label="Previous MP3">⏮</button>
+          <button type="button" class="song-player-nav" id="song-next-btn" title="Next MP3" aria-label="Next MP3">⏭</button>
           <button type="button" class="song-player-close" id="song-player-close-btn" title="Stop & close player" aria-label="Stop and close player">×</button>
         </div>
       </div>
-      <div class="song-player-frame-wrap">
-        <iframe
-          id="song-player-iframe"
-          class="song-player-iframe"
-          title="Kannada Love Song Player"
-          src="about:blank"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-        ></iframe>
+      <div class="song-audio-wrap">
+        <audio id="song-player-audio" class="song-player-audio" controls preload="auto" playsinline></audio>
+        <div class="song-player-status hidden" id="song-player-status"></div>
       </div>
     </div>
 
@@ -410,5 +454,22 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
+
+  <!-- Floating Background Now-Playing Bar -->
+  <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
+    <button type="button" class="mini-bg-info" id="mini-bg-open-btn" title="Open Songs">
+      <span class="mini-bg-dot" id="mini-bg-dot" aria-hidden="true"></span>
+      <span class="mini-bg-text">
+        <span class="mini-bg-title" id="mini-bg-title">Playing</span>
+        <span class="mini-bg-sub" id="mini-bg-sub">Tap to open playlist</span>
+      </span>
+    </button>
+    <div class="mini-bg-actions">
+      <button type="button" class="mini-bg-btn" id="mini-bg-toggle-btn" title="Play or Pause" aria-label="Play or Pause">⏸</button>
+      <button type="button" class="mini-bg-btn" id="mini-bg-next-btn" title="Next song" aria-label="Next song">⏭</button>
+      <button type="button" class="mini-bg-btn mini-bg-stop" id="mini-bg-stop-btn" title="Stop music" aria-label="Stop music">×</button>
+    </div>
+  </div>
+
 </body>
 </html>
