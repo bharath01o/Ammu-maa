@@ -67,7 +67,8 @@ const STORAGE_KEYS = {
   chatRole: "ammu_chat_role_v1",
   firebaseUrl: "ammu_chat_firebase_url_v1",
   deviceUserLabel: "ammu_device_user_label_v1",
-  favSongs: "ammu_fav_songs_v1"
+  favSongs: "ammu_fav_songs_v1",
+  sharedSongs: "ammu_shared_songs_v1"
 };
 
 // 7 cohesive color palettes & Google Font pairings
@@ -1890,34 +1891,416 @@ function initMsgActions() {
 
 
 // ==========================================
-//  Kannada Love Songs Playlist Drawer
+//  Kannada Love Songs — Shared MP3 Playlist
 // ==========================================
-const KANNADA_LOVE_SONGS = [
-  { id: "anisuthide", title: "Anisuthide", movie: "Mungaru Male", singer: "Sonu Nigam", videoId: "nlsLKA6hlVQ" },
-  { id: "ninnindale", title: "Ninnindale", movie: "Milana", singer: "Sonu Nigam", videoId: "-xmRjO2G05c" },
-  { id: "nee-sanihake", title: "Nee Sanihake Bandre", movie: "Maleyali Jotheyali", singer: "Sonu Nigam", videoId: "Q-Eeacn-7aI" },
-  { id: "oh-gunavantha", title: "Oh Gunavantha", movie: "Jothe Jotheyali", singer: "Sonu Nigam, Shreya Ghoshal", videoId: "bTJHgrGZnS4" },
-  { id: "ee-manasella", title: "Ee Manasella Neene", movie: "Monalisa", singer: "Rajesh Krishnan, Shreya Ghoshal", videoId: "5cw3lMx3IAw" },
-  { id: "usire-usire", title: "Usire Usire", movie: "Huchcha", singer: "Rajesh Krishnan", videoId: "3kyWhpoHEHY" },
-  { id: "muddu-manase", title: "Muddu Manase", movie: "Majestic", singer: "P. Unnikrishnan", videoId: "CPuPCxuZ6h0" },
-  { id: "olave-nannolave", title: "Olave Nannolave", movie: "Laali Haadu", singer: "Srinivas, K. S. Chithra", videoId: "Wks8AXdywpI" },
-  { id: "belakina-kavithe", title: "Belakina Kavithe", movie: "Banaras", singer: "B. Ajaneesh Loknath", videoId: "N7C24ZtXykg" },
-  { id: "modala-maleyante", title: "Modala Maleyante", movie: "Myna", singer: "Chethan", videoId: "-JoUq_y4AxE" },
-  { id: "dwapara", title: "Dwapara", movie: "Krishnam Pranaya Sakhi", singer: "Arjun Janya, Jaskaran Singh", videoId: "wiur_AGatGU" },
-  { id: "jagave-neenu", title: "Jagave Neenu", movie: "Love 360", singer: "Sid Sriram, Arjun Janya", videoId: "xL7FJkIKF-4" }
+const DEFAULT_KANNADA_SONGS = [
+  { id: "anisuthide", title: "Anisuthide", movie: "Mungaru Male", singer: "Sonu Nigam", mp3Url: "" },
+  { id: "ninnindale", title: "Ninnindale", movie: "Milana", singer: "Sonu Nigam", mp3Url: "" },
+  { id: "nee-sanihake", title: "Nee Sanihake Bandre", movie: "Maleyali Jotheyali", singer: "Sonu Nigam", mp3Url: "" },
+  { id: "oh-gunavantha", title: "Oh Gunavantha", movie: "Jothe Jotheyali", singer: "Sonu Nigam, Shreya Ghoshal", mp3Url: "" },
+  { id: "ee-manasella", title: "Ee Manasella Neene", movie: "Monalisa", singer: "Rajesh Krishnan, Shreya Ghoshal", mp3Url: "" },
+  { id: "usire-usire", title: "Usire Usire", movie: "Huchcha", singer: "Rajesh Krishnan", mp3Url: "" },
+  { id: "muddu-manase", title: "Muddu Manase", movie: "Majestic", singer: "P. Unnikrishnan", mp3Url: "" },
+  { id: "olave-nannolave", title: "Olave Nannolave", movie: "Laali Haadu", singer: "Srinivas, K. S. Chithra", mp3Url: "" },
+  { id: "belakina-kavithe", title: "Belakina Kavithe", movie: "Banaras", singer: "B. Ajaneesh Loknath", mp3Url: "" },
+  { id: "modala-maleyante", title: "Modala Maleyante", movie: "Myna", singer: "Chethan", mp3Url: "" },
+  { id: "dwapara", title: "Dwapara", movie: "Krishnam Pranaya Sakhi", singer: "Arjun Janya, Jaskaran Singh", mp3Url: "" },
+  { id: "jagave-neenu", title: "Jagave Neenu", movie: "Love 360", singer: "Sid Sriram, Arjun Janya", mp3Url: "" }
 ];
 
+const MAX_UPLOAD_MP3_BYTES = 5 * 1024 * 1024; // 5 MB limit for fast Firebase Realtime DB sync
+let sharedSongs = readStore(STORAGE_KEYS.sharedSongs, []);
+if (!Array.isArray(sharedSongs)) sharedSongs = [];
 let favSongs = readStore(STORAGE_KEYS.favSongs, []);
 let songsDrawerOpen = false;
 let currentSongId = null;
+let songsPollTimer = null;
+let editingDefaultSongId = null;
+let pendingDeleteSongId = null;
+let pendingDeleteTimer = null;
+let selectedMp3File = null;
+const audioBlobCache = Object.create(null);
+let songsChannel = null;
 
-function playSongInPage(song) {
+// Lightweight IndexedDB helper so uploaded MP3s work offline & in preview
+function openSongIdb() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("No IndexedDB"));
+    const req = indexedDB.open("ammu_songs_audio_db", 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains("audio")) {
+        req.result.createObjectStore("audio");
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbPutAudio(id, dataUrl) {
+  try {
+    const db = await openSongIdb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put(dataUrl, id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) {
+    return false;
+  }
+}
+
+async function idbGetAudio(id) {
+  try {
+    const db = await openSongIdb();
+    return new Promise((resolve) => {
+      const tx = db.transaction("audio", "readonly");
+      const req = tx.objectStore("audio").get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbDeleteAudio(id) {
+  try {
+    const db = await openSongIdb();
+    const tx = db.transaction("audio", "readwrite");
+    tx.objectStore("audio").delete(id);
+  } catch (e) {}
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("Could not read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatBytesMb(bytes) {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+try {
+  if ("BroadcastChannel" in window) {
+    songsChannel = new BroadcastChannel("ammu_shared_songs_channel");
+    songsChannel.onmessage = () => {
+      const latest = readStore(STORAGE_KEYS.sharedSongs, []);
+      if (Array.isArray(latest)) {
+        sharedSongs = latest;
+        const searchEl = document.getElementById("songs-search-input");
+        renderSongsList(searchEl ? searchEl.value : "");
+      }
+    };
+  }
+} catch (e) {}
+
+function hasPlayableSource(song) {
+  return Boolean(song && (song.hasAudioBlob || (song.mp3Url && /^https?:\/\//i.test(song.mp3Url))));
+}
+
+function getAllSongs() {
+  const byId = new Map();
+  DEFAULT_KANNADA_SONGS.forEach(s => byId.set(s.id, Object.assign({ isCommunity: false }, s)));
+  sharedSongs.forEach(s => {
+    if (!s || !s.id || !s.title) return;
+    if (byId.has(s.id)) {
+      const base = byId.get(s.id);
+      byId.set(s.id, Object.assign({}, base, s, { isCommunity: false }));
+    } else {
+      byId.set(s.id, Object.assign({ isCommunity: true }, s));
+    }
+  });
+  return Array.from(byId.values());
+}
+
+function getPlayableSongs() {
+  return getAllSongs().filter(hasPlayableSource);
+}
+
+function updateSongsModePill() {
+  const pill = document.getElementById("songs-mode-pill");
+  if (!pill) return;
+  if (firebaseDbUrl) {
+    pill.textContent = "Shared MP3";
+    pill.classList.add("live");
+  } else {
+    pill.textContent = "Local MP3";
+    pill.classList.remove("live");
+  }
+}
+
+async function fetchFirebaseSongs() {
+  if (!firebaseDbUrl) return;
+  try {
+    const res = await fetch(`${firebaseDbUrl}/ammu_songs.json`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = data
+      ? Object.entries(data)
+          .map(([key, val]) => Object.assign({ id: key }, val))
+          .filter(s => s && s.title && hasPlayableSource(s))
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      : [];
+    sharedSongs = list;
+    writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
+    const searchEl = document.getElementById("songs-search-input");
+    renderSongsList(searchEl ? searchEl.value : "");
+  } catch (e) {
+    // Fail gracefully if offline or rules deny access
+  }
+}
+
+function startSongsPolling() {
+  clearInterval(songsPollTimer);
+  if (!firebaseDbUrl) return;
+  fetchFirebaseSongs();
+  songsPollTimer = setInterval(() => {
+    if (songsDrawerOpen) fetchFirebaseSongs();
+  }, 10000);
+}
+
+function resetSelectedMp3File() {
+  selectedMp3File = null;
+  const fileInput = document.getElementById("song-add-file");
+  const fileLabel = document.getElementById("song-file-label");
+  const dropEl = document.querySelector(".song-file-drop");
+  if (fileInput) fileInput.value = "";
+  if (fileLabel) fileLabel.textContent = "Choose MP3 file from phone / PC";
+  if (dropEl) dropEl.classList.remove("has-file");
+}
+
+function toggleAddSongPanel(forceOpen, prefillSong = null) {
+  const form = document.getElementById("songs-add-form");
+  const toggleBtn = document.getElementById("songs-add-toggle");
+  const errEl = document.getElementById("song-add-error");
+  if (!form) return;
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : form.classList.contains("hidden");
+  form.classList.toggle("hidden", !shouldOpen);
+  if (toggleBtn) {
+    toggleBtn.setAttribute("aria-expanded", String(shouldOpen));
+    toggleBtn.textContent = shouldOpen ? "Close" : "+ Add Song";
+  }
+  if (errEl) errEl.textContent = "";
+
+  if (shouldOpen) {
+    const titleEl = document.getElementById("song-add-title");
+    const artistEl = document.getElementById("song-add-artist");
+    const urlEl = document.getElementById("song-add-url");
+    const byEl = document.getElementById("song-add-by");
+    if (prefillSong) {
+      editingDefaultSongId = prefillSong.id;
+      if (titleEl) titleEl.value = prefillSong.title || "";
+      if (artistEl) artistEl.value = [prefillSong.movie, prefillSong.singer].filter(Boolean).join(" · ");
+      if (urlEl) urlEl.value = prefillSong.mp3Url || "";
+    } else {
+      editingDefaultSongId = null;
+      if (titleEl && !titleEl.value) titleEl.focus();
+    }
+    if (byEl && !byEl.value) {
+      byEl.value = chatRole === "Ammu" ? "Ammu" : (chatRole === "Me" ? "Me" : "");
+    }
+  } else {
+    editingDefaultSongId = null;
+    resetSelectedMp3File();
+  }
+}
+
+async function handleAddSongSubmit(e) {
+  e.preventDefault();
+  const titleEl = document.getElementById("song-add-title");
+  const artistEl = document.getElementById("song-add-artist");
+  const urlEl = document.getElementById("song-add-url");
+  const byEl = document.getElementById("song-add-by");
+  const errEl = document.getElementById("song-add-error");
+  const submitBtn = document.getElementById("song-add-submit");
+
+  const title = (titleEl ? titleEl.value : "").trim();
+  const artistRaw = (artistEl ? artistEl.value : "").trim();
+  const mp3Url = (urlEl ? urlEl.value : "").trim();
+  const addedBy = (byEl ? byEl.value : "").trim() || "Visitor";
+
+  if (!title) {
+    if (errEl) errEl.textContent = "Please enter the song title.";
+    return;
+  }
+  if (!selectedMp3File && !mp3Url) {
+    if (errEl) errEl.textContent = "Please choose an MP3 file or paste a direct MP3 link.";
+    return;
+  }
+  if (!selectedMp3File && !/^https?:\/\//i.test(mp3Url)) {
+    if (errEl) errEl.textContent = "Please enter a valid MP3 link starting with https:// or http://";
+    return;
+  }
+  if (selectedMp3File && selectedMp3File.size > MAX_UPLOAD_MP3_BYTES) {
+    if (errEl) errEl.textContent = `File is ${formatBytesMb(selectedMp3File.size)}. Max direct upload is 5 MB (use a link for bigger files).`;
+    return;
+  }
+  if (errEl) errEl.textContent = "";
+
+  const parts = artistRaw.split("·").map(p => p.trim()).filter(Boolean);
+  const movie = parts[0] || "";
+  const singer = parts.slice(1).join(" · ") || "";
+  const songId = editingDefaultSongId || `song_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = selectedMp3File ? "Uploading..." : "Sharing...";
+  }
+
+  let hasAudioBlob = false;
+  let audioDataUrl = "";
+  if (selectedMp3File) {
+    try {
+      audioDataUrl = await readFileAsDataUrl(selectedMp3File);
+      hasAudioBlob = Boolean(audioDataUrl);
+      audioBlobCache[songId] = audioDataUrl;
+      await idbPutAudio(songId, audioDataUrl);
+    } catch (readErr) {
+      if (errEl) errEl.textContent = "Could not read that MP3 file. Please try another file.";
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Share Song";
+      }
+      return;
+    }
+  }
+
+  const newSong = {
+    id: songId,
+    title,
+    movie: movie || "Shared Playlist",
+    singer: singer || addedBy,
+    mp3Url: hasAudioBlob ? "" : mp3Url,
+    hasAudioBlob,
+    addedBy,
+    ts: Date.now(),
+    isCommunity: !editingDefaultSongId
+  };
+
+  // Save metadata locally immediately
+  sharedSongs = [newSong, ...sharedSongs.filter(s => s.id !== songId)];
+  writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
+  if (songsChannel) songsChannel.postMessage({ type: "update" });
+
+  let synced = false;
+  if (firebaseDbUrl) {
+    try {
+      if (hasAudioBlob && audioDataUrl) {
+        const audioRes = await fetch(`${firebaseDbUrl}/ammu_song_audio/${encodeURIComponent(songId)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl: audioDataUrl, ts: newSong.ts })
+        });
+        if (!audioRes.ok) throw new Error("Audio upload failed");
+      }
+      const metaRes = await fetch(`${firebaseDbUrl}/ammu_songs/${encodeURIComponent(songId)}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newSong)
+      });
+      synced = metaRes.ok;
+    } catch (err) {
+      synced = false;
+    }
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Share Song";
+  }
+  if (titleEl) titleEl.value = "";
+  if (artistEl) artistEl.value = "";
+  if (urlEl) urlEl.value = "";
+  resetSelectedMp3File();
+  editingDefaultSongId = null;
+  toggleAddSongPanel(false);
+
+  const searchEl = document.getElementById("songs-search-input");
+  renderSongsList(searchEl ? searchEl.value : "");
+  showToast(synced ? `Uploaded "${title}" for everyone! 🎵` : `Saved "${title}" on this device (check Firebase rules to share).`);
+}
+
+async function deleteSharedSong(song) {
+  if (!song || !song.id) return;
+  if (pendingDeleteSongId !== song.id) {
+    pendingDeleteSongId = song.id;
+    clearTimeout(pendingDeleteTimer);
+    pendingDeleteTimer = setTimeout(() => {
+      pendingDeleteSongId = null;
+      const searchEl = document.getElementById("songs-search-input");
+      renderSongsList(searchEl ? searchEl.value : "");
+    }, 3500);
+    const searchEl = document.getElementById("songs-search-input");
+    renderSongsList(searchEl ? searchEl.value : "");
+    showToast(`Tap 🗑️ again to remove "${song.title}"`);
+    return;
+  }
+  pendingDeleteSongId = null;
+  clearTimeout(pendingDeleteTimer);
+
+  if (currentSongId === song.id) stopSongPlayer();
+  sharedSongs = sharedSongs.filter(s => s.id !== song.id);
+  writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
+  delete audioBlobCache[song.id];
+  idbDeleteAudio(song.id);
+  if (songsChannel) songsChannel.postMessage({ type: "update" });
+
+  if (firebaseDbUrl) {
+    try {
+      await fetch(`${firebaseDbUrl}/ammu_songs/${encodeURIComponent(song.id)}.json`, { method: "DELETE" });
+      await fetch(`${firebaseDbUrl}/ammu_song_audio/${encodeURIComponent(song.id)}.json`, { method: "DELETE" });
+    } catch (e) {}
+  }
+
+  const searchEl = document.getElementById("songs-search-input");
+  renderSongsList(searchEl ? searchEl.value : "");
+  showToast(`Removed "${song.title}"`);
+}
+
+async function resolveSongAudioSrc(song) {
+  if (song.mp3Url && /^https?:\/\//i.test(song.mp3Url)) return song.mp3Url;
+  if (audioBlobCache[song.id]) return audioBlobCache[song.id];
+
+  const localData = await idbGetAudio(song.id);
+  if (localData) {
+    audioBlobCache[song.id] = localData;
+    return localData;
+  }
+
+  if (firebaseDbUrl && song.hasAudioBlob) {
+    const res = await fetch(`${firebaseDbUrl}/ammu_song_audio/${encodeURIComponent(song.id)}.json`, { cache: "no-store" });
+    if (res.ok) {
+      const payload = await res.json();
+      const dataUrl = typeof payload === "string" ? payload : (payload && payload.dataUrl ? payload.dataUrl : "");
+      if (dataUrl) {
+        audioBlobCache[song.id] = dataUrl;
+        idbPutAudio(song.id, dataUrl);
+        return dataUrl;
+      }
+    }
+  }
+  return "";
+}
+
+async function playSongInPage(song) {
+  if (!song) return;
+  if (!hasPlayableSource(song)) {
+    toggleAddSongPanel(true, song);
+    showToast(`Upload or paste an MP3 for "${song.title}" to play it here.`);
+    return;
+  }
+
   const playerBox = document.getElementById("song-player-box");
-  const iframe = document.getElementById("song-player-iframe");
+  const audio = document.getElementById("song-player-audio");
   const titleEl = document.getElementById("song-player-title");
-  const ytLink = document.getElementById("song-player-yt-link");
-
-  if (!playerBox || !iframe || !song) return;
+  const statusEl = document.getElementById("song-player-status");
+  if (!playerBox || !audio) return;
 
   if (currentSongId === song.id) {
     stopSongPlayer();
@@ -1925,21 +2308,83 @@ function playSongInPage(song) {
   }
 
   currentSongId = song.id;
-  if (titleEl) titleEl.textContent = `${song.title} · ${song.movie}`;
-  if (ytLink) ytLink.href = `https://www.youtube.com/watch?v=${song.videoId}`;
-  iframe.src = `https://www.youtube.com/embed/${song.videoId}?autoplay=1&rel=0&playsinline=1`;
+  if (titleEl) titleEl.textContent = `${song.title}${song.movie ? " · " + song.movie : ""}`;
+  if (statusEl) {
+    statusEl.textContent = song.hasAudioBlob && !audioBlobCache[song.id] ? "Loading MP3..." : "";
+    statusEl.classList.toggle("hidden", !statusEl.textContent);
+  }
   playerBox.classList.remove("hidden");
 
   const searchEl = document.getElementById("songs-search-input");
   renderSongsList(searchEl ? searchEl.value : "");
+
+  const src = await resolveSongAudioSrc(song);
+  if (currentSongId !== song.id) return;
+  if (!src) {
+    if (statusEl) {
+      statusEl.textContent = "Could not load this MP3 audio. Try re-uploading it.";
+      statusEl.classList.remove("hidden");
+    }
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.textContent = "";
+    statusEl.classList.add("hidden");
+  }
+  audio.src = src;
+  audio.load();
+  updateMediaSession(song);
+  updateMiniBgPlayer();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+      if (statusEl) {
+        statusEl.textContent = "Tap ▶ on the audio bar above to start playback.";
+        statusEl.classList.remove("hidden");
+      }
+    });
+  }
+}
+
+function stepPlayableSong(dir) {
+  const playable = getPlayableSongs();
+  if (playable.length === 0) return;
+  if (playable.length === 1 && currentSongId === playable[0].id) {
+    const audio = document.getElementById("song-player-audio");
+    if (audio) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+      updateMiniBgPlayer();
+      return;
+    }
+  }
+  const idx = playable.findIndex(s => s.id === currentSongId);
+  const nextIdx = idx === -1 ? 0 : (idx + dir + playable.length) % playable.length;
+  const nextSong = playable[nextIdx];
+  currentSongId = null;
+  playSongInPage(nextSong);
 }
 
 function stopSongPlayer() {
   currentSongId = null;
   const playerBox = document.getElementById("song-player-box");
-  const iframe = document.getElementById("song-player-iframe");
-  if (iframe) iframe.src = "about:blank";
+  const audio = document.getElementById("song-player-audio");
+  const statusEl = document.getElementById("song-player-status");
+  if (audio) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
+  if (statusEl) {
+    statusEl.textContent = "";
+    statusEl.classList.add("hidden");
+  }
   if (playerBox) playerBox.classList.add("hidden");
+  if ("mediaSession" in navigator) {
+    try { navigator.mediaSession.playbackState = "none"; } catch (e) {}
+  }
+  updateMiniBgPlayer();
 
   const searchEl = document.getElementById("songs-search-input");
   renderSongsList(searchEl ? searchEl.value : "");
@@ -1950,30 +2395,39 @@ function renderSongsList(filterText = "") {
   if (!listEl) return;
   const q = String(filterText || "").trim().toLowerCase();
 
-  const matches = KANNADA_LOVE_SONGS.filter(s => {
+  const allSongs = getAllSongs();
+  const matches = allSongs.filter(s => {
     if (!q) return true;
     return (
-      s.title.toLowerCase().includes(q) ||
-      s.movie.toLowerCase().includes(q) ||
-      s.singer.toLowerCase().includes(q)
+      String(s.title || "").toLowerCase().includes(q) ||
+      String(s.movie || "").toLowerCase().includes(q) ||
+      String(s.singer || "").toLowerCase().includes(q) ||
+      String(s.addedBy || "").toLowerCase().includes(q)
     );
   });
 
-  // Sort favorites to top while keeping playlist order
-  matches.sort((a, b) => Number(favSongs.includes(b.id)) - Number(favSongs.includes(a.id)));
+  matches.sort((a, b) => {
+    const favDiff = Number(favSongs.includes(b.id)) - Number(favSongs.includes(a.id));
+    if (favDiff !== 0) return favDiff;
+    const mp3Diff = Number(hasPlayableSource(b)) - Number(hasPlayableSource(a));
+    if (mp3Diff !== 0) return mp3Diff;
+    return (b.ts || 0) - (a.ts || 0);
+  });
 
   listEl.innerHTML = "";
   if (matches.length === 0) {
     const empty = document.createElement("div");
     empty.className = "chat-empty";
-    empty.textContent = "No matching song found — try another title or movie.";
+    empty.textContent = "No matching song found — tap + Add Song to upload one!";
     listEl.appendChild(empty);
     return;
   }
 
   matches.forEach(song => {
     const isFav = favSongs.includes(song.id);
+    const hasMp3 = hasPlayableSource(song);
     const isPlaying = currentSongId === song.id;
+
     const card = document.createElement("div");
     card.className = "song-card" + (isPlaying ? " playing" : "");
 
@@ -1983,14 +2437,30 @@ function renderSongsList(filterText = "") {
 
     const info = document.createElement("div");
     info.className = "song-info";
+
     const title = document.createElement("div");
     title.className = "song-title";
     title.textContent = song.title;
+    if (hasMp3) {
+      const badge = document.createElement("span");
+      badge.className = "song-badge-mp3";
+      badge.textContent = "MP3";
+      title.appendChild(badge);
+    }
+
     const meta = document.createElement("div");
     meta.className = "song-meta";
-    meta.textContent = `${song.movie} · ${song.singer}`;
+    meta.textContent = [song.movie, song.singer].filter(Boolean).join(" · ");
+
     info.appendChild(title);
     info.appendChild(meta);
+
+    if (song.addedBy) {
+      const addedTag = document.createElement("span");
+      addedTag.className = "song-badge-shared";
+      addedTag.textContent = `Added by ${song.addedBy}`;
+      info.appendChild(addedTag);
+    }
 
     const actions = document.createElement("div");
     actions.className = "song-actions";
@@ -2013,10 +2483,28 @@ function renderSongsList(filterText = "") {
       renderSongsList(searchEl ? searchEl.value : "");
     });
 
+    if (song.isCommunity) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "song-del-btn";
+      const isConfirming = pendingDeleteSongId === song.id;
+      delBtn.title = isConfirming ? "Tap again to confirm delete" : "Remove song";
+      delBtn.setAttribute("aria-label", isConfirming ? `Confirm remove ${song.title}` : `Remove ${song.title}`);
+      delBtn.textContent = isConfirming ? "✓?" : "🗑️";
+      if (isConfirming) delBtn.style.background = "#fee4e2";
+      delBtn.addEventListener("click", () => deleteSharedSong(song));
+      actions.appendChild(delBtn);
+    }
+
     const playBtn = document.createElement("button");
     playBtn.type = "button";
-    playBtn.className = "song-play-btn" + (isPlaying ? " is-playing" : "");
-    playBtn.textContent = isPlaying ? "Stop ■" : "Play ▶";
+    if (hasMp3) {
+      playBtn.className = "song-play-btn" + (isPlaying ? " is-playing" : "");
+      playBtn.textContent = isPlaying ? "Stop ■" : "Play ▶";
+    } else {
+      playBtn.className = "song-play-btn needs-mp3";
+      playBtn.textContent = "+ MP3";
+    }
     playBtn.addEventListener("click", () => playSongInPage(song));
 
     actions.appendChild(favBtn);
@@ -2029,19 +2517,81 @@ function renderSongsList(filterText = "") {
   });
 }
 
+
+function updateMediaSession(song) {
+  if (!("mediaSession" in navigator) || !song) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: song.title || "Kannada Love Song",
+      artist: song.singer || "Ammu's Corner",
+      album: song.movie || "Shared MP3 Playlist"
+    });
+    navigator.mediaSession.setActionHandler("play", () => {
+      const audio = document.getElementById("song-player-audio");
+      if (audio) audio.play().catch(() => {});
+    });
+    navigator.mediaSession.setActionHandler("pause", () => {
+      const audio = document.getElementById("song-player-audio");
+      if (audio) audio.pause();
+    });
+    navigator.mediaSession.setActionHandler("previoustrack", () => stepPlayableSong(-1));
+    navigator.mediaSession.setActionHandler("nexttrack", () => stepPlayableSong(1));
+    navigator.mediaSession.setActionHandler("stop", () => stopSongPlayer());
+  } catch (e) {}
+}
+
+function updateMiniBgPlayer() {
+  const bar = document.getElementById("mini-bg-player");
+  const titleEl = document.getElementById("mini-bg-title");
+  const subEl = document.getElementById("mini-bg-sub");
+  const toggleBtn = document.getElementById("mini-bg-toggle-btn");
+  const dot = document.getElementById("mini-bg-dot");
+  const audio = document.getElementById("song-player-audio");
+  if (!bar) return;
+
+  if (!currentSongId || songsDrawerOpen) {
+    bar.classList.add("hidden");
+    return;
+  }
+
+  const song = getAllSongs().find(s => s.id === currentSongId);
+  if (!song) {
+    bar.classList.add("hidden");
+    return;
+  }
+
+  const isPaused = audio ? audio.paused : false;
+  if (titleEl) titleEl.textContent = song.title;
+  if (subEl) subEl.textContent = isPaused ? "Paused · Tap to open playlist" : `${song.movie || "Playing in background"}`;
+  if (toggleBtn) toggleBtn.textContent = isPaused ? "▶" : "⏸";
+  if (dot) dot.classList.toggle("paused", isPaused);
+  bar.classList.remove("hidden");
+
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.playbackState = isPaused ? "paused" : "playing";
+    } catch (e) {}
+  }
+}
+
 function openSongsDrawer() {
   songsDrawerOpen = true;
+  updateSongsModePill();
   document.getElementById("songs-backdrop").classList.remove("hidden");
   document.getElementById("songs-drawer").classList.remove("hidden");
   const searchEl = document.getElementById("songs-search-input");
   renderSongsList(searchEl ? searchEl.value : "");
+  updateMiniBgPlayer();
+  startSongsPolling();
 }
 
 function closeSongsDrawer() {
   songsDrawerOpen = false;
-  stopSongPlayer();
+  clearInterval(songsPollTimer);
   document.getElementById("songs-backdrop").classList.add("hidden");
   document.getElementById("songs-drawer").classList.add("hidden");
+  // Keep MP3 playing in background until user stops it
+  updateMiniBgPlayer();
 }
 
 function initSongs() {
@@ -2049,16 +2599,84 @@ function initSongs() {
   const closeBtn = document.getElementById("songs-close-btn");
   const backdrop = document.getElementById("songs-backdrop");
   const searchInput = document.getElementById("songs-search-input");
+  const addToggle = document.getElementById("songs-add-toggle");
+  const addForm = document.getElementById("songs-add-form");
+  const fileInput = document.getElementById("song-add-file");
+  const fileLabel = document.getElementById("song-file-label");
+  const dropEl = document.querySelector(".song-file-drop");
+  const titleEl = document.getElementById("song-add-title");
+  const errEl = document.getElementById("song-add-error");
   const playerCloseBtn = document.getElementById("song-player-close-btn");
+  const prevBtn = document.getElementById("song-prev-btn");
+  const nextBtn = document.getElementById("song-next-btn");
+  const audio = document.getElementById("song-player-audio");
+  const statusEl = document.getElementById("song-player-status");
 
   if (songsBtn) songsBtn.addEventListener("click", openSongsDrawer);
   if (closeBtn) closeBtn.addEventListener("click", closeSongsDrawer);
   if (backdrop) backdrop.addEventListener("click", closeSongsDrawer);
+  if (addToggle) addToggle.addEventListener("click", () => toggleAddSongPanel());
+  if (addForm) addForm.addEventListener("submit", handleAddSongSubmit);
   if (playerCloseBtn) playerCloseBtn.addEventListener("click", stopSongPlayer);
+  if (prevBtn) prevBtn.addEventListener("click", () => stepPlayableSong(-1));
+  if (nextBtn) nextBtn.addEventListener("click", () => stepPlayableSong(1));
+
+  if (fileInput) {
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) {
+        resetSelectedMp3File();
+        return;
+      }
+      if (f.size > MAX_UPLOAD_MP3_BYTES) {
+        resetSelectedMp3File();
+        if (errEl) errEl.textContent = `That file is ${formatBytesMb(f.size)}. Please choose an MP3 under 5 MB or paste a direct link.`;
+        return;
+      }
+      selectedMp3File = f;
+      if (errEl) errEl.textContent = "";
+      if (fileLabel) fileLabel.textContent = `${f.name} (${formatBytesMb(f.size)})`;
+      if (dropEl) dropEl.classList.add("has-file");
+      if (titleEl && !titleEl.value.trim()) {
+        titleEl.value = f.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
+      }
+    });
+  }
+
+  if (audio) {
+    audio.addEventListener("play", updateMiniBgPlayer);
+    audio.addEventListener("pause", updateMiniBgPlayer);
+    audio.addEventListener("ended", () => stepPlayableSong(1));
+    audio.addEventListener("error", () => {
+      if (statusEl && currentSongId) {
+        statusEl.textContent = "Could not play this MP3. Try re-uploading it or checking the link.";
+        statusEl.classList.remove("hidden");
+      }
+    });
+  }
+
+  const miniOpen = document.getElementById("mini-bg-open-btn");
+  const miniToggle = document.getElementById("mini-bg-toggle-btn");
+  const miniNext = document.getElementById("mini-bg-next-btn");
+  const miniStop = document.getElementById("mini-bg-stop-btn");
+  if (miniOpen) miniOpen.addEventListener("click", openSongsDrawer);
+  if (miniNext) miniNext.addEventListener("click", () => stepPlayableSong(1));
+  if (miniStop) miniStop.addEventListener("click", stopSongPlayer);
+  if (miniToggle) {
+    miniToggle.addEventListener("click", () => {
+      if (!audio) return;
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    });
+  }
+
   if (searchInput) {
     searchInput.addEventListener("input", () => renderSongsList(searchInput.value));
   }
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && songsDrawerOpen) closeSongsDrawer();
   });
+
+  updateSongsModePill();
+  if (firebaseDbUrl) fetchFirebaseSongs();
 }
