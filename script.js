@@ -68,7 +68,8 @@ const STORAGE_KEYS = {
   firebaseUrl: "ammu_chat_firebase_url_v1",
   deviceUserLabel: "ammu_device_user_label_v1",
   favSongs: "ammu_fav_songs_v1",
-  sharedSongs: "ammu_shared_songs_v1"
+  sharedSongs: "ammu_shared_songs_v1",
+  activePanel: "ammu_active_panel_v1"
 };
 
 // 7 cohesive color palettes & Google Font pairings
@@ -777,6 +778,12 @@ function showApp() {
   document.getElementById("app-shell").classList.remove("hidden");
   applyDailyEdition();
   if (!hasSpokenGreeting) speakGreeting(false);
+  const savedPanel = readStore(STORAGE_KEYS.activePanel, "main");
+  if (savedPanel === "songs" && !songsDrawerOpen) {
+    setTimeout(() => openSongsDrawer(), 40);
+  } else if (savedPanel === "chat" && !chatDrawerOpen) {
+    setTimeout(() => openChatDrawer(), 40);
+  }
 }
 
 function showIdentityPage() {
@@ -1284,12 +1291,7 @@ function updateChatModeUI() {
   const pill = document.getElementById("chat-mode-pill");
   const subtitle = document.getElementById("chat-subtitle");
   const statusText = document.getElementById("sync-status-text");
-  const disconnectBtn = document.getElementById("firebase-disconnect-btn");
-  const input = document.getElementById("firebase-url-input");
 
-  if (input && firebaseDbUrl && document.activeElement !== input) {
-    input.value = firebaseDbUrl;
-  }
 
   if (firebaseDbUrl) {
     if (pill) {
@@ -1298,15 +1300,13 @@ function updateChatModeUI() {
     }
     if (subtitle) subtitle.textContent = "Live sync active · Connected via Firebase";
     if (statusText) statusText.textContent = "Live 2-phone sync is connected.";
-    if (disconnectBtn) disconnectBtn.classList.remove("hidden");
   } else {
     if (pill) {
       pill.textContent = "Local";
       pill.classList.remove("live");
     }
     if (subtitle) subtitle.textContent = "Live across tabs · Tap ⚙️ for 2-phone sync";
-    if (statusText) statusText.textContent = "Currently in local mode (this browser).";
-    if (disconnectBtn) disconnectBtn.classList.add("hidden");
+    if (statusText) statusText.textContent = "Local mode";
   }
 }
 
@@ -1377,6 +1377,7 @@ function renderChatMessages() {
 
 function openChatDrawer() {
   chatDrawerOpen = true;
+  writeStore(STORAGE_KEYS.activePanel, "chat");
   chatUnreadCount = 0;
   updateUnreadBadge();
   document.getElementById("chat-backdrop").classList.remove("hidden");
@@ -1391,6 +1392,7 @@ function openChatDrawer() {
 
 function closeChatDrawer() {
   chatDrawerOpen = false;
+  writeStore(STORAGE_KEYS.activePanel, "main");
   document.getElementById("chat-backdrop").classList.add("hidden");
   document.getElementById("chat-drawer").classList.add("hidden");
 }
@@ -1481,9 +1483,6 @@ function initChat() {
   const input = document.getElementById("chat-input");
   const syncToggle = document.getElementById("chat-sync-toggle");
   const syncPanel = document.getElementById("chat-sync-panel");
-  const saveUrlBtn = document.getElementById("firebase-save-btn");
-  const disconnectBtn = document.getElementById("firebase-disconnect-btn");
-  const urlInput = document.getElementById("firebase-url-input");
 
   if (chatBtn) chatBtn.addEventListener("click", openChatDrawer);
   if (closeBtn) closeBtn.addEventListener("click", closeChatDrawer);
@@ -1493,29 +1492,42 @@ function initChat() {
     syncToggle.addEventListener("click", () => syncPanel.classList.toggle("hidden"));
   }
 
-  if (saveUrlBtn && urlInput) {
-    saveUrlBtn.addEventListener("click", () => {
-      const cleaned = (urlInput.value || "").trim().replace(/\/+$/, "");
-      if (!cleaned.startsWith("https://")) {
-        showToast("Please enter a valid https:// Firebase URL.");
+
+
+  const clearChatBtn = document.getElementById("chat-clear-btn");
+  let clearChatConfirming = false;
+  let clearChatTimer = null;
+  if (clearChatBtn) {
+    clearChatBtn.addEventListener("click", async () => {
+      if (!clearChatConfirming) {
+        clearChatConfirming = true;
+        clearChatBtn.classList.add("confirming");
+        clearChatBtn.textContent = "Tap again to clear";
+        clearTimeout(clearChatTimer);
+        clearChatTimer = setTimeout(() => {
+          clearChatConfirming = false;
+          clearChatBtn.classList.remove("confirming");
+          clearChatBtn.textContent = "Clear Chat";
+        }, 3500);
         return;
       }
-      firebaseDbUrl = cleaned;
-      writeStore(STORAGE_KEYS.firebaseUrl, firebaseDbUrl);
-      updateChatModeUI();
-      startChatPolling();
-      showToast("Live Firebase sync connected!");
-    });
-  }
+      clearChatConfirming = false;
+      clearTimeout(clearChatTimer);
+      clearChatBtn.classList.remove("confirming");
+      clearChatBtn.textContent = "Clear Chat";
 
-  if (disconnectBtn) {
-    disconnectBtn.addEventListener("click", () => {
-      firebaseDbUrl = "";
-      writeStore(STORAGE_KEYS.firebaseUrl, "");
-      clearInterval(chatPollTimer);
-      if (urlInput) urlInput.value = "";
-      updateChatModeUI();
-      showToast("Switched back to local chat mode.");
+      chatMessages = [];
+      writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+      if (chatChannel) chatChannel.postMessage({ type: "update" });
+      renderChatMessages();
+
+      if (firebaseDbUrl) {
+        try {
+          await fetch(`${firebaseDbUrl}/ammu_chat.json`, { method: "DELETE" });
+        } catch (e) {}
+      }
+      if (syncPanel) syncPanel.classList.add("hidden");
+      showToast("Chat cleared!");
     });
   }
 
@@ -2503,7 +2515,8 @@ function renderSongsList(filterText = "") {
       playBtn.textContent = isPlaying ? "Stop ■" : "Play ▶";
     } else {
       playBtn.className = "song-play-btn needs-mp3";
-      playBtn.textContent = "+ MP3";
+      playBtn.textContent = "Play ▶";
+      playBtn.title = "Add an MP3 file or link to play";
     }
     playBtn.addEventListener("click", () => playSongInPage(song));
 
@@ -2576,6 +2589,7 @@ function updateMiniBgPlayer() {
 
 function openSongsDrawer() {
   songsDrawerOpen = true;
+  writeStore(STORAGE_KEYS.activePanel, "songs");
   updateSongsModePill();
   document.getElementById("songs-backdrop").classList.remove("hidden");
   document.getElementById("songs-drawer").classList.remove("hidden");
@@ -2587,6 +2601,7 @@ function openSongsDrawer() {
 
 function closeSongsDrawer() {
   songsDrawerOpen = false;
+  writeStore(STORAGE_KEYS.activePanel, "main");
   clearInterval(songsPollTimer);
   document.getElementById("songs-backdrop").classList.add("hidden");
   document.getElementById("songs-drawer").classList.add("hidden");
