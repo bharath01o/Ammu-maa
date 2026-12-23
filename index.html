@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -271,10 +271,10 @@
     <div class="chat-header">
       <div>
         <div class="chat-title-row">
-          <h2 class="chat-title serif" id="songs-title">Kannada Love Songs</h2>
-          <span class="chat-mode-pill live" id="songs-mode-pill">Shared MP3</span>
+          <h2 class="chat-title serif" id="songs-title">Our Songs</h2>
+          <span class="chat-mode-pill live" id="songs-mode-pill">MP3</span>
         </div>
-        <p class="chat-subtitle">Play MP3s here · Anyone can add songs for all 💕</p>
+        <p class="chat-subtitle">Upload MP3 songs · Shown &amp; played for everyone 💕</p>
       </div>
       <div class="chat-header-actions">
         <button type="button" class="pill-btn song-add-toggle" id="songs-add-toggle" aria-expanded="false">+ Add Song</button>
@@ -283,25 +283,9 @@
     </div>
 
     <form class="songs-add-panel hidden" id="songs-add-form">
-      <div class="songs-add-title">Add an MP3 Song for Everyone</div>
-      <input
-        type="text"
-        id="song-add-title"
-        class="note-input"
-        placeholder="Song title (e.g. Anisuthide)"
-        maxlength="80"
-        required
-      />
-      <input
-        type="text"
-        id="song-add-artist"
-        class="note-input"
-        placeholder="Movie / Singer (e.g. Mungaru Male · Sonu Nigam)"
-        maxlength="100"
-      />
       <label class="song-file-drop" for="song-add-file">
         <span class="song-file-icon" aria-hidden="true">🎵</span>
-        <span class="song-file-text" id="song-file-label">Choose MP3 file from phone / PC</span>
+        <span class="song-file-text" id="song-file-label">Tap to choose MP3 file</span>
         <input
           type="file"
           id="song-add-file"
@@ -309,24 +293,16 @@
           accept=".mp3,audio/mpeg,audio/*"
         />
       </label>
-      <div class="songs-or-divider"><span>OR paste a direct link</span></div>
-      <input
-        type="url"
-        id="song-add-url"
-        class="note-input"
-        placeholder="Optional MP3 link (https://.../song.mp3)"
-      />
       <div class="songs-add-row">
         <input
           type="text"
-          id="song-add-by"
+          id="song-add-title"
           class="note-input"
-          placeholder="Your name (optional)"
-          maxlength="40"
+          placeholder="Song name (auto-filled)"
+          maxlength="80"
         />
-        <button type="submit" class="primary-btn songs-add-submit" id="song-add-submit">Share Song</button>
+        <button type="submit" class="primary-btn songs-add-submit" id="song-add-submit">Upload</button>
       </div>
-      <p class="songs-add-tip">Upload an MP3 file directly (up to 5 MB) or paste a direct <code>.mp3</code> link for larger songs. Everyone who visits can play it.</p>
       <p class="songs-add-error" id="song-add-error" role="alert"></p>
     </form>
 
@@ -335,8 +311,8 @@
         type="search"
         id="songs-search-input"
         class="note-input"
-        placeholder="Search song, movie, or singer..."
-        aria-label="Search Kannada love songs"
+        placeholder="Search uploaded songs..."
+        aria-label="Search uploaded songs"
       />
     </div>
 
@@ -445,7 +421,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
