@@ -1938,7 +1938,8 @@ function initMsgActions() {
 // ==========================================
 //  Our Songs — Simple Shared MP3 Upload & Player
 // ==========================================
-const MAX_UPLOAD_MP3_BYTES = 10 * 1024 * 1024; // 10 MB direct upload limit
+const MAX_UPLOAD_MP3_BYTES = 50 * 1024 * 1024; // 50 MB input limit
+const AUTO_COMPRESS_TARGET_BYTES = 10 * 1024 * 1024; // Auto-compress files > 10 MB
 let sharedSongs = readStore(STORAGE_KEYS.sharedSongs, []);
 if (!Array.isArray(sharedSongs)) sharedSongs = [];
 let favSongs = readStore(STORAGE_KEYS.favSongs, []);
@@ -2100,6 +2101,115 @@ function toggleAddSongPanel(forceOpen) {
   if (!shouldOpen) resetSelectedMp3File();
 }
 
+
+let lamejsLoadPromise = null;
+function loadLameJs() {
+  if (window.lamejs && typeof window.lamejs.Mp3Encoder === "function") {
+    return Promise.resolve(window.lamejs);
+  }
+  if (lamejsLoadPromise) return lamejsLoadPromise;
+  lamejsLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+    s.async = true;
+    s.onload = () => {
+      if (window.lamejs && typeof window.lamejs.Mp3Encoder === "function") {
+        resolve(window.lamejs);
+      } else {
+        reject(new Error("MP3 encoder unavailable"));
+      }
+    };
+    s.onerror = () => {
+      lamejsLoadPromise = null;
+      reject(new Error("Could not load MP3 compressor"));
+    };
+    document.head.appendChild(s);
+  });
+  return lamejsLoadPromise;
+}
+
+function floatToInt16(float32) {
+  const out = new Int16Array(float32.length);
+  for (let i = 0; i < float32.length; i++) {
+    const s = Math.max(-1, Math.min(1, float32[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return out;
+}
+
+async function compressMp3ToTarget(file, targetBytes, onProgress) {
+  const lamejs = await loadLameJs();
+  const arrayBuf = await file.arrayBuffer();
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) throw new Error("Audio compression not supported in this browser");
+
+  const tempCtx = new AudioCtx();
+  let decoded;
+  try {
+    decoded = await tempCtx.decodeAudioData(arrayBuf.slice(0));
+  } finally {
+    if (tempCtx.close) tempCtx.close().catch(() => {});
+  }
+
+  const duration = Math.max(1, decoded.duration);
+  // Aim for ~9.2 MB so encoded output stays safely under 10 MB
+  const safeBytes = targetBytes * 0.92;
+  const rawKbps = Math.floor((safeBytes * 8) / duration / 1000);
+  const stdRates = [32, 40, 48, 56, 64, 80, 96, 112, 128];
+  let kbps = stdRates[0];
+  for (let i = 0; i < stdRates.length; i++) {
+    if (stdRates[i] <= rawKbps) kbps = stdRates[i];
+  }
+  if (rawKbps >= 128) kbps = 128;
+
+  // Use mono for low bitrates so music stays clearer under 10 MB
+  const outChannels = kbps <= 80 ? 1 : Math.min(2, decoded.numberOfChannels);
+  const outRate = kbps <= 48 ? 22050 : (decoded.sampleRate > 44100 ? 44100 : decoded.sampleRate);
+
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  let rendered = decoded;
+  if (OfflineCtx && (decoded.sampleRate !== outRate || decoded.numberOfChannels !== outChannels)) {
+    const frameCount = Math.ceil(duration * outRate);
+    const offline = new OfflineCtx(outChannels, frameCount, outRate);
+    const srcNode = offline.createBufferSource();
+    srcNode.buffer = decoded;
+    srcNode.connect(offline.destination);
+    srcNode.start(0);
+    rendered = await offline.startRendering();
+  }
+
+  const encoder = new lamejs.Mp3Encoder(outChannels, rendered.sampleRate, kbps);
+  const left = floatToInt16(rendered.getChannelData(0));
+  const right = outChannels > 1 ? floatToInt16(rendered.getChannelData(1)) : null;
+
+  const blockSize = 1152;
+  const mp3Chunks = [];
+  const total = left.length;
+  let lastYield = 0;
+
+  for (let i = 0; i < total; i += blockSize) {
+    const lChunk = left.subarray(i, i + blockSize);
+    const buf = outChannels > 1
+      ? encoder.encodeBuffer(lChunk, right.subarray(i, i + blockSize))
+      : encoder.encodeBuffer(lChunk);
+    if (buf.length > 0) mp3Chunks.push(buf);
+
+    if (onProgress && i - lastYield >= blockSize * 40) {
+      lastYield = i;
+      onProgress(Math.min(99, Math.round((i / total) * 100)));
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  const tail = encoder.flush();
+  if (tail.length > 0) mp3Chunks.push(tail);
+  if (onProgress) onProgress(100);
+
+  return {
+    blob: new Blob(mp3Chunks, { type: "audio/mpeg" }),
+    kbps
+  };
+}
+
 async function handleAddSongSubmit(e) {
   e.preventDefault();
   const titleEl = document.getElementById("song-add-title");
@@ -2111,7 +2221,7 @@ async function handleAddSongSubmit(e) {
     return;
   }
   if (selectedMp3File.size > MAX_UPLOAD_MP3_BYTES) {
-    if (errEl) errEl.textContent = `File is ${formatBytesMb(selectedMp3File.size)}. Max upload size is 10 MB.`;
+    if (errEl) errEl.textContent = `File is ${formatBytesMb(selectedMp3File.size)}. Max upload size is 50 MB.`;
     return;
   }
 
@@ -2127,9 +2237,30 @@ async function handleAddSongSubmit(e) {
     submitBtn.textContent = "Uploading...";
   }
 
+  let fileToStore = selectedMp3File;
+  let wasCompressed = false;
+  if (selectedMp3File.size > AUTO_COMPRESS_TARGET_BYTES) {
+    try {
+      if (submitBtn) submitBtn.textContent = "Compressing 0%...";
+      const result = await compressMp3ToTarget(selectedMp3File, AUTO_COMPRESS_TARGET_BYTES, (pct) => {
+        if (submitBtn) submitBtn.textContent = `Compressing ${pct}%...`;
+      });
+      fileToStore = result.blob;
+      wasCompressed = true;
+    } catch (compErr) {
+      if (errEl) errEl.textContent = "Auto-compress failed (" + (compErr && compErr.message ? compErr.message : "try a smaller MP3") + ").";
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Upload";
+      }
+      return;
+    }
+  }
+
+  if (submitBtn) submitBtn.textContent = "Uploading...";
   let audioDataUrl = "";
   try {
-    audioDataUrl = await readFileAsDataUrl(selectedMp3File);
+    audioDataUrl = await readFileAsDataUrl(fileToStore);
     audioBlobCache[songId] = audioDataUrl;
     await idbPutAudio(songId, audioDataUrl);
   } catch (readErr) {
@@ -2141,12 +2272,16 @@ async function handleAddSongSubmit(e) {
     return;
   }
 
+  const sizeLabel = wasCompressed
+    ? `${formatBytesMb(fileToStore.size)} (compressed)`
+    : formatBytesMb(fileToStore.size);
+
   const newSong = {
     id: songId,
     title,
     addedBy,
     hasAudioBlob: true,
-    sizeLabel: formatBytesMb(selectedMp3File.size),
+    sizeLabel,
     ts: Date.now()
   };
 
@@ -2560,12 +2695,12 @@ function initSongs() {
       }
       if (f.size > MAX_UPLOAD_MP3_BYTES) {
         resetSelectedMp3File();
-        if (errEl) errEl.textContent = `That file is ${formatBytesMb(f.size)}. Please choose an MP3 under 10 MB.`;
+        if (errEl) errEl.textContent = `That file is ${formatBytesMb(f.size)}. Please choose an MP3 under 50 MB.`;
         return;
       }
       selectedMp3File = f;
       if (errEl) errEl.textContent = "";
-      if (fileLabel) fileLabel.textContent = `${f.name} (${formatBytesMb(f.size)})`;
+      if (fileLabel) fileLabel.textContent = f.size > AUTO_COMPRESS_TARGET_BYTES ? `${f.name} (${formatBytesMb(f.size)} → auto <10 MB)` : `${f.name} (${formatBytesMb(f.size)})`;
       if (dropEl) dropEl.classList.add("has-file");
       if (titleEl) {
         titleEl.value = f.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
