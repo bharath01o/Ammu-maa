@@ -1401,17 +1401,48 @@ function formatChatTime(ts) {
   return new Date(ts).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+
+async function buildFirebaseUrl(path) {
+  let url = `${firebaseDbUrl}${path}`;
+  try {
+    if (firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+      const token = await firebaseAuthInstance.currentUser.getIdToken();
+      if (token) url += `${url.includes("?") ? "&" : "?"}auth=${encodeURIComponent(token)}`;
+    }
+  } catch (e) {}
+  return url;
+}
+
 async function fetchFirebaseMessages() {
   if (!firebaseDbUrl) return;
+  const statusText = document.getElementById("sync-status-text");
   try {
-    const res = await fetch(`${firebaseDbUrl}/ammu_chat.json`, { cache: "no-store" });
-    if (!res.ok) throw new Error("Network error");
+    const url = await buildFirebaseUrl("/ammu_chat.json");
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      if (statusText) {
+        if (res.status === 401 || res.status === 403) {
+          statusText.textContent = "Blocked by Firebase Rules (" + res.status + ") — allow read/write in Console.";
+        } else if (res.status === 404) {
+          statusText.textContent = "Database not found (404) — check Realtime Database URL.";
+        } else {
+          statusText.textContent = "Firebase error (" + res.status + ").";
+        }
+        statusText.classList.add("song-clear-error");
+      }
+      return;
+    }
     const data = await res.json();
     const list = data
       ? Object.entries(data)
           .map(([key, val]) => Object.assign({ id: key }, val))
           .sort((a, b) => (a.ts || 0) - (b.ts || 0))
       : [];
+
+    if (statusText) {
+      statusText.textContent = "Live sync connected ✓";
+      statusText.classList.remove("song-clear-error");
+    }
 
     const hadNew = list.length > chatMessages.length;
     const prevLen = chatMessages.length;
@@ -1427,8 +1458,10 @@ async function fetchFirebaseMessages() {
       }
     }
   } catch (e) {
-    const statusText = document.getElementById("sync-status-text");
-    if (statusText) statusText.textContent = "Could not reach Firebase URL — check rules or URL.";
+    if (statusText) {
+      statusText.textContent = "Network error — could not reach Firebase.";
+      statusText.classList.add("song-clear-error");
+    }
   }
 }
 
@@ -1463,7 +1496,7 @@ async function sendChatMessage(rawText) {
 
   if (firebaseDbUrl) {
     try {
-      await fetch(`${firebaseDbUrl}/ammu_chat/${encodeURIComponent(msg.id)}.json`, {
+      await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(msg.id)}.json`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(msg)
@@ -1523,7 +1556,7 @@ function initChat() {
 
       if (firebaseDbUrl) {
         try {
-          await fetch(`${firebaseDbUrl}/ammu_chat.json`, { method: "DELETE" });
+          await fetch(await buildFirebaseUrl("/ammu_chat.json"), { method: "DELETE" });
         } catch (e) {}
       }
       if (syncPanel) syncPanel.classList.add("hidden");
@@ -1817,7 +1850,7 @@ async function saveEditedMessage(e) {
 
   if (firebaseDbUrl) {
     try {
-      await fetch(`${firebaseDbUrl}/ammu_chat/${encodeURIComponent(targetId)}.json`, {
+      await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(targetId)}.json`), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: updatedText, edited: true })
@@ -1844,7 +1877,7 @@ async function deleteSelectedMessage() {
 
   if (firebaseDbUrl) {
     try {
-      await fetch(`${firebaseDbUrl}/ammu_chat/${encodeURIComponent(targetId)}.json`, {
+      await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(targetId)}.json`), {
         method: "DELETE"
       });
       fetchFirebaseMessages();
@@ -2050,7 +2083,7 @@ function updateSongsModePill() {
 async function fetchFirebaseSongs() {
   if (!firebaseDbUrl) return;
   try {
-    const res = await fetch(`${firebaseDbUrl}/ammu_songs.json`, { cache: "no-store" });
+    const res = await fetch(await buildFirebaseUrl("/ammu_songs.json"), { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     const list = data
@@ -2204,14 +2237,14 @@ async function handleAddSongSubmit(e) {
   if (firebaseDbUrl) {
     try {
       if (hasAudioBlob && audioDataUrl) {
-        const audioRes = await fetch(`${firebaseDbUrl}/ammu_song_audio/${encodeURIComponent(songId)}.json`, {
+        const audioRes = await fetch(await buildFirebaseUrl(`/ammu_song_audio/${encodeURIComponent(songId)}.json`), {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ dataUrl: audioDataUrl, ts: newSong.ts })
         });
         if (!audioRes.ok) throw new Error("Audio upload failed");
       }
-      const metaRes = await fetch(`${firebaseDbUrl}/ammu_songs/${encodeURIComponent(songId)}.json`, {
+      const metaRes = await fetch(await buildFirebaseUrl(`/ammu_songs/${encodeURIComponent(songId)}.json`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newSong)
@@ -2265,8 +2298,8 @@ async function deleteSharedSong(song) {
 
   if (firebaseDbUrl) {
     try {
-      await fetch(`${firebaseDbUrl}/ammu_songs/${encodeURIComponent(song.id)}.json`, { method: "DELETE" });
-      await fetch(`${firebaseDbUrl}/ammu_song_audio/${encodeURIComponent(song.id)}.json`, { method: "DELETE" });
+      await fetch(await buildFirebaseUrl(`/ammu_songs/${encodeURIComponent(song.id)}.json`), { method: "DELETE" });
+      await fetch(await buildFirebaseUrl(`/ammu_song_audio/${encodeURIComponent(song.id)}.json`), { method: "DELETE" });
     } catch (e) {}
   }
 
@@ -2286,7 +2319,7 @@ async function resolveSongAudioSrc(song) {
   }
 
   if (firebaseDbUrl && song.hasAudioBlob) {
-    const res = await fetch(`${firebaseDbUrl}/ammu_song_audio/${encodeURIComponent(song.id)}.json`, { cache: "no-store" });
+    const res = await fetch(await buildFirebaseUrl(`/ammu_song_audio/${encodeURIComponent(song.id)}.json`), { cache: "no-store" });
     if (res.ok) {
       const payload = await res.json();
       const dataUrl = typeof payload === "string" ? payload : (payload && payload.dataUrl ? payload.dataUrl : "");
@@ -2435,6 +2468,14 @@ function renderSongsList(filterText = "") {
     return;
   }
 
+  const playableCount = matches.filter(hasPlayableSource).length;
+  if (playableCount === 0 && !q) {
+    const tip = document.createElement("div");
+    tip.className = "songs-header-tip";
+    tip.textContent = "No MP3s uploaded yet. Tap + Add MP3 on any song below (or + Add Song at the top) to upload your MP3 file so everyone can play it here.";
+    listEl.appendChild(tip);
+  }
+
   matches.forEach(song => {
     const isFav = favSongs.includes(song.id);
     const hasMp3 = hasPlayableSource(song);
@@ -2515,8 +2556,8 @@ function renderSongsList(filterText = "") {
       playBtn.textContent = isPlaying ? "Stop ■" : "Play ▶";
     } else {
       playBtn.className = "song-play-btn needs-mp3";
-      playBtn.textContent = "Play ▶";
-      playBtn.title = "Add an MP3 file or link to play";
+      playBtn.textContent = "+ Add MP3";
+      playBtn.title = "No MP3 uploaded yet — tap to upload or paste an MP3 link";
     }
     playBtn.addEventListener("click", () => playSongInPage(song));
 
