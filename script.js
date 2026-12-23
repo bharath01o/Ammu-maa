@@ -783,6 +783,11 @@ function showIdentityPage() {
   document.getElementById("app-shell").classList.add("hidden");
   const idScreen = document.getElementById("identity-screen");
   if (idScreen) idScreen.classList.remove("hidden");
+  const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "") || signedInGoogleLabel;
+  const banner = document.getElementById("mobile-verified-banner");
+  if (banner && savedLabel) {
+    banner.textContent = `Google verified: ${savedLabel}`;
+  }
   const err = document.getElementById("identity-error-msg");
   if (err) err.textContent = "";
   const input = document.getElementById("mobile-secret-input");
@@ -1140,9 +1145,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (lockBtn) {
     lockBtn.addEventListener("click", () => {
       writeStore(STORAGE_KEYS.unlocked, false);
-      writeStore(STORAGE_KEYS.deviceUserLabel, "");
-      showLock();
-      showToast("Safely locked 🔒");
+      stopBreathing();
+      showIdentityPage();
+      showToast("Locked — enter secret code to unlock 🔒");
     });
   }
 
@@ -1659,6 +1664,9 @@ function initGoogleAuth() {
   if (identityForm) identityForm.addEventListener("submit", handleMobileSecretConfirm);
   if (mobileSecretBack) {
     mobileSecretBack.addEventListener("click", () => {
+      writeStore(STORAGE_KEYS.unlocked, false);
+      writeStore(STORAGE_KEYS.deviceUserLabel, "");
+      signedInGoogleLabel = "";
       showLock();
     });
   }
@@ -1885,26 +1893,56 @@ function initMsgActions() {
 //  Kannada Love Songs Playlist Drawer
 // ==========================================
 const KANNADA_LOVE_SONGS = [
-  { id: "anisuthide", title: "Anisuthide", movie: "Mungaru Male", singer: "Sonu Nigam" },
-  { id: "ninnindale", title: "Ninnindale", movie: "Milana", singer: "Sonu Nigam" },
-  { id: "nee-sanihake", title: "Nee Sanihake Bandre", movie: "Maleyali Jotheyali", singer: "Sonu Nigam" },
-  { id: "oh-gunavantha", title: "Oh Gunavantha", movie: "Jothe Jotheyali", singer: "Sonu Nigam, Shreya Ghoshal" },
-  { id: "ee-manasella", title: "Ee Manasella Neene", movie: "Monalisa", singer: "Rajesh Krishnan, Shreya Ghoshal" },
-  { id: "usire-usire", title: "Usire Usire", movie: "Huchcha", singer: "Rajesh Krishnan" },
-  { id: "muddu-manase", title: "Muddu Manase", movie: "Majestic", singer: "P. Unnikrishnan" },
-  { id: "olave-nannolave", title: "Olave Nannolave", movie: "Laali Haadu", singer: "Srinivas, K. S. Chithra" },
-  { id: "belakina-kavithe", title: "Belakina Kavithe", movie: "Banaras", singer: "Kannada Romantic Hit" },
-  { id: "modala-maleyante", title: "Modala Maleyante", movie: "Myna", singer: "Kannada Romantic Hit" },
-  { id: "dwapara", title: "Dwapara", movie: "Krishnam Pranaya Sakhi", singer: "Kannada Romantic Hit" },
-  { id: "jagave-neenu", title: "Jagave Neenu", movie: "Love 360", singer: "Kannada Romantic Hit" }
+  { id: "anisuthide", title: "Anisuthide", movie: "Mungaru Male", singer: "Sonu Nigam", videoId: "nlsLKA6hlVQ" },
+  { id: "ninnindale", title: "Ninnindale", movie: "Milana", singer: "Sonu Nigam", videoId: "-xmRjO2G05c" },
+  { id: "nee-sanihake", title: "Nee Sanihake Bandre", movie: "Maleyali Jotheyali", singer: "Sonu Nigam", videoId: "Q-Eeacn-7aI" },
+  { id: "oh-gunavantha", title: "Oh Gunavantha", movie: "Jothe Jotheyali", singer: "Sonu Nigam, Shreya Ghoshal", videoId: "bTJHgrGZnS4" },
+  { id: "ee-manasella", title: "Ee Manasella Neene", movie: "Monalisa", singer: "Rajesh Krishnan, Shreya Ghoshal", videoId: "5cw3lMx3IAw" },
+  { id: "usire-usire", title: "Usire Usire", movie: "Huchcha", singer: "Rajesh Krishnan", videoId: "3kyWhpoHEHY" },
+  { id: "muddu-manase", title: "Muddu Manase", movie: "Majestic", singer: "P. Unnikrishnan", videoId: "CPuPCxuZ6h0" },
+  { id: "olave-nannolave", title: "Olave Nannolave", movie: "Laali Haadu", singer: "Srinivas, K. S. Chithra", videoId: "Wks8AXdywpI" },
+  { id: "belakina-kavithe", title: "Belakina Kavithe", movie: "Banaras", singer: "B. Ajaneesh Loknath", videoId: "N7C24ZtXykg" },
+  { id: "modala-maleyante", title: "Modala Maleyante", movie: "Myna", singer: "Chethan", videoId: "-JoUq_y4AxE" },
+  { id: "dwapara", title: "Dwapara", movie: "Krishnam Pranaya Sakhi", singer: "Arjun Janya, Jaskaran Singh", videoId: "wiur_AGatGU" },
+  { id: "jagave-neenu", title: "Jagave Neenu", movie: "Love 360", singer: "Sid Sriram, Arjun Janya", videoId: "xL7FJkIKF-4" }
 ];
 
 let favSongs = readStore(STORAGE_KEYS.favSongs, []);
 let songsDrawerOpen = false;
+let currentSongId = null;
 
-function buildSongSearchUrl(song) {
-  const q = `${song.title} ${song.movie} Kannada song`;
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+function playSongInPage(song) {
+  const playerBox = document.getElementById("song-player-box");
+  const iframe = document.getElementById("song-player-iframe");
+  const titleEl = document.getElementById("song-player-title");
+  const ytLink = document.getElementById("song-player-yt-link");
+
+  if (!playerBox || !iframe || !song) return;
+
+  if (currentSongId === song.id) {
+    stopSongPlayer();
+    return;
+  }
+
+  currentSongId = song.id;
+  if (titleEl) titleEl.textContent = `${song.title} · ${song.movie}`;
+  if (ytLink) ytLink.href = `https://www.youtube.com/watch?v=${song.videoId}`;
+  iframe.src = `https://www.youtube.com/embed/${song.videoId}?autoplay=1&rel=0&playsinline=1`;
+  playerBox.classList.remove("hidden");
+
+  const searchEl = document.getElementById("songs-search-input");
+  renderSongsList(searchEl ? searchEl.value : "");
+}
+
+function stopSongPlayer() {
+  currentSongId = null;
+  const playerBox = document.getElementById("song-player-box");
+  const iframe = document.getElementById("song-player-iframe");
+  if (iframe) iframe.src = "about:blank";
+  if (playerBox) playerBox.classList.add("hidden");
+
+  const searchEl = document.getElementById("songs-search-input");
+  renderSongsList(searchEl ? searchEl.value : "");
 }
 
 function renderSongsList(filterText = "") {
@@ -1935,12 +1973,13 @@ function renderSongsList(filterText = "") {
 
   matches.forEach(song => {
     const isFav = favSongs.includes(song.id);
+    const isPlaying = currentSongId === song.id;
     const card = document.createElement("div");
-    card.className = "song-card";
+    card.className = "song-card" + (isPlaying ? " playing" : "");
 
     const disc = document.createElement("div");
     disc.className = "song-disc";
-    disc.textContent = "♪";
+    disc.textContent = isPlaying ? "♫" : "♪";
 
     const info = document.createElement("div");
     info.className = "song-info";
@@ -1974,15 +2013,14 @@ function renderSongsList(filterText = "") {
       renderSongsList(searchEl ? searchEl.value : "");
     });
 
-    const playLink = document.createElement("a");
-    playLink.className = "song-play-link";
-    playLink.href = buildSongSearchUrl(song);
-    playLink.target = "_blank";
-    playLink.rel = "noopener noreferrer";
-    playLink.textContent = "Play ▶";
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "song-play-btn" + (isPlaying ? " is-playing" : "");
+    playBtn.textContent = isPlaying ? "Stop ■" : "Play ▶";
+    playBtn.addEventListener("click", () => playSongInPage(song));
 
     actions.appendChild(favBtn);
-    actions.appendChild(playLink);
+    actions.appendChild(playBtn);
 
     card.appendChild(disc);
     card.appendChild(info);
@@ -2001,6 +2039,7 @@ function openSongsDrawer() {
 
 function closeSongsDrawer() {
   songsDrawerOpen = false;
+  stopSongPlayer();
   document.getElementById("songs-backdrop").classList.add("hidden");
   document.getElementById("songs-drawer").classList.add("hidden");
 }
@@ -2010,10 +2049,12 @@ function initSongs() {
   const closeBtn = document.getElementById("songs-close-btn");
   const backdrop = document.getElementById("songs-backdrop");
   const searchInput = document.getElementById("songs-search-input");
+  const playerCloseBtn = document.getElementById("song-player-close-btn");
 
   if (songsBtn) songsBtn.addEventListener("click", openSongsDrawer);
   if (closeBtn) closeBtn.addEventListener("click", closeSongsDrawer);
   if (backdrop) backdrop.addEventListener("click", closeSongsDrawer);
+  if (playerCloseBtn) playerCloseBtn.addEventListener("click", stopSongPlayer);
   if (searchInput) {
     searchInput.addEventListener("input", () => renderSongsList(searchInput.value));
   }
