@@ -69,7 +69,11 @@ const STORAGE_KEYS = {
   deviceUserLabel: "ammu_device_user_label_v1",
   favSongs: "ammu_fav_songs_v1",
   sharedSongs: "ammu_shared_songs_v1",
-  activePanel: "ammu_active_panel_v1"
+  activePanel: "ammu_active_panel_v1",
+  smileIndexPrefix: "ammu_smile_idx_",
+  chatBgCycle: "ammu_chat_bg_cycle_v1",
+  chatSound: "ammu_chat_sound_v1",
+  chatBgStep: "ammu_chat_bg_step_v1"
 };
 
 // 7 cohesive color palettes & Google Font pairings
@@ -728,6 +732,7 @@ function applyDailyEdition() {
 
   lastComplimentIdx = -1;
   renderMoods();
+  restoreLastCompliment();
   renderOpenWhen();
   renderChecklist();
   renderCoupons();
@@ -851,14 +856,26 @@ function showMoodMessage(moodObj) {
   `;
 }
 
-// Smile Generator
+// Smile Generator (remembers exact quote across refresh)
+function restoreLastCompliment() {
+  const list = activeEdition.compliments;
+  if (!list || !list.length) return;
+  const savedIdx = readStore(STORAGE_KEYS.smileIndexPrefix + activeEdition.key, -1);
+  if (typeof savedIdx === "number" && savedIdx >= 0 && savedIdx < list.length) {
+    lastComplimentIdx = savedIdx;
+    const quoteEl = document.getElementById("smile-quote");
+    if (quoteEl) quoteEl.textContent = `"${list[savedIdx]}"`;
+  }
+}
+
 function drawCompliment() {
   const list = activeEdition.compliments;
-  let idx = Math.floor(Math.random() * list.length);
-  if (idx === lastComplimentIdx && list.length > 1) {
-    idx = (idx + 1) % list.length;
-  }
+  if (!list || !list.length) return;
+  let idx = (typeof lastComplimentIdx === "number" && lastComplimentIdx >= 0)
+    ? (lastComplimentIdx + 1) % list.length
+    : 0;
   lastComplimentIdx = idx;
+  writeStore(STORAGE_KEYS.smileIndexPrefix + activeEdition.key, idx);
   smileCount += 1;
   writeStore(STORAGE_KEYS.smiles, smileCount);
 
@@ -1352,7 +1369,43 @@ function renderChatMessages() {
 
     const bubble = document.createElement("div");
     bubble.className = "msg-bubble";
-    bubble.textContent = msg.text;
+    if (msg.type === "location" && msg.lat != null && msg.lng != null) {
+      const link = document.createElement("a");
+      link.className = "msg-location-card";
+      link.href = `https://www.google.com/maps?q=${encodeURIComponent(msg.lat)},${encodeURIComponent(msg.lng)}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.innerHTML = `<span class="msg-location-pin">📍</span><span>Shared Location<span class="msg-location-sub">Tap to open in Google Maps</span></span>`;
+      bubble.appendChild(link);
+    } else if ((msg.type === "image" || msg.type === "video") && msg.hasMedia) {
+      const holder = document.createElement("div");
+      holder.className = "msg-media-loading";
+      holder.textContent = msg.type === "video" ? "Loading video..." : "Loading photo...";
+      bubble.appendChild(holder);
+      resolveChatMedia(msg.id).then((dataUrl) => {
+        if (!dataUrl) {
+          holder.textContent = msg.type === "video" ? "Video unavailable" : "Photo unavailable";
+          return;
+        }
+        if (msg.type === "video") {
+          const vid = document.createElement("video");
+          vid.className = "msg-media-video";
+          vid.src = dataUrl;
+          vid.controls = true;
+          vid.playsInline = true;
+          holder.replaceWith(vid);
+        } else {
+          const img = document.createElement("img");
+          img.className = "msg-media-img";
+          img.src = dataUrl;
+          img.alt = "Shared photo";
+          holder.replaceWith(img);
+        }
+        container.scrollTop = container.scrollHeight;
+      });
+    } else {
+      bubble.textContent = msg.text;
+    }
     bubble.title = "Hold or right-click to edit or delete";
     attachMessageLongPress(bubble, msg);
 
@@ -1384,6 +1437,7 @@ function openChatDrawer() {
   document.getElementById("chat-drawer").classList.remove("hidden");
   updateRoleUI();
   updateChatModeUI();
+  startChatAutoBg();
   renderChatMessages();
   const input = document.getElementById("chat-input");
   if (input) setTimeout(() => input.focus(), 180);
@@ -1392,6 +1446,7 @@ function openChatDrawer() {
 
 function closeChatDrawer() {
   chatDrawerOpen = false;
+  stopChatAutoBg();
   writeStore(STORAGE_KEYS.activePanel, "main");
   document.getElementById("chat-backdrop").classList.add("hidden");
   document.getElementById("chat-drawer").classList.add("hidden");
@@ -1472,6 +1527,263 @@ function startChatPolling() {
   chatPollTimer = setInterval(fetchFirebaseMessages, 2500);
 }
 
+
+// ==========================================
+//  Chat Enhancements: Color-Shift, Chime, Location, Photos/Videos
+// ==========================================
+const CHAT_BG_PALETTES = [
+  "linear-gradient(180deg, #fff5f8 0%, #ffe6ee 100%)",
+  "linear-gradient(180deg, #f3f7ff 0%, #e1ebff 100%)",
+  "linear-gradient(180deg, #f4fbf6 0%, #dff5e6 100%)",
+  "linear-gradient(180deg, #fff8ee 0%, #ffebd1 100%)",
+  "linear-gradient(180deg, #f7f2ff 0%, #eae0ff 100%)",
+  "linear-gradient(180deg, #eefbfc 0%, #d8f3f5 100%)"
+];
+let chatBgCycleEnabled = readStore(STORAGE_KEYS.chatBgCycle, true) !== false;
+let chatSoundEnabled = readStore(STORAGE_KEYS.chatSound, true) !== false;
+let chatBgStep = Number(readStore(STORAGE_KEYS.chatBgStep, 0)) || 0;
+const chatMediaCache = Object.create(null);
+const MAX_CHAT_VIDEO_BYTES = 10 * 1024 * 1024;
+
+function applyChatBackground(step, pulse = false) {
+  const box = document.getElementById("chat-messages");
+  if (!box) return;
+  if (!chatBgCycleEnabled) {
+    box.style.background = "";
+    return;
+  }
+  const palette = CHAT_BG_PALETTES[((step % CHAT_BG_PALETTES.length) + CHAT_BG_PALETTES.length) % CHAT_BG_PALETTES.length];
+  box.style.background = palette;
+  if (pulse) {
+    box.classList.remove("bg-pulse");
+    void box.offsetWidth;
+    box.classList.add("bg-pulse");
+  }
+}
+
+function cycleChatBackground() {
+  if (!chatBgCycleEnabled) return;
+  chatBgStep = (chatBgStep + 1) % CHAT_BG_PALETTES.length;
+  writeStore(STORAGE_KEYS.chatBgStep, chatBgStep);
+  applyChatBackground(chatBgStep, true);
+}
+
+let chatAutoBgTimer = null;
+function startChatAutoBg() {
+  clearInterval(chatAutoBgTimer);
+  if (!chatBgCycleEnabled) return;
+  applyChatBackground(chatBgStep, false);
+  chatAutoBgTimer = setInterval(() => {
+    if (chatDrawerOpen && chatBgCycleEnabled) {
+      cycleChatBackground();
+    }
+  }, 4000);
+}
+function stopChatAutoBg() {
+  clearInterval(chatAutoBgTimer);
+  chatAutoBgTimer = null;
+}
+
+function playChatChime() {
+  if (!chatSoundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.2);
+    setTimeout(() => { if (ctx.close) ctx.close().catch(() => {}); }, 260);
+  } catch (e) {}
+}
+
+function compressImageToDataUrl(file, maxDim = 1080, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error("Read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result || ""));
+      img.onload = () => {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function resolveChatMedia(msgId) {
+  if (chatMediaCache[msgId]) return chatMediaCache[msgId];
+  const local = await idbGetAudio(`chatmedia_${msgId}`);
+  if (local) {
+    chatMediaCache[msgId] = local;
+    return local;
+  }
+  if (firebaseDbUrl) {
+    try {
+      const res = await fetch(await buildFirebaseUrl(`/ammu_chat_media/${encodeURIComponent(msgId)}.json`), { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        const dataUrl = typeof data === "string" ? data : (data && data.dataUrl ? data.dataUrl : "");
+        if (dataUrl) {
+          chatMediaCache[msgId] = dataUrl;
+          idbPutAudio(`chatmedia_${msgId}`, dataUrl);
+          return dataUrl;
+        }
+      }
+    } catch (e) {}
+  }
+  return "";
+}
+
+async function sendChatLocation() {
+  if (!("geolocation" in navigator)) {
+    showToast("Location is not supported on this browser.");
+    return;
+  }
+  showToast("Getting your location... 📍");
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const ts = Date.now();
+      const msg = {
+        id: `${ts}_${Math.random().toString(36).slice(2, 6)}`,
+        sender: chatRole,
+        recipient: getRecipientFor(chatRole),
+        type: "location",
+        lat,
+        lng,
+        text: "Shared location 📍",
+        ts,
+        time: formatChatTime(ts)
+      };
+      chatMessages.push(msg);
+      writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+      cycleChatBackground();
+      playChatChime();
+      renderChatMessages();
+      if (chatChannel) { try { chatChannel.postMessage({ type: "new_msg" }); } catch (e) {} }
+      if (firebaseDbUrl) {
+        try {
+          await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(msg.id)}.json`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(msg)
+          });
+          fetchFirebaseMessages();
+        } catch (e) {}
+      }
+      showToast("Location shared! 📍");
+    },
+    () => showToast("Allow location permission to share your location."),
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+async function sendChatMediaFile(file) {
+  if (!file) return;
+  const isVideo = String(file.type || "").startsWith("video/");
+  const isImage = String(file.type || "").startsWith("image/");
+  if (!isImage && !isVideo) {
+    showToast("Please choose a photo or video file.");
+    return;
+  }
+  if (isVideo && file.size > MAX_CHAT_VIDEO_BYTES) {
+    showToast("Video is too large — keep clips under 10 MB.");
+    return;
+  }
+
+  const ts = Date.now();
+  const msgId = `${ts}_${Math.random().toString(36).slice(2, 6)}`;
+  showToast(isVideo ? "Uploading video... 🎬" : "Sending photo... 📷");
+
+  let dataUrl = "";
+  try {
+    dataUrl = isImage
+      ? await compressImageToDataUrl(file, 1080, 0.78)
+      : await readFileAsDataUrl(file);
+  } catch (e) {
+    showToast("Could not read that media file.");
+    return;
+  }
+
+  chatMediaCache[msgId] = dataUrl;
+  await idbPutAudio(`chatmedia_${msgId}`, dataUrl);
+
+  const msg = {
+    id: msgId,
+    sender: chatRole,
+    recipient: getRecipientFor(chatRole),
+    type: isVideo ? "video" : "image",
+    hasMedia: true,
+    text: isVideo ? "Video 🎬" : "Photo 📷",
+    ts,
+    time: formatChatTime(ts)
+  };
+
+  chatMessages.push(msg);
+  writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+  cycleChatBackground();
+  playChatChime();
+  renderChatMessages();
+  if (chatChannel) { try { chatChannel.postMessage({ type: "new_msg" }); } catch (e) {} }
+
+  if (firebaseDbUrl) {
+    try {
+      const mRes = await fetch(await buildFirebaseUrl(`/ammu_chat_media/${encodeURIComponent(msgId)}.json`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl, ts })
+      });
+      if (!mRes.ok) throw new Error("Media blocked");
+      await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(msgId)}.json`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg)
+      });
+      fetchFirebaseMessages();
+    } catch (e) {
+      showToast("Saved locally — allow ammu_chat_media in Firebase Rules to sync.");
+    }
+  }
+}
+
+function exportChatAsTxt() {
+  if (!chatMessages.length) {
+    showToast("No messages to export yet.");
+    return;
+  }
+  const lines = chatMessages.map(m => `[${m.time || ""}] ${m.sender} → ${m.recipient || getRecipientFor(m.sender)}: ${m.text || ""}${m.lat ? ` (https://www.google.com/maps?q=${m.lat},${m.lng})` : ""}`);
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "our-chat.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast("Chat exported as our-chat.txt!");
+}
+
 async function sendChatMessage(rawText) {
   const text = String(rawText || "").trim();
   if (!text) return;
@@ -1488,6 +1800,8 @@ async function sendChatMessage(rawText) {
 
   chatMessages.push(msg);
   writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+  cycleChatBackground();
+  playChatChime();
   renderChatMessages();
 
   if (chatChannel) {
@@ -1557,6 +1871,7 @@ function initChat() {
       if (firebaseDbUrl) {
         try {
           await fetch(await buildFirebaseUrl("/ammu_chat.json"), { method: "DELETE" });
+          await fetch(await buildFirebaseUrl("/ammu_chat_media.json"), { method: "DELETE" });
         } catch (e) {}
       }
       if (syncPanel) syncPanel.classList.add("hidden");
@@ -1590,6 +1905,38 @@ function initChat() {
     if (e.key === "Escape" && chatDrawerOpen) closeChatDrawer();
   });
 
+  const bgCycleToggle = document.getElementById("chat-bg-cycle-toggle");
+  const soundToggle = document.getElementById("chat-sound-toggle");
+  const exportBtn = document.getElementById("chat-export-btn");
+  const locationBtn = document.getElementById("chat-location-btn");
+  const mediaInput = document.getElementById("chat-media-input");
+
+  if (bgCycleToggle) {
+    bgCycleToggle.checked = chatBgCycleEnabled;
+    bgCycleToggle.addEventListener("change", () => {
+      chatBgCycleEnabled = bgCycleToggle.checked;
+      writeStore(STORAGE_KEYS.chatBgCycle, chatBgCycleEnabled);
+      if (chatBgCycleEnabled) startChatAutoBg(); else { stopChatAutoBg(); applyChatBackground(chatBgStep, false); }
+    });
+  }
+  if (soundToggle) {
+    soundToggle.checked = chatSoundEnabled;
+    soundToggle.addEventListener("change", () => {
+      chatSoundEnabled = soundToggle.checked;
+      writeStore(STORAGE_KEYS.chatSound, chatSoundEnabled);
+    });
+  }
+  if (exportBtn) exportBtn.addEventListener("click", exportChatAsTxt);
+  if (locationBtn) locationBtn.addEventListener("click", sendChatLocation);
+  if (mediaInput) {
+    mediaInput.addEventListener("change", () => {
+      const f = mediaInput.files && mediaInput.files[0];
+      mediaInput.value = "";
+      if (f) sendChatMediaFile(f);
+    });
+  }
+
+  applyChatBackground(chatBgStep, false);
   updateRoleUI();
   updateChatModeUI();
   startChatPolling();
@@ -1938,8 +2285,8 @@ function initMsgActions() {
 // ==========================================
 //  Our Songs — Simple Shared MP3 Upload & Player
 // ==========================================
-const MAX_UPLOAD_MP3_BYTES = 50 * 1024 * 1024; // 50 MB input limit
-const AUTO_COMPRESS_TARGET_BYTES = 10 * 1024 * 1024; // Auto-compress files > 10 MB
+const MAX_UPLOAD_MP3_BYTES = 100 * 1024 * 1024; // 100 MB input limit
+const AUTO_COMPRESS_TARGET_BYTES = 1 * 1024 * 1024; // Auto-compress files > 1 MB
 let sharedSongs = readStore(STORAGE_KEYS.sharedSongs, []);
 if (!Array.isArray(sharedSongs)) sharedSongs = [];
 let favSongs = readStore(STORAGE_KEYS.favSongs, []);
@@ -2155,16 +2502,16 @@ async function compressMp3ToTarget(file, targetBytes, onProgress) {
   // Aim for ~9.2 MB so encoded output stays safely under 10 MB
   const safeBytes = targetBytes * 0.92;
   const rawKbps = Math.floor((safeBytes * 8) / duration / 1000);
-  const stdRates = [32, 40, 48, 56, 64, 80, 96, 112, 128];
+  const stdRates = [16, 24, 32, 40, 48, 56, 64, 80, 96];
   let kbps = stdRates[0];
   for (let i = 0; i < stdRates.length; i++) {
     if (stdRates[i] <= rawKbps) kbps = stdRates[i];
   }
-  if (rawKbps >= 128) kbps = 128;
+  if (rawKbps >= 96) kbps = 96;
 
-  // Use mono for low bitrates so music stays clearer under 10 MB
-  const outChannels = kbps <= 80 ? 1 : Math.min(2, decoded.numberOfChannels);
-  const outRate = kbps <= 48 ? 22050 : (decoded.sampleRate > 44100 ? 44100 : decoded.sampleRate);
+  // Mono + lower sample rate so the compressed MP3 lands tightly around ~1 MB
+  const outChannels = 1;
+  const outRate = kbps <= 24 ? 11025 : (kbps <= 48 ? 16000 : 22050);
 
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   let rendered = decoded;
@@ -2221,7 +2568,7 @@ async function handleAddSongSubmit(e) {
     return;
   }
   if (selectedMp3File.size > MAX_UPLOAD_MP3_BYTES) {
-    if (errEl) errEl.textContent = `File is ${formatBytesMb(selectedMp3File.size)}. Max upload size is 50 MB.`;
+    if (errEl) errEl.textContent = `File is ${formatBytesMb(selectedMp3File.size)}. Max upload size is 100 MB.`;
     return;
   }
 
@@ -2388,6 +2735,47 @@ async function resolveSongAudioSrc(song) {
   return "";
 }
 
+
+// ==========================================
+//  2x Loudness Booster (Web Audio Gain + Limiter)
+// ==========================================
+let songBoostEnabled = true;
+let songAudioCtx = null;
+let songGainNode = null;
+let songSourceWired = false;
+
+function ensureSongBooster() {
+  const audio = document.getElementById("song-player-audio");
+  if (!audio) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!songAudioCtx) {
+      songAudioCtx = new AudioCtx();
+    }
+    if (songAudioCtx.state === "suspended") {
+      songAudioCtx.resume().catch(() => {});
+    }
+    if (!songSourceWired) {
+      const src = songAudioCtx.createMediaElementSource(audio);
+      songGainNode = songAudioCtx.createGain();
+      const limiter = songAudioCtx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
+      src.connect(songGainNode);
+      songGainNode.connect(limiter);
+      limiter.connect(songAudioCtx.destination);
+      songSourceWired = true;
+    }
+    if (songGainNode) {
+      songGainNode.gain.value = songBoostEnabled ? 2.0 : 1.0;
+    }
+  } catch (e) {}
+}
+
 async function playSongInPage(song) {
   if (!song) return;
   const playerBox = document.getElementById("song-player-box");
@@ -2428,6 +2816,7 @@ async function playSongInPage(song) {
   }
   audio.src = src;
   audio.load();
+  ensureSongBooster();
   updateMediaSession(song);
   updateMiniBgPlayer();
   const playPromise = audio.play();
@@ -2703,6 +3092,17 @@ function initSongs() {
   if (backdrop) backdrop.addEventListener("click", closeSongsDrawer);
   if (addToggle) addToggle.addEventListener("click", () => toggleAddSongPanel());
   if (addForm) addForm.addEventListener("submit", handleAddSongSubmit);
+  const boostBtn = document.getElementById("song-boost-btn");
+  if (boostBtn) {
+    boostBtn.addEventListener("click", () => {
+      songBoostEnabled = !songBoostEnabled;
+      boostBtn.classList.toggle("active", songBoostEnabled);
+      boostBtn.setAttribute("aria-pressed", String(songBoostEnabled));
+      boostBtn.textContent = songBoostEnabled ? "2× 🔊" : "1× 🔉";
+      if (songGainNode) songGainNode.gain.value = songBoostEnabled ? 2.0 : 1.0;
+      showToast(songBoostEnabled ? "2× Loudness Boost ON 🔊" : "Normal 1× Volume");
+    });
+  }
   if (playerCloseBtn) playerCloseBtn.addEventListener("click", stopSongPlayer);
   if (prevBtn) prevBtn.addEventListener("click", () => stepPlayableSong(-1));
   if (nextBtn) nextBtn.addEventListener("click", () => stepPlayableSong(1));
@@ -2716,12 +3116,12 @@ function initSongs() {
       }
       if (f.size > MAX_UPLOAD_MP3_BYTES) {
         resetSelectedMp3File();
-        if (errEl) errEl.textContent = `That file is ${formatBytesMb(f.size)}. Please choose an MP3 under 50 MB.`;
+        if (errEl) errEl.textContent = `That file is ${formatBytesMb(f.size)}. Please choose an MP3 under 100 MB.`;
         return;
       }
       selectedMp3File = f;
       if (errEl) errEl.textContent = "";
-      if (fileLabel) fileLabel.textContent = f.size > AUTO_COMPRESS_TARGET_BYTES ? `${f.name} (${formatBytesMb(f.size)} → auto <10 MB)` : `${f.name} (${formatBytesMb(f.size)})`;
+      if (fileLabel) fileLabel.textContent = f.size > AUTO_COMPRESS_TARGET_BYTES ? `${f.name} (${formatBytesMb(f.size)} → auto ~1 MB)` : `${f.name} (${formatBytesMb(f.size)})`;
       if (dropEl) dropEl.classList.add("has-file");
       if (titleEl) {
         titleEl.value = f.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
@@ -2730,7 +3130,7 @@ function initSongs() {
   }
 
   if (audio) {
-    audio.addEventListener("play", updateMiniBgPlayer);
+    audio.addEventListener("play", () => { ensureSongBooster(); updateMiniBgPlayer(); });
     audio.addEventListener("pause", updateMiniBgPlayer);
     audio.addEventListener("ended", () => stepPlayableSong(1));
     audio.addEventListener("error", () => {
