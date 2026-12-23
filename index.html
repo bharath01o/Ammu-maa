@@ -105,6 +105,10 @@
       </div>
       <div class="topbar-actions">
         <button type="button" class="pill-btn" id="voice-btn" title="Play or replay voice greeting" aria-label="Play voice greeting">🔊</button>
+        <button type="button" class="pill-btn pill-btn-songs" id="songs-btn" aria-label="Open Kannada love songs">
+          <span class="songs-icon" aria-hidden="true">🎵</span>
+          <span>Songs</span>
+        </button>
         <button type="button" class="pill-btn pill-btn-chat" id="chat-btn" aria-label="Open live chat">
           <span class="chat-dot" id="chat-status-dot"></span>
           <span>Chat</span>
@@ -260,6 +264,35 @@
       </div>
     </div>
   </div>
+
+  <!-- Kannada Love Songs Drawer -->
+  <div class="chat-backdrop hidden" id="songs-backdrop" aria-hidden="true"></div>
+  <aside class="chat-drawer hidden" id="songs-drawer" role="dialog" aria-modal="true" aria-labelledby="songs-title">
+    <div class="chat-header">
+      <div>
+        <div class="chat-title-row">
+          <h2 class="chat-title serif" id="songs-title">Kannada Love Songs</h2>
+          <span class="chat-mode-pill live">Playlist</span>
+        </div>
+        <p class="chat-subtitle">Romantic melodies picked just for you &amp; Ammu 💕</p>
+      </div>
+      <div class="chat-header-actions">
+        <button type="button" class="icon-btn" id="songs-close-btn" title="Close songs" aria-label="Close songs">×</button>
+      </div>
+    </div>
+
+    <div class="songs-search-bar">
+      <input
+        type="search"
+        id="songs-search-input"
+        class="note-input"
+        placeholder="Search song, movie, or singer..."
+        aria-label="Search Kannada love songs"
+      />
+    </div>
+
+    <div class="songs-list" id="songs-list"></div>
+  </aside>
 
   <!-- Live Chat Drawer -->
   <div class="chat-backdrop hidden" id="chat-backdrop" aria-hidden="true"></div>
