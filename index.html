@@ -370,7 +370,7 @@
           <h2 class="chat-title serif" id="chat-title">Our Chat</h2>
           <span class="chat-mode-pill" id="chat-mode-pill">Local</span>
         </div>
-        <p class="chat-subtitle" id="chat-subtitle">Updates live across tabs · Connect Firebase for 2 phones</p>
+        <p class="chat-subtitle" id="chat-subtitle">Messages saved & synced live 💕</p>
       </div>
       <div class="chat-header-actions">
         <button type="button" class="icon-btn" id="chat-sync-toggle" title="Live sync settings" aria-label="Live sync settings">⚙️</button>
@@ -378,20 +378,12 @@
       </div>
     </div>
 
-    <!-- Collapsible Firebase Live Sync Setup -->
+    <!-- Chat Settings Panel -->
     <div class="chat-sync-panel hidden" id="chat-sync-panel">
-      <div class="sync-label">Live Sync Across Two Phones (Free Firebase RTDB)</div>
-      <p class="sync-help">
-        Paste your Firebase Realtime Database URL (e.g. <code>https://your-app-default-rtdb.firebaseio.com</code>)
-        so you and Ammu get instant live messages from GitHub Pages.
-      </p>
-      <div class="sync-row">
-        <input type="url" id="firebase-url-input" class="sync-input" placeholder="https://your-db.firebaseio.com" />
-        <button type="button" class="btn-secondary sync-save-btn" id="firebase-save-btn">Connect</button>
-      </div>
-      <div class="sync-row sync-meta-row">
-        <span class="sync-status-text" id="sync-status-text">Currently in local mode (this browser).</span>
-        <button type="button" class="link-btn hidden" id="firebase-disconnect-btn">Disconnect</button>
+      <div class="sync-label">Chat Settings</div>
+      <div class="chat-settings-row">
+        <span class="sync-status-text" id="sync-status-text">Live sync active</span>
+        <button type="button" class="chat-clear-btn" id="chat-clear-btn">Clear Chat</button>
       </div>
     </div>
 
