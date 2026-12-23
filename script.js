@@ -2322,23 +2322,27 @@ async function handleAddSongSubmit(e) {
   showToast(synced ? `Uploaded "${title}" for everyone! 🎵` : `Saved "${title}" locally (check Firebase rules to share).`);
 }
 
+let activeSongActionTarget = null;
+
+function openSongActionModal(song) {
+  if (!song) return;
+  activeSongActionTarget = song;
+  const modal = document.getElementById("song-action-modal");
+  const preview = document.getElementById("song-action-preview");
+  if (preview) {
+    preview.textContent = song.title + (song.addedBy ? ` · Added by ${song.addedBy}` : "");
+  }
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeSongActionModal() {
+  activeSongActionTarget = null;
+  const modal = document.getElementById("song-action-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
 async function deleteSharedSong(song) {
   if (!song || !song.id) return;
-  if (pendingDeleteSongId !== song.id) {
-    pendingDeleteSongId = song.id;
-    clearTimeout(pendingDeleteTimer);
-    pendingDeleteTimer = setTimeout(() => {
-      pendingDeleteSongId = null;
-      const searchEl = document.getElementById("songs-search-input");
-      renderSongsList(searchEl ? searchEl.value : "");
-    }, 3500);
-    const searchEl = document.getElementById("songs-search-input");
-    renderSongsList(searchEl ? searchEl.value : "");
-    showToast(`Tap 🗑️ again to delete "${song.title}"`);
-    return;
-  }
-  pendingDeleteSongId = null;
-  clearTimeout(pendingDeleteTimer);
 
   if (currentSongId === song.id) stopSongPlayer();
   sharedSongs = sharedSongs.filter(s => s.id !== song.id);
@@ -2555,16 +2559,6 @@ function renderSongsList(filterText = "") {
       renderSongsList(searchEl ? searchEl.value : "");
     });
 
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "song-del-btn";
-    const isConfirming = pendingDeleteSongId === song.id;
-    delBtn.title = isConfirming ? "Tap again to confirm delete" : "Delete song";
-    delBtn.setAttribute("aria-label", isConfirming ? `Confirm delete ${song.title}` : `Delete ${song.title}`);
-    delBtn.textContent = isConfirming ? "✓?" : "🗑️";
-    if (isConfirming) delBtn.style.background = "#fee4e2";
-    delBtn.addEventListener("click", () => deleteSharedSong(song));
-
     const playBtn = document.createElement("button");
     playBtn.type = "button";
     playBtn.className = "song-play-btn" + (isPlaying ? " is-playing" : "");
@@ -2572,8 +2566,35 @@ function renderSongsList(filterText = "") {
     playBtn.addEventListener("click", () => playSongInPage(song));
 
     actions.appendChild(favBtn);
-    actions.appendChild(delBtn);
     actions.appendChild(playBtn);
+
+    let pressTimer = null;
+    const clearPress = () => {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+      card.classList.remove("holding");
+    };
+    const startPress = (e) => {
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      card.classList.add("holding");
+      pressTimer = setTimeout(() => {
+        card.classList.remove("holding");
+        openSongActionModal(song);
+      }, 450);
+    };
+    card.addEventListener("touchstart", startPress, { passive: true });
+    card.addEventListener("touchend", clearPress);
+    card.addEventListener("touchmove", clearPress);
+    card.addEventListener("touchcancel", clearPress);
+    card.addEventListener("mousedown", startPress);
+    card.addEventListener("mouseup", clearPress);
+    card.addEventListener("mouseleave", clearPress);
+    card.addEventListener("contextmenu", (e) => {
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      e.preventDefault();
+      clearPress();
+      openSongActionModal(song);
+    });
 
     card.appendChild(disc);
     card.appendChild(info);
@@ -2738,8 +2759,33 @@ function initSongs() {
   if (searchInput) {
     searchInput.addEventListener("input", () => renderSongsList(searchInput.value));
   }
+  const songActionModal = document.getElementById("song-action-modal");
+  const songActionClose = document.getElementById("song-action-close");
+  const songActionCancel = document.getElementById("song-action-cancel");
+  const songDeleteBtn = document.getElementById("song-delete-btn");
+  if (songActionClose) songActionClose.addEventListener("click", closeSongActionModal);
+  if (songActionCancel) songActionCancel.addEventListener("click", closeSongActionModal);
+  if (songActionModal) {
+    songActionModal.addEventListener("click", (e) => {
+      if (e.target === songActionModal) closeSongActionModal();
+    });
+  }
+  if (songDeleteBtn) {
+    songDeleteBtn.addEventListener("click", () => {
+      const target = activeSongActionTarget;
+      closeSongActionModal();
+      if (target) deleteSharedSong(target);
+    });
+  }
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && songsDrawerOpen) closeSongsDrawer();
+    if (e.key === "Escape") {
+      if (songActionModal && !songActionModal.classList.contains("hidden")) {
+        closeSongActionModal();
+      } else if (songsDrawerOpen) {
+        closeSongsDrawer();
+      }
+    }
   });
 
   updateSongsModePill();
