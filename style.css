@@ -2387,3 +2387,21 @@ html, body {
 .song-clear-error {
   color: #b42318;
 }
+
+/* Keep Chat & Song long-press pop-ups on top of the open drawer (same page) */
+.modal-backdrop.action-overlay-modal,
+#msg-action-modal,
+#song-action-modal {
+  z-index: 1000;
+}
+
+.song-card {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.song-card.holding {
+  transform: scale(0.985);
+  background: var(--accent-soft);
+}
