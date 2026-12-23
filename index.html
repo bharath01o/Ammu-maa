@@ -291,6 +291,29 @@
       />
     </div>
 
+    <div class="song-player-box hidden" id="song-player-box">
+      <div class="song-player-bar">
+        <div class="song-player-now">
+          <span class="song-player-dot" aria-hidden="true"></span>
+          <span class="song-player-title" id="song-player-title">Now Playing</span>
+        </div>
+        <div class="song-player-controls">
+          <a class="song-player-yt" id="song-player-yt-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Open in YouTube ↗</a>
+          <button type="button" class="song-player-close" id="song-player-close-btn" title="Stop & close player" aria-label="Stop and close player">×</button>
+        </div>
+      </div>
+      <div class="song-player-frame-wrap">
+        <iframe
+          id="song-player-iframe"
+          class="song-player-iframe"
+          title="Kannada Love Song Player"
+          src="about:blank"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+
     <div class="songs-list" id="songs-list"></div>
   </aside>
 
