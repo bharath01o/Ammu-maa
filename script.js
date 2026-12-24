@@ -641,21 +641,24 @@ function speakGreeting(force = false) {
 
   try {
     if (!greetingAudioEl) {
-      greetingAudioEl = new Audio();
+      greetingAudioEl = new Audio(src);
       greetingAudioEl.preload = "auto";
       greetingAudioEl.playsInline = true;
+    } else if (greetingAudioEl.getAttribute("data-key") !== key) {
+      greetingAudioEl.pause();
+      greetingAudioEl.src = src;
     }
-    greetingAudioEl.pause();
-    greetingAudioEl.src = src;
+    greetingAudioEl.setAttribute("data-key", key);
     greetingAudioEl.currentTime = 0;
     greetingAudioEl.volume = 1.0;
+    greetingAudioEl.load();
 
     const p = greetingAudioEl.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
         hasSpokenGreeting = true;
       }).catch(() => {
-        // Autoplay blocked on mobile until first tap
+        // Wait for first real click/tap gesture on mobile
       });
     } else {
       hasSpokenGreeting = true;
@@ -666,16 +669,17 @@ function speakGreeting(force = false) {
 }
 
 function setupAutoVoiceGreeting() {
-  setTimeout(() => speakGreeting(false), 350);
+  setTimeout(() => speakGreeting(false), 250);
 
-  // Fallback for mobile browsers that block autoplay before the first tap
-  const triggerOnFirstTap = () => {
+  const triggerOnFirstGesture = () => {
     if (!hasSpokenGreeting) speakGreeting(false);
-    document.removeEventListener("pointerdown", triggerOnFirstTap);
-    document.removeEventListener("keydown", triggerOnFirstTap);
+    document.removeEventListener("click", triggerOnFirstGesture);
+    document.removeEventListener("touchend", triggerOnFirstGesture);
+    document.removeEventListener("keydown", triggerOnFirstGesture);
   };
-  document.addEventListener("pointerdown", triggerOnFirstTap, { once: true });
-  document.addEventListener("keydown", triggerOnFirstTap, { once: true });
+  document.addEventListener("click", triggerOnFirstGesture);
+  document.addEventListener("touchend", triggerOnFirstGesture);
+  document.addEventListener("keydown", triggerOnFirstGesture);
 }
 
 function applyDailyEdition() {
@@ -2020,7 +2024,9 @@ function handleMobileSecretConfirm(e) {
     writeStore(STORAGE_KEYS.chatRole, chatRole);
     if (errorEl) errorEl.textContent = "";
     setSessionUnlocked(true);
+    hasSpokenGreeting = false;
     showApp();
+    speakGreeting(true);
     updateRoleUI();
     renderChatMessages();
     fireConfetti({ particleCount: 75, spread: 80 });
@@ -2781,7 +2787,53 @@ function ensureSongBooster() {
   } catch (e) {}
 }
 
-async function playSongInPage(song) {
+
+const SONG_SESSION_KEY = "ammu_playing_song_state_v1";
+
+function saveSongPlaybackState(songId, currentTime, isPlaying) {
+  try {
+    if (!songId || !isPlaying) {
+      sessionStorage.removeItem(SONG_SESSION_KEY);
+      return;
+    }
+    sessionStorage.setItem(SONG_SESSION_KEY, JSON.stringify({
+      id: songId,
+      time: Math.max(0, Number(currentTime) || 0),
+      playing: true
+    }));
+  } catch (e) {}
+}
+
+function clearSongPlaybackState() {
+  try { sessionStorage.removeItem(SONG_SESSION_KEY); } catch (e) {}
+}
+
+async function restoreSongPlaybackState() {
+  try {
+    const raw = sessionStorage.getItem(SONG_SESSION_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.id || !saved.playing) return;
+    const song = getAllSongs().find(s => s.id === saved.id);
+    if (!song) return;
+
+    await playSongInPage(song, saved.time || 0);
+
+    // If mobile browser blocked autoplay after reload, resume on first tap
+    const resumeOnce = () => {
+      const a = document.getElementById("song-player-audio");
+      if (a && a.paused && currentSongId === saved.id) {
+        a.play().catch(() => {});
+      }
+      document.removeEventListener("click", resumeOnce);
+      document.removeEventListener("touchend", resumeOnce);
+    };
+    document.addEventListener("click", resumeOnce, { once: true });
+    document.addEventListener("touchend", resumeOnce, { once: true });
+  } catch (e) {}
+}
+
+async function playSongInPage(song, resumeTime = 0) {
   if (!song) return;
   const playerBox = document.getElementById("song-player-box");
   const audio = document.getElementById("song-player-audio");
@@ -2857,7 +2909,15 @@ async function playSongInPage(song) {
   }
   audio.src = src;
   audio.load();
+  if (resumeTime > 0) {
+    const seekHandler = () => {
+      try { audio.currentTime = resumeTime; } catch (e) {}
+      audio.removeEventListener("loadedmetadata", seekHandler);
+    };
+    audio.addEventListener("loadedmetadata", seekHandler);
+  }
   ensureSongBooster();
+  saveSongPlaybackState(song.id, resumeTime || 0, true);
   updateMediaSession(song);
   updateMiniBgPlayer();
   const playPromise = audio.play();
@@ -2892,6 +2952,7 @@ function stepPlayableSong(dir) {
 
 function stopSongPlayer() {
   currentSongId = null;
+  clearSongPlaybackState();
   const playerBox = document.getElementById("song-player-box");
   const audio = document.getElementById("song-player-audio");
   const audioWrap = document.getElementById("song-audio-wrap");
@@ -3183,7 +3244,15 @@ function initSongs() {
 
   if (audio) {
     audio.addEventListener("play", () => { ensureSongBooster(); updateMiniBgPlayer(); });
-    audio.addEventListener("pause", updateMiniBgPlayer);
+    audio.addEventListener("pause", () => {
+      if (currentSongId && !audio.ended) saveSongPlaybackState(currentSongId, audio.currentTime, false);
+      updateMiniBgPlayer();
+    });
+    audio.addEventListener("timeupdate", () => {
+      if (currentSongId && !audio.paused) {
+        saveSongPlaybackState(currentSongId, audio.currentTime, true);
+      }
+    });
     audio.addEventListener("ended", () => stepPlayableSong(1));
     audio.addEventListener("error", () => {
       if (statusEl && currentSongId) {
@@ -3241,5 +3310,6 @@ function initSongs() {
   });
 
   updateSongsModePill();
-  if (firebaseDbUrl) fetchFirebaseSongs();
+  restoreSongPlaybackState();
+  if (firebaseDbUrl) fetchFirebaseSongs().then(() => { if (!currentSongId) restoreSongPlaybackState(); });
 }
