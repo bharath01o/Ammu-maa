@@ -613,6 +613,604 @@ function getTimeGreeting() {
   return "Good evening, Ammu";
 }
 
+// Greeting voice removed
+
+
+function applyDailyEdition() {
+  const ed = activeEdition;
+  const root = document.documentElement;
+  Object.entries(ed.visual.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+
+  // Floating ambient symbols
+  const layer = document.getElementById("floating-layer");
+  if (layer) {
+    layer.innerHTML = "";
+    for (let i = 0; i < 14; i++) {
+      const span = document.createElement("span");
+      span.className = "float-item";
+      span.textContent = ed.visual.symbols[i % ed.visual.symbols.length];
+      span.style.left = `${(i * 7.5 + 3) % 96}%`;
+      span.style.fontSize = `${13 + (i % 4) * 5}px`;
+      span.style.animationDuration = `${14 + (i % 5) * 4}s`;
+      span.style.animationDelay = `${(i * 1.4) % 10}s`;
+      span.style.color = i % 2 === 0 ? ed.visual.vars["--accent"] : ed.visual.vars["--accent-dark"];
+      layer.appendChild(span);
+    }
+  }
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  // Lock screen
+  setText("lock-eyebrow", ed.visual.name);
+  setText("lock-title", getTimeGreeting());
+  setText("lock-subtitle", ed.lockSubtitle);
+  setText("lock-edition-note", `${ed.monthChapter} · Topic: ${ed.topic}`);
+
+  // Header & Hero
+  setText("brand-name", ed.brand);
+  setText("edition-pill", ed.topic);
+  setText("hero-greeting", getTimeGreeting());
+  setText("hero-subtitle", ed.heroSubtitle);
+  setText("wish-label", `Today's Wish · ${ed.topic}`);
+  setText("wish-text", `"${ed.wish}"`);
+  setText("footer-text", `Made with love for Ammu · Automatically updates every morning at 5:00 AM ♥`);
+
+  const dateEl = document.getElementById("hero-date");
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+  }
+
+  lastComplimentIdx = -1;
+  renderMoods();
+  restoreLastCompliment();
+  renderOpenWhen();
+  renderChecklist();
+  renderCoupons();
+  renderNotes();
+  updateStats();
+}
+
+// Automatically check every minute so if kept open overnight,
+// the entire site flips at 5:00 AM with zero refresh needed!
+function startAutoDateWatcher() {
+  setInterval(() => {
+    const nowMorning = getMorningDateObj();
+    const newKey = getDateKey(nowMorning);
+    if (newKey !== activeEdition.key) {
+      activeDateObj = nowMorning;
+      activeEdition = buildEditionForDate(activeDateObj);
+      checkedCare = readStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, []);
+  smileCount = Number(readStore(STORAGE_KEYS.smiles + '_' + activeEdition.key, 0)) || 0;
+      applyDailyEdition();
+      fireConfetti({ particleCount: 55, spread: 75 });
+      showToast(`${getTimeGreeting()}! Today's fresh edition just bloomed ✨`);
+    } else {
+      const greetText = getTimeGreeting();
+      const greetEl = document.getElementById("hero-greeting");
+      const lockTitleEl = document.getElementById("lock-title");
+      if (greetEl) greetEl.textContent = greetText;
+      if (lockTitleEl) lockTitleEl.textContent = greetText;
+    }
+  }, 60000);
+}
+
+function updateStats() {
+  const smileStat = document.getElementById("stat-smiles");
+  const careStat = document.getElementById("stat-care");
+  const couponStat = document.getElementById("stat-coupons");
+  if (smileStat) smileStat.textContent = smileCount;
+  if (careStat) careStat.textContent = `${checkedCare.length}/${activeEdition.care.length}`;
+  if (couponStat) {
+    const left = activeEdition.coupons.filter(c => !redeemedCoupons.includes(c.id)).length;
+    couponStat.textContent = `${left} left`;
+  }
+}
+
+// Lock / Unlock
+function showApp() {
+  document.getElementById("lock-screen").classList.add("hidden");
+  const idScreen = document.getElementById("identity-screen");
+  if (idScreen) idScreen.classList.add("hidden");
+  document.getElementById("app-shell").classList.remove("hidden");
+  applyDailyEdition();
+  const savedPanel = readStore(STORAGE_KEYS.activePanel, "main");
+  if (savedPanel === "songs" && !songsDrawerOpen) {
+    setTimeout(() => openSongsDrawer(), 40);
+  } else if (savedPanel === "chat" && !chatDrawerOpen) {
+    setTimeout(() => openChatDrawer(), 40);
+  }
+}
+
+
+function isSessionUnlocked() {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.unlocked) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function setSessionUnlocked(val) {
+  try {
+    if (val) sessionStorage.setItem(STORAGE_KEYS.unlocked, "1");
+    else sessionStorage.removeItem(STORAGE_KEYS.unlocked);
+  } catch (e) {}
+  // Also clear legacy localStorage unlocked flag so reopening always asks Secret Code
+  writeStore(STORAGE_KEYS.unlocked, false);
+}
+
+function showIdentityPage() {
+  document.getElementById("lock-screen").classList.add("hidden");
+  document.getElementById("app-shell").classList.add("hidden");
+  const idScreen = document.getElementById("identity-screen");
+  if (idScreen) idScreen.classList.remove("hidden");
+  const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "") || signedInGoogleLabel;
+  const banner = document.getElementById("mobile-verified-banner");
+  if (banner && savedLabel) {
+    banner.textContent = `Google verified: ${savedLabel}`;
+  }
+  const err = document.getElementById("identity-error-msg");
+  if (err) err.textContent = "";
+  const input = document.getElementById("mobile-secret-input");
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+}
+
+function showLock() {
+  document.getElementById("app-shell").classList.add("hidden");
+  const idScreen = document.getElementById("identity-screen");
+  if (idScreen) idScreen.classList.add("hidden");
+  document.getElementById("lock-screen").classList.remove("hidden");
+  if (firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+    firebaseAuthInstance.signOut().catch(() => {});
+  }
+  stopBreathing();
+}
+
+function normalizeSecret(str) {
+  return String(str || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+
+// Mood Check-In
+function renderMoods() {
+  const container = document.getElementById("mood-pills");
+  if (!container) return;
+  container.innerHTML = "";
+
+  activeEdition.moods.forEach((m, index) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mood-pill" + (index === 0 ? " active" : "");
+    btn.textContent = m.label;
+    btn.addEventListener("click", () => {
+      container.querySelectorAll(".mood-pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      showMoodMessage(m);
+    });
+    container.appendChild(btn);
+  });
+  showMoodMessage(activeEdition.moods[0]);
+}
+
+function showMoodMessage(moodObj) {
+  const box = document.getElementById("mood-response");
+  if (!box || !moodObj) return;
+  box.innerHTML = `
+    <div>${moodObj.text}</div>
+    <div class="mood-response-tip">${moodObj.tip}</div>
+  `;
+}
+
+// Smile Generator (remembers exact quote across refresh)
+function restoreLastCompliment() {
+  const list = activeEdition.compliments;
+  if (!list || !list.length) return;
+  const savedIdx = readStore(STORAGE_KEYS.smileIndexPrefix + activeEdition.key, -1);
+  if (typeof savedIdx === "number" && savedIdx >= 0 && savedIdx < list.length) {
+    lastComplimentIdx = savedIdx;
+    const quoteEl = document.getElementById("smile-quote");
+    if (quoteEl) quoteEl.textContent = `"${list[savedIdx]}"`;
+  }
+}
+
+function drawCompliment() {
+  const list = activeEdition.compliments;
+  if (!list || !list.length) return;
+  let idx = (typeof lastComplimentIdx === "number" && lastComplimentIdx >= 0)
+    ? (lastComplimentIdx + 1) % list.length
+    : 0;
+  lastComplimentIdx = idx;
+  writeStore(STORAGE_KEYS.smileIndexPrefix + activeEdition.key, idx);
+  smileCount += 1;
+  writeStore(STORAGE_KEYS.smiles + '_' + activeEdition.key, smileCount);
+
+  const quoteEl = document.getElementById("smile-quote");
+  if (quoteEl) {
+    quoteEl.textContent = `"${list[idx]}"`;
+    quoteEl.classList.remove("pop");
+    void quoteEl.offsetWidth;
+    quoteEl.classList.add("pop");
+  }
+  fireConfetti({ particleCount: 28, spread: 50, origin: { y: 0.55 } });
+  updateStats();
+}
+
+// Open When Letters
+function renderOpenWhen() {
+  const grid = document.getElementById("open-when-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  activeEdition.letters.forEach(letter => {
+    const favKey = `${activeEdition.key}_${letter.id}`;
+    const isFav = favLetters.includes(favKey);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "envelope-btn";
+    btn.innerHTML = `
+      <span class="envelope-fav">${isFav ? "❤️" : "🤍"}</span>
+      <span class="envelope-icon">${letter.emoji}</span>
+      <span class="envelope-label">${letter.title}</span>
+      <span class="envelope-sub">${letter.subtitle}</span>
+    `;
+    btn.addEventListener("click", () => openLetterModal(letter.id));
+    grid.appendChild(btn);
+  });
+}
+
+function openLetterModal(letterId) {
+  const letter = activeEdition.letters.find(l => l.id === letterId);
+  if (!letter) return;
+  activeLetterId = `${activeEdition.key}_${letterId}`;
+
+  document.getElementById("modal-emoji").textContent = letter.emoji;
+  document.getElementById("modal-title").textContent = letter.title;
+  document.getElementById("modal-body").textContent = letter.body;
+  updateModalFavButton();
+  document.getElementById("letter-modal").classList.remove("hidden");
+}
+
+function updateModalFavButton() {
+  const btn = document.getElementById("modal-fav-btn");
+  if (!btn || !activeLetterId) return;
+  const isFav = favLetters.includes(activeLetterId);
+  btn.textContent = isFav ? "❤️ Saved as favorite" : "🤍 Save as favorite";
+}
+
+function toggleActiveLetterFav() {
+  if (!activeLetterId) return;
+  if (favLetters.includes(activeLetterId)) {
+    favLetters = favLetters.filter(id => id !== activeLetterId);
+    showToast("Removed from favorites");
+  } else {
+    favLetters.push(activeLetterId);
+    showToast("Saved to favorites ❤️");
+  }
+  writeStore(STORAGE_KEYS.favorites, favLetters);
+  updateModalFavButton();
+  renderOpenWhen();
+}
+
+function closeLetterModal() {
+  document.getElementById("letter-modal").classList.add("hidden");
+  activeLetterId = null;
+}
+
+// Self-Care Checklist (resets fresh every morning!)
+function renderChecklist() {
+  const items = activeEdition.care;
+  const list = document.getElementById("care-list");
+  const fill = document.getElementById("care-progress");
+  if (!list) return;
+  list.innerHTML = "";
+
+  items.forEach(item => {
+    const done = checkedCare.includes(item.id);
+    const li = document.createElement("li");
+    li.className = "check-item" + (done ? " done" : "");
+    li.setAttribute("role", "checkbox");
+    li.setAttribute("aria-checked", String(done));
+    li.tabIndex = 0;
+    li.innerHTML = `
+      <span class="check-box">${done ? "✓" : ""}</span>
+      <span>${item.label}</span>
+    `;
+    const toggle = () => {
+      if (checkedCare.includes(item.id)) {
+        checkedCare = checkedCare.filter(id => id !== item.id);
+      } else {
+        checkedCare.push(item.id);
+        if (checkedCare.length === items.length) {
+          fireConfetti({ particleCount: 60, spread: 70 });
+          showToast("You took care of yourself today! So proud of you 🌸");
+        }
+      }
+      writeStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, checkedCare);
+      renderChecklist();
+      updateStats();
+    };
+    li.addEventListener("click", toggle);
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle();
+      }
+    });
+    list.appendChild(li);
+  });
+
+  if (fill) {
+    const pct = items.length ? Math.round((checkedCare.length / items.length) * 100) : 0;
+    fill.style.width = `${pct}%`;
+  }
+}
+
+// Love Coupons
+function renderCoupons() {
+  const coupons = activeEdition.coupons;
+  const grid = document.getElementById("coupon-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  coupons.forEach(c => {
+    const redeemed = redeemedCoupons.includes(c.id);
+    const card = document.createElement("div");
+    card.className = "coupon-card" + (redeemed ? " redeemed" : "");
+    card.innerHTML = `
+      <div>
+        <div class="coupon-title">${c.title}</div>
+        <div class="coupon-sub">${c.sub}</div>
+      </div>
+      <button type="button" class="coupon-btn">
+        ${redeemed ? "Redeemed ✓ (Tap to undo)" : "Redeem Coupon"}
+      </button>
+    `;
+    card.querySelector(".coupon-btn").addEventListener("click", () => {
+      if (redeemedCoupons.includes(c.id)) {
+        redeemedCoupons = redeemedCoupons.filter(id => id !== c.id);
+        showToast("Coupon ready to use again!");
+      } else {
+        redeemedCoupons.push(c.id);
+        fireConfetti({ particleCount: 35, spread: 55 });
+        showToast(`Redeemed "${c.title}" — screenshot & send to me! 💕`);
+      }
+      writeStore(STORAGE_KEYS.coupons, redeemedCoupons);
+      renderCoupons();
+      updateStats();
+    });
+    grid.appendChild(card);
+  });
+}
+
+// Breathing Corner (4-4-4)
+function runBreathingCycle() {
+  const circle = document.getElementById("breathe-circle");
+  if (!circle || !breathingActive) return;
+
+  circle.className = "breathe-circle inhale";
+  circle.textContent = "Breathe in...";
+
+  breathTimer = setTimeout(() => {
+    if (!breathingActive) return;
+    circle.className = "breathe-circle hold";
+    circle.textContent = "Hold...";
+
+    breathTimer = setTimeout(() => {
+      if (!breathingActive) return;
+      circle.className = "breathe-circle exhale";
+      circle.textContent = "Breathe out...";
+
+      breathTimer = setTimeout(() => {
+        if (!breathingActive) return;
+        runBreathingCycle();
+      }, 4000);
+    }, 4000);
+  }, 4000);
+}
+
+function toggleBreathing() {
+  const btn = document.getElementById("breathe-btn");
+  if (breathingActive) {
+    stopBreathing();
+  } else {
+    breathingActive = true;
+    if (btn) btn.textContent = "Stop breather";
+    runBreathingCycle();
+  }
+}
+
+function stopBreathing() {
+  breathingActive = false;
+  clearTimeout(breathTimer);
+  const btn = document.getElementById("breathe-btn");
+  const circle = document.getElementById("breathe-circle");
+  if (btn) btn.textContent = "Start 1-minute breather";
+  if (circle) {
+    circle.className = "breathe-circle";
+    circle.textContent = "Ready";
+  }
+}
+
+// Mini Notes
+function renderNotes() {
+  const list = document.getElementById("notes-list");
+  if (!list) return;
+  list.innerHTML = "";
+
+  if (miniNotes.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No notes yet — leave a craving, a thought, or a tiny reminder for today.";
+    list.appendChild(empty);
+    return;
+  }
+
+  miniNotes.forEach(note => {
+    const row = document.createElement("div");
+    row.className = "note-item";
+
+    const contentWrap = document.createElement("div");
+    const textDiv = document.createElement("div");
+    textDiv.textContent = note.text;
+    const metaDiv = document.createElement("div");
+    metaDiv.className = "note-meta";
+    metaDiv.textContent = note.time;
+    contentWrap.appendChild(textDiv);
+    contentWrap.appendChild(metaDiv);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "note-del";
+    delBtn.setAttribute("aria-label", "Delete note");
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", () => {
+      miniNotes = miniNotes.filter(n => n.id !== note.id);
+      writeStore(STORAGE_KEYS.notes, miniNotes);
+      renderNotes();
+    });
+
+    row.appendChild(contentWrap);
+    row.appendChild(delBtn);
+    list.appendChild(row);
+  });
+}
+
+function handleAddNote(e) {
+  e.preventDefault();
+  const input = document.getElementById("note-input");
+  const text = (input.value || "").trim();
+  if (!text) return;
+
+  const newNote = {
+    id: Date.now().toString(),
+    text,
+    time: new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+  };
+  miniNotes.unshift(newNote);
+  writeStore(STORAGE_KEYS.notes, miniNotes);
+  input.value = "";
+  renderNotes();
+  showToast("Note tucked into our box 💌");
+}
+
+// Init
+document.addEventListener("DOMContentLoaded", () => {
+  applyDailyEdition();
+  startAutoDateWatcher();
+
+  initChat();
+  initSongs();
+  initMsgActions();
+  initGoogleAuth();
+
+  const lockBtn = document.getElementById("lock-btn");
+  if (lockBtn) {
+    lockBtn.addEventListener("click", () => {
+      setSessionUnlocked(false);
+      stopBreathing();
+      showIdentityPage();
+      showToast("Locked — enter secret code to unlock 🔒");
+    });
+  }
+
+  const resetCareBtn = document.getElementById("reset-care-btn");
+  if (resetCareBtn) {
+    resetCareBtn.addEventListener("click", () => {
+      checkedCare = [];
+      writeStore(STORAGE_KEYS.checklistPrefix + activeEdition.key, checkedCare);
+      renderChecklist();
+      updateStats();
+      showToast("Fresh checklist for a fresh start!");
+    });
+  }
+
+  const smileBtn = document.getElementById("smile-btn");
+  if (smileBtn) smileBtn.addEventListener("click", drawCompliment);
+
+  const breatheBtn = document.getElementById("breathe-btn");
+  if (breatheBtn) breatheBtn.addEventListener("click", toggleBreathing);
+
+  const noteForm = document.getElementById("note-form");
+  if (noteForm) noteForm.addEventListener("submit", handleAddNote);
+
+  const modalClose = document.getElementById("modal-close");
+  const modalBackdrop = document.getElementById("letter-modal");
+  const modalFavBtn = document.getElementById("modal-fav-btn");
+  const modalDoneBtn = document.getElementById("modal-done-btn");
+  if (modalClose) modalClose.addEventListener("click", closeLetterModal);
+  if (modalDoneBtn) modalDoneBtn.addEventListener("click", closeLetterModal);
+  if (modalFavBtn) modalFavBtn.addEventListener("click", toggleActiveLetterFav);
+  if (modalBackdrop) {
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeLetterModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLetterModal();
+  });
+
+  const savedUnlocked = isSessionUnlocked();
+  const savedRole = readStore(STORAGE_KEYS.chatRole, "");
+  const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "");
+
+  if (savedUnlocked && (savedRole === "Ammu" || savedRole === "Me")) {
+    chatRole = savedRole;
+    showApp();
+  } else if (savedLabel) {
+    // Already signed in on this device once, just needs identity confirmation
+    signedInGoogleLabel = savedLabel;
+    const banner = document.getElementById("mobile-verified-banner");
+    if (banner) banner.textContent = `Google verified: ${savedLabel}`;
+    showIdentityPage();
+  } else {
+    showLock();
+  }
+
+  // Also restore persisted Firebase session automatically on this device
+  if (firebaseAuthInstance) {
+    firebaseAuthInstance.onAuthStateChanged((user) => {
+      if (!user) return;
+      const email = (user.email || "").toLowerCase();
+      if (ALLOWED_GOOGLE_EMAILS.length > 0) {
+        const allowed = ALLOWED_GOOGLE_EMAILS.map(x => String(x).trim().toLowerCase());
+        if (!allowed.includes(email)) return;
+      }
+      const label = (user.displayName || user.email)
+        ? `${user.displayName || user.email} ✓`
+        : "Signed in with Google ✓";
+      writeStore(STORAGE_KEYS.deviceUserLabel, label);
+
+      // Keep user straight inside if already unlocked on this device
+      if (isSessionUnlocked()) {
+        const r = readStore(STORAGE_KEYS.chatRole, "");
+        if (r === "Ammu" || r === "Me") {
+          chatRole = r;
+          showApp();
+          return;
+        }
+      }
+      // If sitting on Page 1 login with an already-remembered Google session, advance to Step 2
+      const lockEl = document.getElementById("lock-screen");
+      if (lockEl && !lockEl.classList.contains("hidden")) {
+        const banner = document.getElementById("mobile-verified-banner");
+        if (banner) banner.textContent = `Google verified: ${label}`;
+        showIdentityPage();
+      }
+    });
+  }
+});
+
 
 // ==========================================
 //  Live Chat Module
