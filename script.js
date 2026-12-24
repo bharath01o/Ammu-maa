@@ -792,6 +792,24 @@ function showApp() {
   }
 }
 
+
+function isSessionUnlocked() {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.unlocked) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function setSessionUnlocked(val) {
+  try {
+    if (val) sessionStorage.setItem(STORAGE_KEYS.unlocked, "1");
+    else sessionStorage.removeItem(STORAGE_KEYS.unlocked);
+  } catch (e) {}
+  // Also clear legacy localStorage unlocked flag so reopening always asks Secret Code
+  setSessionUnlocked(false);
+}
+
 function showIdentityPage() {
   document.getElementById("lock-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.add("hidden");
@@ -1170,7 +1188,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const lockBtn = document.getElementById("lock-btn");
   if (lockBtn) {
     lockBtn.addEventListener("click", () => {
-      writeStore(STORAGE_KEYS.unlocked, false);
+      setSessionUnlocked(false);
       stopBreathing();
       showIdentityPage();
       showToast("Locked — enter secret code to unlock 🔒");
@@ -1213,7 +1231,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") closeLetterModal();
   });
 
-  const savedUnlocked = readStore(STORAGE_KEYS.unlocked, false) === true;
+  const savedUnlocked = isSessionUnlocked();
   const savedRole = readStore(STORAGE_KEYS.chatRole, "");
   const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "");
 
@@ -1245,7 +1263,7 @@ document.addEventListener("DOMContentLoaded", () => {
       writeStore(STORAGE_KEYS.deviceUserLabel, label);
 
       // Keep user straight inside if already unlocked on this device
-      if (readStore(STORAGE_KEYS.unlocked, false) === true) {
+      if (isSessionUnlocked()) {
         const r = readStore(STORAGE_KEYS.chatRole, "");
         if (r === "Ammu" || r === "Me") {
           chatRole = r;
@@ -1345,9 +1363,13 @@ function updateRoleUI() {
   if (input) input.placeholder = `Message to ${recipient}...`;
 }
 
-function renderChatMessages() {
+let lastChatRenderSig = "";
+function renderChatMessages(force = false) {
   const container = document.getElementById("chat-messages");
   if (!container) return;
+  const sig = chatRole + "|" + chatMessages.map(m => `${m.id}:${m.edited ? 1 : 0}:${m.text || ""}`).join(",");
+  if (!force && sig === lastChatRenderSig && container.children.length > 0) return;
+  lastChatRenderSig = sig;
 
   container.innerHTML = "";
   if (chatMessages.length === 0) {
@@ -1362,11 +1384,6 @@ function renderChatMessages() {
     const isMine = msg.sender === chatRole;
     const row = document.createElement("div");
     row.className = "msg-row " + (isMine ? "mine" : "theirs");
-
-    const senderEl = document.createElement("div");
-    senderEl.className = "msg-sender";
-    const msgTo = msg.recipient || getRecipientFor(msg.sender);
-    senderEl.textContent = `${msg.sender} → ${msgTo}`;
 
     const bubble = document.createElement("div");
     bubble.className = "msg-bubble";
@@ -1405,24 +1422,26 @@ function renderChatMessages() {
         container.scrollTop = container.scrollHeight;
       });
     } else {
-      bubble.textContent = msg.text;
+      const textBody = document.createElement("div");
+      textBody.className = "msg-text-body";
+      textBody.textContent = msg.text;
+      bubble.appendChild(textBody);
     }
     bubble.title = "Hold or right-click to edit or delete";
     attachMessageLongPress(bubble, msg);
 
-    const timeEl = document.createElement("div");
-    timeEl.className = "msg-time";
+    const timeEl = document.createElement("span");
+    timeEl.className = "msg-time-inside";
     timeEl.textContent = msg.time || "";
     if (msg.edited) {
       const edSpan = document.createElement("span");
       edSpan.className = "msg-edited";
-      edSpan.textContent = "(edited)";
+      edSpan.textContent = "edited";
       timeEl.appendChild(edSpan);
     }
+    bubble.appendChild(timeEl);
 
-    row.appendChild(senderEl);
     row.appendChild(bubble);
-    row.appendChild(timeEl);
     container.appendChild(row);
   });
 
@@ -1753,7 +1772,7 @@ async function sendChatMediaFile(file) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dataUrl, ts })
       });
-      if (!mRes.ok) throw new Error("Media blocked");
+      if (!mRes.ok) throw new Error("HTTP " + mRes.status);
       await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(msgId)}.json`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1761,7 +1780,7 @@ async function sendChatMediaFile(file) {
       });
       fetchFirebaseMessages();
     } catch (e) {
-      showToast("Saved locally — allow ammu_chat_media in Firebase Rules to sync.");
+      showToast(e && e.message && e.message.startsWith("HTTP 40") ? `Media blocked (${e.message}) — add ammu_chat_media in Firebase Rules.` : "Saved locally — couldn't sync media.");
     }
   }
 }
@@ -1863,7 +1882,7 @@ function initChat() {
       chatMessages = [];
       writeStore(STORAGE_KEYS.chatMessages, chatMessages);
       if (chatChannel) chatChannel.postMessage({ type: "update" });
-      renderChatMessages();
+      renderChatMessages(true);
 
       if (firebaseDbUrl) {
         try {
@@ -2000,7 +2019,7 @@ function handleMobileSecretConfirm(e) {
     chatRole = matchedRole;
     writeStore(STORAGE_KEYS.chatRole, chatRole);
     if (errorEl) errorEl.textContent = "";
-    writeStore(STORAGE_KEYS.unlocked, true);
+    setSessionUnlocked(true);
     showApp();
     updateRoleUI();
     renderChatMessages();
@@ -2037,7 +2056,7 @@ function initGoogleAuth() {
   if (identityForm) identityForm.addEventListener("submit", handleMobileSecretConfirm);
   if (mobileSecretBack) {
     mobileSecretBack.addEventListener("click", () => {
-      writeStore(STORAGE_KEYS.unlocked, false);
+      setSessionUnlocked(false);
       writeStore(STORAGE_KEYS.deviceUserLabel, "");
       signedInGoogleLabel = "";
       showLock();
@@ -2426,10 +2445,6 @@ function toggleAddSongPanel(forceOpen) {
   }
   if (errEl) errEl.textContent = "";
   if (shouldOpen) {
-    const lf = document.getElementById('songs-link-form');
-    const lt = document.getElementById('songs-link-toggle');
-    if (lf) lf.classList.add('hidden');
-    if (lt) { lt.setAttribute('aria-expanded', 'false'); lt.textContent = 'Link'; }
   } else {
     resetSelectedMp3File();
   }
@@ -2545,211 +2560,6 @@ async function compressMp3ToTarget(file, targetBytes, onProgress) {
 }
 
 
-function toggleLinkSongPanel(forceOpen) {
-  const form = document.getElementById("songs-link-form");
-  const toggleBtn = document.getElementById("songs-link-toggle");
-  const addForm = document.getElementById("songs-add-form");
-  const addToggle = document.getElementById("songs-add-toggle");
-  const errEl = document.getElementById("song-link-error");
-  if (!form) return;
-  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : form.classList.contains("hidden");
-  form.classList.toggle("hidden", !shouldOpen);
-  if (toggleBtn) {
-    toggleBtn.setAttribute("aria-expanded", String(shouldOpen));
-    toggleBtn.textContent = shouldOpen ? "Close" : "Link";
-  }
-  if (shouldOpen && addForm) {
-    addForm.classList.add("hidden");
-    if (addToggle) {
-      addToggle.setAttribute("aria-expanded", "false");
-      addToggle.textContent = "+ Add Song";
-    }
-    resetSelectedMp3File();
-  }
-  if (errEl) errEl.textContent = "";
-}
-
-
-function extractYouTubeId(url) {
-  const m = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/|music\.youtube\.com\/watch\?.*?v=))([A-Za-z0-9_-]{11})/);
-  return m ? m[1] : null;
-}
-
-function extractSpotifyTrackId(url) {
-  const m = String(url || "").match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)/i);
-  return m ? m[1] : null;
-}
-
-async function fetchOEmbedTitle(url, fallback) {
-  try {
-    const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.title) return String(data.title).trim();
-    }
-  } catch (e) {}
-  return fallback;
-}
-
-async function handleLinkSongSubmit(e) {
-  e.preventDefault();
-  const urlEl = document.getElementById("song-link-url");
-  const titleEl = document.getElementById("song-link-title");
-  const errEl = document.getElementById("song-link-error");
-  const submitBtn = document.getElementById("song-link-submit");
-
-  const rawUrl = (urlEl ? urlEl.value : "").trim();
-  if (!/^https?:\/\//i.test(rawUrl)) {
-    if (errEl) errEl.textContent = "Please paste a valid https:// audio link.";
-    return;
-  }
-  const ytId = extractYouTubeId(rawUrl);
-  const spotifyId = extractSpotifyTrackId(rawUrl);
-
-  if (ytId || spotifyId) {
-    if (errEl) errEl.textContent = "";
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Adding...";
-    }
-    try {
-      const defaultName = ytId ? "YouTube Song" : "Spotify Track";
-      const customTitle = (titleEl ? titleEl.value : "").trim();
-      const title = customTitle || await fetchOEmbedTitle(rawUrl, defaultName);
-      const addedBy = chatRole === "Ammu" ? "Ammu" : (chatRole === "Me" ? "Me" : "Visitor");
-      const songId = `song_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
-      const newSong = {
-        id: songId,
-        title,
-        addedBy,
-        type: ytId ? "youtube" : "spotify",
-        videoId: ytId || "",
-        spotifyTrackId: spotifyId || "",
-        sourceUrl: rawUrl,
-        sizeLabel: ytId ? "YouTube" : "Spotify",
-        ts: Date.now()
-      };
-
-      sharedSongs = [newSong, ...sharedSongs.filter(s => s.id !== songId)];
-      writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
-      if (songsChannel) songsChannel.postMessage({ type: "update" });
-
-      let synced = false;
-      if (firebaseDbUrl) {
-        const metaRes = await fetch(await buildFirebaseUrl(`/ammu_songs/${encodeURIComponent(songId)}.json`), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(newSong)
-        });
-        synced = metaRes.ok;
-      }
-
-      if (urlEl) urlEl.value = "";
-      if (titleEl) titleEl.value = "";
-      toggleLinkSongPanel(false);
-      const searchEl = document.getElementById("songs-search-input");
-      renderSongsList(searchEl ? searchEl.value : "");
-      showToast(synced ? `Added "${title}" for everyone! 🎵` : `Saved "${title}" locally.`);
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Convert & Upload";
-      }
-    }
-    return;
-  }
-
-  if (errEl) errEl.textContent = "";
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Downloading...";
-  }
-
-  try {
-    const res = await fetch(rawUrl);
-    if (!res.ok) throw new Error(`Download failed (${res.status})`);
-    const rawBlob = await res.blob();
-    if (!rawBlob || rawBlob.size === 0) throw new Error("Empty audio file");
-    if (rawBlob.size > MAX_UPLOAD_MP3_BYTES) {
-      throw new Error(`File is ${formatBytesMb(rawBlob.size)} (max 100 MB).`);
-    }
-
-    const mime = String(rawBlob.type || "").toLowerCase();
-    const isDirectMp3 = !mime.startsWith("video/") && (mime.includes("mpeg") || mime.includes("mp3") || /\.mp3(\?|$)/i.test(rawUrl));
-
-    let fileToStore = rawBlob;
-    let wasConverted = false;
-    if (!isDirectMp3 || rawBlob.size > AUTO_COMPRESS_TARGET_BYTES) {
-      if (submitBtn) submitBtn.textContent = "Converting 0%...";
-      const fakeFile = new File([rawBlob], "track", { type: rawBlob.type || "audio/mpeg" });
-      const result = await compressMp3ToTarget(fakeFile, AUTO_COMPRESS_TARGET_BYTES, (pct) => {
-        if (submitBtn) submitBtn.textContent = `Converting ${pct}%...`;
-      });
-      fileToStore = result.blob;
-      wasConverted = true;
-    }
-
-    const urlName = decodeURIComponent(rawUrl.split("?")[0].split("/").pop() || "Shared Song")
-      .replace(/\.[^/.]+$/, "")
-      .replace(/[_-]+/g, " ")
-      .trim();
-    const title = (titleEl ? titleEl.value : "").trim() || urlName || "Shared Song";
-    const addedBy = chatRole === "Ammu" ? "Ammu" : (chatRole === "Me" ? "Me" : "Visitor");
-    const songId = `song_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
-    if (submitBtn) submitBtn.textContent = "Uploading...";
-    const audioDataUrl = await readFileAsDataUrl(fileToStore);
-    audioBlobCache[songId] = audioDataUrl;
-    await idbPutAudio(songId, audioDataUrl);
-
-    const newSong = {
-      id: songId,
-      title,
-      addedBy,
-      hasAudioBlob: true,
-      sizeLabel: `${formatBytesMb(fileToStore.size)}${wasConverted ? " (128kbps MP3)" : ""}`,
-      ts: Date.now()
-    };
-
-    sharedSongs = [newSong, ...sharedSongs.filter(s => s.id !== songId)];
-    writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
-    if (songsChannel) songsChannel.postMessage({ type: "update" });
-
-    let synced = false;
-    if (firebaseDbUrl) {
-      const audioRes = await fetch(await buildFirebaseUrl(`/ammu_song_audio/${encodeURIComponent(songId)}.json`), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl: audioDataUrl, ts: newSong.ts })
-      });
-      if (audioRes.ok) {
-        const metaRes = await fetch(await buildFirebaseUrl(`/ammu_songs/${encodeURIComponent(songId)}.json`), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(newSong)
-        });
-        synced = metaRes.ok;
-      }
-    }
-
-    if (urlEl) urlEl.value = "";
-    if (titleEl) titleEl.value = "";
-    toggleLinkSongPanel(false);
-    const searchEl = document.getElementById("songs-search-input");
-    renderSongsList(searchEl ? searchEl.value : "");
-    showToast(synced ? `Imported "${title}" for everyone! 🎵` : `Saved "${title}" locally.`);
-  } catch (err) {
-    if (errEl) {
-      errEl.textContent = "Could not download or convert this link (many sites block direct browser downloads). Try uploading the audio or video file in + Add Song.";
-    }
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Convert & Upload";
-    }
-  }
-}
 
 async function handleAddSongSubmit(e) {
   e.preventDefault();
@@ -3332,10 +3142,6 @@ function initSongs() {
   if (songsBtn) songsBtn.addEventListener("click", openSongsDrawer);
   if (closeBtn) closeBtn.addEventListener("click", closeSongsDrawer);
   if (backdrop) backdrop.addEventListener("click", closeSongsDrawer);
-  const linkToggle = document.getElementById("songs-link-toggle");
-  const linkForm = document.getElementById("songs-link-form");
-  if (linkToggle) linkToggle.addEventListener("click", () => toggleLinkSongPanel());
-  if (linkForm) linkForm.addEventListener("submit", handleLinkSongSubmit);
   if (addToggle) addToggle.addEventListener("click", () => toggleAddSongPanel());
   if (addForm) addForm.addEventListener("submit", handleAddSongSubmit);
   const boostBtn = document.getElementById("song-boost-btn");
