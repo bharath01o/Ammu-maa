@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -308,12 +308,12 @@
     </form>
 
     <form class="songs-add-panel hidden" id="songs-link-form">
-      <div class="songs-add-title">Import Audio or Video from Direct Link</div>
+      <div class="songs-add-title">Add Song from YouTube, Spotify, Audio or Video Link</div>
       <input
         type="url"
         id="song-link-url"
         class="note-input"
-        placeholder="Paste direct audio/video link (.mp3, .mp4, .wav...)"
+        placeholder="Paste YouTube, Spotify, .mp3, or .mp4 link"
         required
       />
       <div class="songs-add-row">
@@ -326,7 +326,7 @@
         />
         <button type="submit" class="primary-btn songs-add-submit" id="song-link-submit">Convert &amp; Upload</button>
       </div>
-      <p class="songs-add-tip">Works with direct public audio or video links (<code>.mp3</code>, <code>.wav</code>, <code>.m4a</code>, <code>.ogg</code>, <code>.mp4</code>, <code>.webm</code>, <code>.mov</code>). Extracts &amp; converts to clear stereo 128 kbps MP3 (~5 MB max).</p>
+      <p class="songs-add-tip">YouTube &amp; Spotify links play right in-page for everyone. Direct <code>.mp3</code>/<code>.mp4</code>/<code>.wav</code> links convert to clear stereo 128 kbps MP3.</p>
       <p class="songs-add-error" id="song-link-error" role="alert"></p>
     </form>
 
@@ -353,9 +353,19 @@
           <button type="button" class="song-player-close" id="song-player-close-btn" title="Stop & close player" aria-label="Stop and close player">×</button>
         </div>
       </div>
-      <div class="song-audio-wrap">
+      <div class="song-audio-wrap" id="song-audio-wrap">
         <audio id="song-player-audio" class="song-player-audio" controls preload="auto" playsinline></audio>
         <div class="song-player-status hidden" id="song-player-status"></div>
+      </div>
+      <div class="song-embed-wrap hidden" id="song-embed-wrap">
+        <iframe
+          id="song-embed-iframe"
+          class="song-embed-iframe"
+          title="Embedded Song Player"
+          src="about:blank"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowfullscreen
+        ></iframe>
       </div>
     </div>
 
@@ -456,7 +466,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=14"></script>
+  <script src="script.js?v=15"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
