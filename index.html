@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=21" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -396,10 +396,6 @@
 
     <!-- Input Form -->
     <form class="chat-form" id="chat-form" autocomplete="off">
-      <label class="chat-attach-btn" for="chat-media-input" title="Send photo or video" aria-label="Send photo or video">
-        📷
-        <input type="file" id="chat-media-input" accept="image/*,video/*" hidden />
-      </label>
       <button type="button" class="chat-attach-btn" id="chat-location-btn" title="Share location" aria-label="Share location">
         📍
       </button>
@@ -442,7 +438,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=21"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
@@ -467,6 +463,10 @@
       <button type="button" class="modal-close" id="song-action-close" aria-label="Close song options">×</button>
       <div class="msg-action-title serif" id="song-action-title">Song Options</div>
       <div class="msg-action-preview" id="song-action-preview"></div>
+      <div class="song-rename-box">
+        <input type="text" id="song-rename-input" class="note-input" placeholder="Rename song..." maxlength="80" aria-label="Rename song" />
+        <button type="button" class="primary-btn msg-action-btn" id="song-rename-save-btn">Rename song</button>
+      </div>
       <div class="msg-action-buttons">
         <button type="button" class="btn-danger msg-action-btn" id="song-delete-btn">Delete song</button>
         <button type="button" class="btn-secondary msg-action-btn" id="song-action-cancel">Cancel</button>
