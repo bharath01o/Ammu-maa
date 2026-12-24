@@ -2686,3 +2686,15 @@ html, body {
   margin: 0 auto;
   text-align: center;
 }
+
+.song-rename-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.song-rename-box .note-input {
+  width: 100%;
+  box-sizing: border-box;
+}
