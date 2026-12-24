@@ -1816,7 +1816,6 @@ function initChat() {
       if (firebaseDbUrl) {
         try {
           await fetch(await buildFirebaseUrl("/ammu_chat.json"), { method: "DELETE" });
-          await fetch(await buildFirebaseUrl("/ammu_chat_media.json"), { method: "DELETE" });
         } catch (e) {}
       }
       if (syncPanel) syncPanel.classList.add("hidden");
@@ -1852,17 +1851,9 @@ function initChat() {
 
   const exportBtn = document.getElementById("chat-export-btn");
   const locationBtn = document.getElementById("chat-location-btn");
-  const mediaInput = document.getElementById("chat-media-input");
 
   if (exportBtn) exportBtn.addEventListener("click", exportChatAsTxt);
   if (locationBtn) locationBtn.addEventListener("click", sendChatLocation);
-  if (mediaInput) {
-    mediaInput.addEventListener("change", () => {
-      const f = mediaInput.files && mediaInput.files[0];
-      mediaInput.value = "";
-      if (f) sendChatMediaFile(f);
-    });
-  }
 
   applyChatBackground(chatBgStep, false);
   updateRoleUI();
@@ -2613,6 +2604,10 @@ function openSongActionModal(song) {
   if (preview) {
     preview.textContent = song.title + (song.addedBy ? ` · Added by ${song.addedBy}` : "");
   }
+  const renameInput = document.getElementById("song-rename-input");
+  if (renameInput) {
+    renameInput.value = song.title || "";
+  }
   if (modal) modal.classList.remove("hidden");
 }
 
@@ -2620,6 +2615,41 @@ function closeSongActionModal() {
   activeSongActionTarget = null;
   const modal = document.getElementById("song-action-modal");
   if (modal) modal.classList.add("hidden");
+}
+
+
+async function renameSharedSong(song, newTitleRaw) {
+  if (!song || !song.id) return;
+  const newTitle = String(newTitleRaw || "").trim();
+  if (!newTitle) {
+    showToast("Please enter a song name.");
+    return;
+  }
+  if (newTitle === song.title) return;
+
+  sharedSongs = sharedSongs.map(s => (s.id === song.id ? Object.assign({}, s, { title: newTitle }) : s));
+  writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
+  if (songsChannel) songsChannel.postMessage({ type: "update" });
+
+  if (currentSongId === song.id) {
+    const titleEl = document.getElementById("song-player-title");
+    if (titleEl) titleEl.textContent = newTitle;
+    updateMiniBgPlayer();
+  }
+
+  const searchEl = document.getElementById("songs-search-input");
+  renderSongsList(searchEl ? searchEl.value : "");
+
+  if (firebaseDbUrl) {
+    try {
+      await fetch(await buildFirebaseUrl(`/ammu_songs/${encodeURIComponent(song.id)}.json`), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTitle })
+      });
+    } catch (e) {}
+  }
+  showToast(`Renamed to "${newTitle}" ✏️`);
 }
 
 async function deleteSharedSong(song) {
@@ -3207,6 +3237,23 @@ function initSongs() {
   const songActionClose = document.getElementById("song-action-close");
   const songActionCancel = document.getElementById("song-action-cancel");
   const songDeleteBtn = document.getElementById("song-delete-btn");
+  const songRenameSaveBtn = document.getElementById("song-rename-save-btn");
+  const songRenameInput = document.getElementById("song-rename-input");
+  const commitRename = () => {
+    const target = activeSongActionTarget;
+    const val = songRenameInput ? songRenameInput.value : "";
+    closeSongActionModal();
+    if (target) renameSharedSong(target, val);
+  };
+  if (songRenameSaveBtn) songRenameSaveBtn.addEventListener("click", commitRename);
+  if (songRenameInput) {
+    songRenameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitRename();
+      }
+    });
+  }
   if (songActionClose) songActionClose.addEventListener("click", closeSongActionModal);
   if (songActionCancel) songActionCancel.addEventListener("click", closeSongActionModal);
   if (songActionModal) {
@@ -3231,6 +3278,15 @@ function initSongs() {
       }
     }
   });
+
+
+  const saveBeforeUnload = () => {
+    if (currentSongId && audio && !audio.paused) {
+      saveSongPlaybackState(currentSongId, audio.currentTime, true);
+    }
+  };
+  window.addEventListener("pagehide", saveBeforeUnload);
+  window.addEventListener("beforeunload", saveBeforeUnload);
 
   updateSongsModePill();
   restoreSongPlaybackState();
