@@ -2357,7 +2357,7 @@ try {
 } catch (e) {}
 
 function hasPlayableSource(song) {
-  return Boolean(song && (song.hasAudioBlob || (song.mp3Url && /^https?:\/\//i.test(song.mp3Url))));
+  return Boolean(song && (song.hasAudioBlob || song.videoId || song.spotifyTrackId || (song.mp3Url && /^https?:\/\//i.test(song.mp3Url))));
 }
 
 function getAllSongs() {
@@ -2569,6 +2569,28 @@ function toggleLinkSongPanel(forceOpen) {
   if (errEl) errEl.textContent = "";
 }
 
+
+function extractYouTubeId(url) {
+  const m = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/|music\.youtube\.com\/watch\?.*?v=))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function extractSpotifyTrackId(url) {
+  const m = String(url || "").match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)/i);
+  return m ? m[1] : null;
+}
+
+async function fetchOEmbedTitle(url, fallback) {
+  try {
+    const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.title) return String(data.title).trim();
+    }
+  } catch (e) {}
+  return fallback;
+}
+
 async function handleLinkSongSubmit(e) {
   e.preventDefault();
   const urlEl = document.getElementById("song-link-url");
@@ -2581,8 +2603,60 @@ async function handleLinkSongSubmit(e) {
     if (errEl) errEl.textContent = "Please paste a valid https:// audio link.";
     return;
   }
-  if (/youtube\.com|youtu\.be|spotify\.com|instagram\.com|soundcloud\.com/i.test(rawUrl)) {
-    if (errEl) errEl.textContent = "YouTube, Spotify, and social links block direct browser downloads. Use a direct .mp3/.mp4/.wav/.m4a link or pick the video/audio file in + Add Song.";
+  const ytId = extractYouTubeId(rawUrl);
+  const spotifyId = extractSpotifyTrackId(rawUrl);
+
+  if (ytId || spotifyId) {
+    if (errEl) errEl.textContent = "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Adding...";
+    }
+    try {
+      const defaultName = ytId ? "YouTube Song" : "Spotify Track";
+      const customTitle = (titleEl ? titleEl.value : "").trim();
+      const title = customTitle || await fetchOEmbedTitle(rawUrl, defaultName);
+      const addedBy = chatRole === "Ammu" ? "Ammu" : (chatRole === "Me" ? "Me" : "Visitor");
+      const songId = `song_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+      const newSong = {
+        id: songId,
+        title,
+        addedBy,
+        type: ytId ? "youtube" : "spotify",
+        videoId: ytId || "",
+        spotifyTrackId: spotifyId || "",
+        sourceUrl: rawUrl,
+        sizeLabel: ytId ? "YouTube" : "Spotify",
+        ts: Date.now()
+      };
+
+      sharedSongs = [newSong, ...sharedSongs.filter(s => s.id !== songId)];
+      writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
+      if (songsChannel) songsChannel.postMessage({ type: "update" });
+
+      let synced = false;
+      if (firebaseDbUrl) {
+        const metaRes = await fetch(await buildFirebaseUrl(`/ammu_songs/${encodeURIComponent(songId)}.json`), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newSong)
+        });
+        synced = metaRes.ok;
+      }
+
+      if (urlEl) urlEl.value = "";
+      if (titleEl) titleEl.value = "";
+      toggleLinkSongPanel(false);
+      const searchEl = document.getElementById("songs-search-input");
+      renderSongsList(searchEl ? searchEl.value : "");
+      showToast(synced ? `Added "${title}" for everyone! 🎵` : `Saved "${title}" locally.`);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Convert & Upload";
+      }
+    }
     return;
   }
 
@@ -2901,6 +2975,10 @@ async function playSongInPage(song) {
   if (!song) return;
   const playerBox = document.getElementById("song-player-box");
   const audio = document.getElementById("song-player-audio");
+  const audioWrap = document.getElementById("song-audio-wrap");
+  const embedWrap = document.getElementById("song-embed-wrap");
+  const embedIframe = document.getElementById("song-embed-iframe");
+  const boostBtn = document.getElementById("song-boost-btn");
   const titleEl = document.getElementById("song-player-title");
   const statusEl = document.getElementById("song-player-status");
   if (!playerBox || !audio) return;
@@ -2910,8 +2988,40 @@ async function playSongInPage(song) {
     return;
   }
 
+  // Stop previous playback cleanly
+  audio.pause();
+  audio.removeAttribute("src");
+  if (embedIframe) embedIframe.src = "about:blank";
+
   currentSongId = song.id;
   if (titleEl) titleEl.textContent = song.title;
+
+  if (song.videoId || song.spotifyTrackId) {
+    if (audioWrap) audioWrap.classList.add("hidden");
+    if (boostBtn) boostBtn.classList.add("hidden");
+    if (embedWrap) {
+      embedWrap.classList.remove("hidden");
+      embedWrap.classList.toggle("spotify-mode", Boolean(song.spotifyTrackId));
+    }
+    if (embedIframe) {
+      embedIframe.src = song.videoId
+        ? `https://www.youtube.com/embed/${song.videoId}?autoplay=1&rel=0&playsinline=1`
+        : `https://open.spotify.com/embed/track/${song.spotifyTrackId}`;
+    }
+    playerBox.classList.remove("hidden");
+    updateMediaSession(song);
+    updateMiniBgPlayer();
+    const searchEl = document.getElementById("songs-search-input");
+    renderSongsList(searchEl ? searchEl.value : "");
+    return;
+  }
+
+  if (audioWrap) audioWrap.classList.remove("hidden");
+  if (boostBtn) boostBtn.classList.remove("hidden");
+  if (embedWrap) {
+    embedWrap.classList.add("hidden");
+    embedWrap.classList.remove("spotify-mode");
+  }
   if (statusEl) {
     statusEl.textContent = song.hasAudioBlob && !audioBlobCache[song.id] ? "Loading MP3..." : "";
     statusEl.classList.toggle("hidden", !statusEl.textContent);
@@ -2974,12 +3084,23 @@ function stopSongPlayer() {
   currentSongId = null;
   const playerBox = document.getElementById("song-player-box");
   const audio = document.getElementById("song-player-audio");
+  const audioWrap = document.getElementById("song-audio-wrap");
+  const embedWrap = document.getElementById("song-embed-wrap");
+  const embedIframe = document.getElementById("song-embed-iframe");
+  const boostBtn = document.getElementById("song-boost-btn");
   const statusEl = document.getElementById("song-player-status");
   if (audio) {
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
   }
+  if (embedIframe) embedIframe.src = "about:blank";
+  if (embedWrap) {
+    embedWrap.classList.add("hidden");
+    embedWrap.classList.remove("spotify-mode");
+  }
+  if (audioWrap) audioWrap.classList.remove("hidden");
+  if (boostBtn) boostBtn.classList.remove("hidden");
   if (statusEl) {
     statusEl.textContent = "";
     statusEl.classList.add("hidden");
