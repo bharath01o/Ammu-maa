@@ -2625,3 +2625,36 @@ html, body {
 .msg-sender {
   display: none !important;
 }
+
+/* Sleeker, more compact player & hero boxes */
+.song-player-bar {
+  padding: 6px 11px;
+}
+
+.song-audio-wrap {
+  padding: 7px 11px 8px;
+}
+
+.song-player-audio {
+  height: 32px;
+}
+
+.mini-bg-player {
+  padding: 6px 10px;
+  width: min(360px, calc(100vw - 24px));
+  bottom: 10px;
+}
+
+.mini-bg-btn {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.hero-card {
+  padding: 18px 16px;
+}
+
+.lock-card {
+  padding: 24px 20px;
+}
