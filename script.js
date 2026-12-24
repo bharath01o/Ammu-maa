@@ -807,7 +807,7 @@ function setSessionUnlocked(val) {
     else sessionStorage.removeItem(STORAGE_KEYS.unlocked);
   } catch (e) {}
   // Also clear legacy localStorage unlocked flag so reopening always asks Secret Code
-  setSessionUnlocked(false);
+  writeStore(STORAGE_KEYS.unlocked, false);
 }
 
 function showIdentityPage() {
