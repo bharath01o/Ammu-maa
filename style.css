@@ -3798,3 +3798,97 @@ body.normal-user-mode #app-shell > div.grid-two {
 .nw-mem-cell { height: 58px; font-size: 1.4rem; border-radius: 12px; border: 1px solid #cbd5e1; background: #0f4c81; color: #fff; cursor: pointer; }
 .nw-mem-cell.open { background: #e0f2fe; color: #0f172a; }
 .nw-canvas { display: block; margin: 8px auto; border-radius: 14px; background: #0f172a; touch-action: none; }
+
+/* World Hub v2 Upgrades */
+.nw-clocks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.nw-clock-box {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.nw-clock-city {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #99f6e4;
+  text-transform: uppercase;
+}
+.nw-clock-time {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-top: 2px;
+}
+.nw-spot-meta {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+.nw-spot-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.nw-spot-search {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  background: rgba(15, 23, 42, 0.35);
+  color: #fff;
+  outline: none;
+}
+.nw-spot-search::placeholder { color: rgba(241, 245, 249, 0.72); }
+.nw-filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  scrollbar-width: none;
+}
+.nw-filter-row::-webkit-scrollbar { display: none; }
+.nw-chip {
+  flex: 0 0 auto;
+  border: 1px solid rgba(15, 76, 129, 0.2);
+  background: #fff;
+  color: #0f4c81;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nw-chip.active {
+  background: linear-gradient(135deg, #0284c7, #0f766e);
+  color: #fff;
+  border-color: transparent;
+}
+.nw-tile-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.nw-tile-best {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.nw-game-tile.featured {
+  border: 1.5px solid #0284c7;
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+}
