@@ -5859,13 +5859,15 @@ async function loadYesterdayNews() {
     let filtered = items.filter(it => it.pubDate && new Date(it.pubDate).toDateString() === ydDay);
     if (filtered.length < 2) filtered = items.slice(0, 5);
     if (!filtered.length) throw new Error("Empty");
-    box.innerHTML = filtered.slice(0, 5).map(it => `
-      <a class="nw-news-item" href="${it.link}" target="_blank" rel="noopener noreferrer">
+    box.innerHTML = filtered.slice(0, 5).map(it => {
+      const nid = registerNewsStory(it, "YESTERDAY'S NEWS");
+      return `
+      <a class="nw-news-item" href="#story" data-nr-id="${nid}">
         <p class="nw-news-title">${it.title}</p>
         <p class="nw-col-excerpt" style="margin:4px 0 6px;">${it.desc.slice(0, 180)}${it.desc.length > 180 ? "…" : ""}</p>
         <div class="nw-story-footer"><span>${it.source} · ${ydLabel}</span><span class="nw-read-link">Full story →</span></div>
       </a>
-    `).join("");
+    `; }).join("");
   } catch (e) {
     box.innerHTML = `<div class="nw-news-empty">Couldn't load yesterday's edition right now. Tap ↻ to retry.</div>`;
   }
@@ -5893,6 +5895,7 @@ async function loadLiveNews(countryCode) {
     const rest = items.slice(1);
     const fmtTime = dt => dt ? new Date(dt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Today";
 
+    const leadId = registerNewsStory(lead, cfg.label + " EDITION");
     const leadHtml = `
       <article class="nw-lead-story">
         <div class="nw-lead-kicker">FRONT PAGE · ${lead.source}</div>
@@ -5900,12 +5903,14 @@ async function loadLiveNews(countryCode) {
         <p class="nw-lead-excerpt">${lead.desc.slice(0, 260)}${lead.desc.length > 260 ? "…" : ""}</p>
         <div class="nw-story-footer">
           <span>${fmtTime(lead.pubDate)}</span>
-          <a class="nw-read-link" href="${lead.link}" target="_blank" rel="noopener noreferrer">Read full story →</a>
+          <button type="button" class="nw-read-link" data-nr-id="${leadId}">Read full story →</button>
         </div>
       </article>
     `;
 
-    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => `
+    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => {
+      const cid = registerNewsStory(it, cfg.label + " EDITION");
+      return `
       <article class="nw-col-story">
         <div>
           <h4 class="nw-col-title">${it.title}</h4>
@@ -5913,10 +5918,10 @@ async function loadLiveNews(countryCode) {
         </div>
         <div class="nw-story-footer">
           <span>${it.source}</span>
-          <a class="nw-read-link" href="${it.link}" target="_blank" rel="noopener noreferrer">Read →</a>
+          <button type="button" class="nw-read-link" data-nr-id="${cid}">Read →</button>
         </div>
       </article>
-    `).join("") + `</div>`;
+    `; }).join("") + `</div>`;
 
     box.innerHTML = leadHtml + colsHtml;
     if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
@@ -6432,6 +6437,7 @@ async function loadSpecialDailyWorld(countryCode) {
     };
     const lead = items[0];
     const rest = items.slice(1, 7);
+    const spLeadId = registerNewsStory(lead, cfg.label + " EDITION");
     const leadHtml = `
       <article class="nw-lead-story">
         <div class="nw-lead-kicker">FRONT PAGE · ${lead.source}</div>
@@ -6439,11 +6445,13 @@ async function loadSpecialDailyWorld(countryCode) {
         <p class="nw-lead-excerpt">${lead.desc.slice(0, 240)}${lead.desc.length > 240 ? "…" : ""}</p>
         <div class="nw-story-footer">
           <span>${fmtTime(lead.pubDate)}</span>
-          <a class="nw-read-link" href="${lead.link}" target="_blank" rel="noopener noreferrer">Read full story →</a>
+          <button type="button" class="nw-read-link" data-nr-id="${spLeadId}">Read full story →</button>
         </div>
       </article>
     `;
-    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => `
+    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => {
+      const spCid = registerNewsStory(it, cfg.label + " EDITION");
+      return `
       <article class="nw-col-story">
         <div>
           <h4 class="nw-col-title">${it.title}</h4>
@@ -6451,10 +6459,10 @@ async function loadSpecialDailyWorld(countryCode) {
         </div>
         <div class="nw-story-footer">
           <span>${it.source}</span>
-          <a class="nw-read-link" href="${it.link}" target="_blank" rel="noopener noreferrer">Read →</a>
+          <button type="button" class="nw-read-link" data-nr-id="${spCid}">Read →</button>
         </div>
       </article>
-    `).join("") + `</div>`;
+    `; }).join("") + `</div>`;
     feed.innerHTML = leadHtml + colsHtml;
     if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
   } catch (e) {
@@ -6483,4 +6491,145 @@ function initSpecialDailyWorld() {
     spNewsLoadedKey = dayKey;
     loadSpecialDailyWorld(spNewsCat);
   }
+}
+
+
+
+/* === In-Page News Article Reader (ALL IDs, v46) === */
+const NR_STORE = {};
+let nrSeq = 0;
+
+function registerNewsStory(story, editionLabel) {
+  const id = "nr_" + (++nrSeq);
+  NR_STORE[id] = {
+    title: story.title || "News Story",
+    source: story.source || "World Press",
+    desc: story.desc || "",
+    link: story.link || "#",
+    pubDate: story.pubDate || "",
+    edition: editionLabel || "THE DAILY WORLD"
+  };
+  return id;
+}
+
+function closeNewsReader(fromPopstate = false) {
+  const modal = document.getElementById("news-reader-modal");
+  if (modal) modal.classList.add("hidden");
+  document.documentElement.classList.remove("nr-open");
+  document.body.classList.remove("nr-open");
+  if (!fromPopstate && history.state && history.state.nrOpen) {
+    try { history.back(); } catch (e) {}
+  }
+}
+
+async function openNewsReader(storyId) {
+  const st = NR_STORE[storyId];
+  const modal = document.getElementById("news-reader-modal");
+  const titleEl = document.getElementById("nr-title");
+  const metaEl = document.getElementById("nr-meta");
+  const edEl = document.getElementById("nr-edition");
+  const bodyEl = document.getElementById("nr-body");
+  const relWrap = document.getElementById("nr-related");
+  const relList = document.getElementById("nr-related-list");
+  const origLink = document.getElementById("nr-orig-link");
+  const scroller = document.getElementById("nr-scroll");
+  if (!st || !modal || !bodyEl) return;
+
+  const dateText = st.pubDate
+    ? (() => {
+        const d = new Date(st.pubDate);
+        return isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+      })()
+    : "";
+
+  if (edEl) edEl.textContent = st.edition;
+  if (metaEl) metaEl.textContent = [st.source, dateText].filter(Boolean).join(" · ");
+  if (titleEl) titleEl.textContent = st.title;
+  if (origLink) origLink.href = st.link;
+  if (scroller) scroller.scrollTop = 0;
+
+  // Split RSS related coverage chunks cleanly
+  const chunks = String(st.desc || "").split(/\s*·\s*/).map(s => s.trim()).filter(Boolean);
+  const summaryHtml = chunks.length
+    ? `<p>${escapeHtmlSafe(chunks[0])}</p>`
+    : `<p>Tap below to view the full article from the publisher.</p>`;
+
+  bodyEl.innerHTML = summaryHtml + `<div class="nr-loading-note">Loading full story in-page...</div>`;
+
+  if (chunks.length > 1 && relWrap && relList) {
+    relList.innerHTML = chunks.slice(1).map(c => `<div class="nr-related-item">${escapeHtmlSafe(c)}</div>`).join("");
+    relWrap.classList.remove("hidden");
+  } else if (relWrap) {
+    relWrap.classList.add("hidden");
+  }
+
+  modal.classList.remove("hidden");
+  document.documentElement.classList.add("nr-open");
+  document.body.classList.add("nr-open");
+  try {
+    if (!(history.state && history.state.nrOpen)) {
+      history.pushState({ nrOpen: true }, "");
+    }
+  } catch (e) {}
+
+  // Try fetching full readable article text via Jina Reader (clean plain text, CORS friendly)
+  if (st.link && st.link !== "#") {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch(`https://r.jina.ai/${st.link}`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const txt = await res.text();
+        // Extract body after "Markdown Content:" if present
+        let content = txt;
+        const mIdx = txt.indexOf("Markdown Content:");
+        if (mIdx !== -1) content = txt.slice(mIdx + 17);
+        const paras = content
+          .split(/\n{2,}/)
+          .map(p => p.replace(/^#+\s*/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`>]/g, "").trim())
+          .filter(p => p.length > 55 && !/^URL Source:|^Published Time:|^Title:|^Warning:|cookie|subscribe|sign in/i.test(p))
+          .slice(0, 14);
+        if (paras.length >= 2) {
+          bodyEl.innerHTML = paras.map(p => `<p>${escapeHtmlSafe(p)}</p>`).join("");
+          return;
+        }
+      }
+    } catch (e) {
+      clearTimeout(timer);
+    }
+  }
+
+  // Graceful fallback: keep crisp RSS summary without leaving the page
+  bodyEl.innerHTML = summaryHtml + `<div class="nr-loading-note">Showing the complete available edition summary here. Some publishers restrict full-text mirroring — use the link below only if you want to view their site directly.</div>`;
+}
+
+function initNewsReaderModal() {
+  const closeBtn = document.getElementById("nr-close-btn");
+  if (closeBtn && !closeBtn.dataset.bound) {
+    closeBtn.dataset.bound = "1";
+    closeBtn.addEventListener("click", () => closeNewsReader(false));
+  }
+  if (!window.__nrBound) {
+    window.__nrBound = true;
+    document.addEventListener("click", e => {
+      const trigger = e.target.closest("[data-nr-id]");
+      if (trigger) {
+        e.preventDefault();
+        openNewsReader(trigger.getAttribute("data-nr-id"));
+      }
+    });
+    window.addEventListener("popstate", () => {
+      const m = document.getElementById("news-reader-modal");
+      if (m && !m.classList.contains("hidden")) {
+        closeNewsReader(true);
+      }
+    });
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initNewsReaderModal);
+} else {
+  initNewsReaderModal();
 }
