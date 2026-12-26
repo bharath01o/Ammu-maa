@@ -981,10 +981,27 @@ function normalizeEmail(val) {
   return String(val || "").trim().toLowerCase();
 }
 
+function extractFirebaseEmail(user, result) {
+  const candidates = [
+    user && user.email,
+    user && Array.isArray(user.providerData) && user.providerData[0] && user.providerData[0].email,
+    result && result.additionalUserInfo && result.additionalUserInfo.profile && result.additionalUserInfo.profile.email,
+    typeof firebaseAuthInstance !== "undefined" && firebaseAuthInstance && firebaseAuthInstance.currentUser && firebaseAuthInstance.currentUser.email,
+    typeof firebaseAuthInstance !== "undefined" && firebaseAuthInstance && firebaseAuthInstance.currentUser && Array.isArray(firebaseAuthInstance.currentUser.providerData) && firebaseAuthInstance.currentUser.providerData[0] && firebaseAuthInstance.currentUser.providerData[0].email
+  ];
+  for (const c of candidates) {
+    const n = normalizeEmail(c);
+    if (n) return n;
+  }
+  return "";
+}
+
+
 function getSignedInEmail() {
   try {
-    if (typeof firebaseAuthInstance !== "undefined" && firebaseAuthInstance && firebaseAuthInstance.currentUser && firebaseAuthInstance.currentUser.email) {
-      return normalizeEmail(firebaseAuthInstance.currentUser.email);
+    if (typeof firebaseAuthInstance !== "undefined" && firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+      const fe = extractFirebaseEmail(firebaseAuthInstance.currentUser, null);
+      if (fe) return fe;
     }
   } catch (e) {}
   if (signedInEmail) return normalizeEmail(signedInEmail);
@@ -995,6 +1012,33 @@ function getSignedInEmail() {
   for (const sid of SPECIAL_CHAT_IDS) {
     if (label.includes(sid)) return sid;
   }
+  return "";
+}
+
+
+async function extractEmailWithToken(user, result) {
+  let email = extractFirebaseEmail(user, result);
+  if (email) return email;
+  try {
+    if (user && typeof user.getIdToken === "function") {
+      const token = await user.getIdToken();
+      if (token && token.split(".").length === 3) {
+        const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(b64));
+        if (payload && payload.email) return normalizeEmail(payload.email);
+      }
+    }
+  } catch (e) {}
+  try {
+    if (result && result.credential && result.credential.idToken) {
+      const parts = result.credential.idToken.split(".");
+      if (parts.length === 3) {
+        const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(b64));
+        if (payload && payload.email) return normalizeEmail(payload.email);
+      }
+    }
+  } catch (e) {}
   return "";
 }
 
@@ -1517,7 +1561,7 @@ document.addEventListener("DOMContentLoaded", () => {
         applyChatVisibility();
         return;
       }
-      const email = (user.email || "").toLowerCase();
+      const email = extractFirebaseEmail(user, null);
       if (ALLOWED_GOOGLE_EMAILS.length > 0) {
         const allowed = ALLOWED_GOOGLE_EMAILS.map(x => String(x).trim().toLowerCase());
         if (!allowed.includes(email)) return;
@@ -2346,9 +2390,11 @@ async function handleGoogleSignIn() {
     try {
       if (btn) btn.disabled = true;
       const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.addScope("email");
+      provider.addScope("profile");
       const result = await firebaseAuthInstance.signInWithPopup(provider);
       const user = result && result.user;
-      const email = (user && user.email ? user.email : "").toLowerCase();
+      const email = await extractEmailWithToken(user, result);
 
       if (ALLOWED_GOOGLE_EMAILS.length > 0) {
         const allowed = ALLOWED_GOOGLE_EMAILS.map(x => String(x).trim().toLowerCase());
@@ -2369,6 +2415,7 @@ async function handleGoogleSignIn() {
         ? `${user.displayName || user.email} ✓`
         : "Signed in with Google ✓";
       signedInEmail = email;
+      markSignedInToday();
       writeStore(DEVICE_USER_EMAIL_KEY, email);
       writeStore(STORAGE_KEYS.deviceUserLabel, signedInGoogleLabel);
       applyChatVisibility();
@@ -2381,7 +2428,7 @@ async function handleGoogleSignIn() {
         setSessionUnlocked(true);
         chatRole = "Ammu";
         showApp();
-        showToast("Welcome! Enjoy your daily page 💕");
+        showToast(email ? `Welcome (${email}) 💕` : "Welcome! Enjoy your daily page 💕");
       }
     } catch (err) {
       if (errorEl) errorEl.textContent = (err && err.message) ? err.message : "Google Sign-In was canceled or failed.";
