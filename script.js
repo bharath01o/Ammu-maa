@@ -4868,7 +4868,7 @@ const HANGMAN_WORDS = ["INDIA", "JAPAN", "BRAZIL", "CANADA", "EGYPT", "FRANCE", 
 
 const GAMES_CATALOG = [
   { id: "ttt", cat: "Brain", icon: "⭕", name: "Tic-Tac-Toe", desc: "Beat the smart CPU" },
-  { id: "snake", cat: "Arcade", icon: "🐍", name: "Snake", desc: "Swipe or tap to grow" },
+  { id: "chess", cat: "Brain", icon: "♟️", name: "Chess", desc: "Play vs CPU or 2P" },
   { id: "memory", cat: "Brain", icon: "🧠", name: "Memory Match", desc: "4×4 emoji pairs" },
   { id: "guess", cat: "Quick", icon: "🔢", name: "Number Guess", desc: "Find 1–100 fast" },
   { id: "rps", cat: "Quick", icon: "✊", name: "Rock Paper Scissors", desc: "Win streak vs CPU" },
@@ -5026,11 +5026,24 @@ function renderNormalWorldHub() {
   if (typeof initNormalNewsAndTrading === "function") initNormalNewsAndTrading();
 
   const modalClose = document.getElementById("nw-game-close");
+  const modalFs = document.getElementById("nw-game-fs");
   const modal = document.getElementById("nw-game-modal");
   if (modalClose && !modalClose.dataset.bound) {
     modalClose.dataset.bound = "1";
     modalClose.addEventListener("click", closeNormalGame);
     if (modal) modal.addEventListener("click", e => { if (e.target === modal) closeNormalGame(); });
+  }
+  if (modalFs && !modalFs.dataset.bound) {
+    modalFs.dataset.bound = "1";
+    modalFs.addEventListener("click", () => {
+      try {
+        if (!document.fullscreenElement && modal && modal.requestFullscreen) {
+          modal.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    });
   }
 }
 
@@ -5038,6 +5051,10 @@ function closeNormalGame() {
   if (typeof nwActiveCleanup === "function") { try { nwActiveCleanup(); } catch (e) {} nwActiveCleanup = null; }
   const modal = document.getElementById("nw-game-modal");
   if (modal) modal.classList.add("hidden");
+  document.body.classList.remove("nw-game-open");
+  if (document.fullscreenElement && document.exitFullscreen) {
+    try { document.exitFullscreen().catch(() => {}); } catch (e) {}
+  }
   const body = document.getElementById("nw-game-body");
   if (body) body.innerHTML = "";
 }
@@ -5051,6 +5068,7 @@ function openNormalGame(game) {
   title.textContent = `${game.icon} ${game.name}`;
   body.innerHTML = "";
   modal.classList.remove("hidden");
+  document.body.classList.add("nw-game-open");
   const fn = NORMAL_GAME_RUNNERS[game.id];
   if (fn) nwActiveCleanup = fn(body) || null;
 }
@@ -5092,37 +5110,295 @@ const NORMAL_GAME_RUNNERS = {
     body.append(top, grid, bot); render();
   },
 
-  // 2. Snake
-  snake(body) {
-    const c = document.createElement("canvas"); c.width = 260; c.height = 260; c.className = "nw-canvas";
-    const ctx = c.getContext("2d");
-    const sc = document.createElement("div"); sc.className = "nw-stat"; sc.textContent = "Score: 0";
-    let dir = {x:1,y:0}, snake = [{x:5,y:6}], food = {x:9,y:6}, score = 0, alive = true;
-    const sz = 20, cols = 13;
-    const placeFood = () => { food = { x: Math.floor(Math.random()*cols), y: Math.floor(Math.random()*cols) }; };
-    const step = () => {
-      if (!alive) return;
-      const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-      if (h.x<0||h.y<0||h.x>=cols||h.y>=cols||snake.some(s=>s.x===h.x&&s.y===h.y)) { alive=false; saveNwBest("snake", score); sc.textContent=`Game Over · Score: ${score}`; return; }
-      snake.unshift(h);
-      if (h.x===food.x&&h.y===food.y) { score++; sc.textContent=`Score: ${score}`; placeFood(); } else snake.pop();
-      ctx.fillStyle="#0f172a"; ctx.fillRect(0,0,260,260);
-      ctx.fillStyle="#f43f5e"; ctx.fillRect(food.x*sz+2, food.y*sz+2, sz-4, sz-4);
-      ctx.fillStyle="#2dd4bf"; snake.forEach(s => ctx.fillRect(s.x*sz+1, s.y*sz+1, sz-2, sz-2));
+  // 2. Chess (Mobile-friendly, Vs CPU or 2 Players)
+  chess(body) {
+    const GLYPHS = {
+      wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
+      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
     };
-    const timer = setInterval(step, 170);
-    const setD = (x,y) => { if (x !== -dir.x || y !== -dir.y) dir={x,y}; };
-    const keyFn = e => { if(e.key==="ArrowUp")setD(0,-1); if(e.key==="ArrowDown")setD(0,1); if(e.key==="ArrowLeft")setD(-1,0); if(e.key==="ArrowRight")setD(1,0); };
-    document.addEventListener("keydown", keyFn);
-    const pad = document.createElement("div"); pad.className = "nw-row";
-    [["⬆️",0,-1],["⬅️",-1,0],["⬇️",0,1],["➡️",1,0]].forEach(([lbl,x,y])=>{
-      const b=document.createElement("button"); b.className="nw-btn-sec"; b.textContent=lbl; b.onclick=()=>setD(x,y); pad.append(b);
-    });
-    const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Restart";
-    rst.onclick=()=>{ snake=[{x:5,y:6}]; dir={x:1,y:0}; score=0; alive=true; sc.textContent="Score: 0"; placeFood(); };
-    const top=document.createElement("div"); top.className="nw-row"; top.append(sc, rst);
-    body.append(top, c, pad); step();
-    return () => { clearInterval(timer); document.removeEventListener("keydown", keyFn); };
+    const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+    let vsCpu = true;
+    let board, turn, selected, legalMoves, history, capturedW, capturedB, lastMove, gameOver, wins;
+    wins = Number(getNwBest("chess") || 0);
+
+    const makeStartBoard = () => ([
+      ["br","bn","bb","bq","bk","bb","bn","br"],
+      ["bp","bp","bp","bp","bp","bp","bp","bp"],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ["wp","wp","wp","wp","wp","wp","wp","wp"],
+      ["wr","wn","wb","wq","wk","wb","wn","wr"]
+    ]);
+
+    const cloneBoard = (b) => b.map(r => r.slice());
+    const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+    const colorOf = (p) => p ? p[0] : null;
+    const typeOf = (p) => p ? p[1] : null;
+
+    const findKing = (b, col) => {
+      const target = col + "k";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (b[r][c] === target) return [r, c];
+        }
+      }
+      return null;
+    };
+
+    const rawMoves = (b, r, c) => {
+      const p = b[r][c];
+      if (!p) return [];
+      const col = p[0], t = p[1], opp = col === "w" ? "b" : "w";
+      const out = [];
+      const push = (nr, nc) => {
+        if (!inBounds(nr, nc)) return false;
+        const tgt = b[nr][nc];
+        if (!tgt) { out.push([nr, nc]); return true; }
+        if (colorOf(tgt) === opp) out.push([nr, nc]);
+        return false;
+      };
+      if (t === "p") {
+        const dir = col === "w" ? -1 : 1;
+        const startRow = col === "w" ? 6 : 1;
+        if (inBounds(r + dir, c) && !b[r + dir][c]) {
+          out.push([r + dir, c]);
+          if (r === startRow && !b[r + dir * 2][c]) out.push([r + dir * 2, c]);
+        }
+        [-1, 1].forEach(dc => {
+          const nr = r + dir, nc = c + dc;
+          if (inBounds(nr, nc) && b[nr][nc] && colorOf(b[nr][nc]) === opp) out.push([nr, nc]);
+        });
+      } else if (t === "n") {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => push(r + dr, c + dc));
+      } else if (t === "b" || t === "r" || t === "q") {
+        const dirs = [];
+        if (t === "b" || t === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        if (t === "r" || t === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        dirs.forEach(([dr, dc]) => {
+          let nr = r + dr, nc = c + dc;
+          while (push(nr, nc)) { nr += dr; nc += dc; }
+        });
+      } else if (t === "k") {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr || dc) push(r + dr, c + dc);
+          }
+        }
+      }
+      return out;
+    };
+
+    const isAttacked = (b, tr, tc, byCol) => {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (p && colorOf(p) === byCol) {
+            if (rawMoves(b, r, c).some(([nr, nc]) => nr === tr && nc === tc)) return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const isInCheck = (b, col) => {
+      const k = findKing(b, col);
+      if (!k) return true;
+      return isAttacked(b, k[0], k[1], col === "w" ? "b" : "w");
+    };
+
+    const getLegalMoves = (b, r, c) => {
+      const p = b[r][c];
+      if (!p) return [];
+      const col = colorOf(p);
+      return rawMoves(b, r, c).filter(([nr, nc]) => {
+        const nb = cloneBoard(b);
+        nb[nr][nc] = nb[r][c];
+        nb[r][c] = null;
+        return !isInCheck(nb, col);
+      });
+    };
+
+    const allLegalFor = (b, col) => {
+      const moves = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (colorOf(b[r][c]) === col) {
+            getLegalMoves(b, r, c).forEach(([nr, nc]) => moves.push({ r, c, nr, nc }));
+          }
+        }
+      }
+      return moves;
+    };
+
+    const bar = document.createElement("div"); bar.className = "nw-chess-bar";
+    const status = document.createElement("div"); status.className = "nw-chess-status";
+    const ctrls = document.createElement("div"); ctrls.className = "nw-chess-controls";
+    const modeBtn = document.createElement("button"); modeBtn.type = "button"; modeBtn.className = "nw-btn nw-btn-ghost";
+    const undoBtn = document.createElement("button"); undoBtn.type = "button"; undoBtn.className = "nw-btn nw-btn-ghost"; undoBtn.textContent = "Undo";
+    const rstBtn = document.createElement("button"); rstBtn.type = "button"; rstBtn.className = "nw-btn"; rstBtn.textContent = "New";
+    ctrls.append(modeBtn, undoBtn, rstBtn);
+    bar.append(status, ctrls);
+
+    const boardEl = document.createElement("div"); boardEl.className = "nw-chess-board";
+    const capEl = document.createElement("div"); capEl.className = "nw-chess-captured";
+    body.append(bar, boardEl, capEl);
+
+    let cpuTimer = null;
+
+    const reset = () => {
+      if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+      board = makeStartBoard();
+      turn = "w";
+      selected = null;
+      legalMoves = [];
+      history = [];
+      capturedW = [];
+      capturedB = [];
+      lastMove = null;
+      gameOver = false;
+      modeBtn.textContent = vsCpu ? "Vs CPU" : "2 Players";
+      render();
+    };
+
+    const applyMove = (r, c, nr, nc, fromCpu = false) => {
+      history.push({
+        board: cloneBoard(board),
+        turn,
+        capturedW: capturedW.slice(),
+        capturedB: capturedB.slice(),
+        lastMove
+      });
+      const piece = board[r][c];
+      const taken = board[nr][nc];
+      if (taken) {
+        if (colorOf(taken) === "w") capturedW.push(taken);
+        else capturedB.push(taken);
+      }
+      let moved = piece;
+      if (typeOf(piece) === "p" && (nr === 0 || nr === 7)) moved = colorOf(piece) + "q";
+      board[nr][nc] = moved;
+      board[r][c] = null;
+      lastMove = [r, c, nr, nc];
+      selected = null;
+      legalMoves = [];
+      turn = turn === "w" ? "b" : "w";
+
+      const nextMoves = allLegalFor(board, turn);
+      if (nextMoves.length === 0) {
+        gameOver = true;
+        if (isInCheck(board, turn)) {
+          const winner = turn === "w" ? "Black" : "White";
+          if (turn === "b") { wins++; saveNwBest("chess", wins); }
+          status.textContent = `Checkmate! ${winner} wins 🏆`;
+        } else {
+          status.textContent = "Stalemate! It's a draw.";
+        }
+      }
+      render();
+
+      if (!gameOver && vsCpu && turn === "b" && !fromCpu) {
+        cpuTimer = setTimeout(doCpuMove, 360);
+      }
+    };
+
+    const doCpuMove = () => {
+      if (gameOver || turn !== "b") return;
+      const moves = allLegalFor(board, "b");
+      if (!moves.length) return;
+      let bestScore = -9999;
+      let best = [];
+      moves.forEach(m => {
+        const tgt = board[m.nr][m.nc];
+        let score = Math.random() * 0.45;
+        if (tgt) score += VAL[typeOf(tgt)] * 10;
+        // Center control bonus
+        if (m.nr >= 2 && m.nr <= 5 && m.nc >= 2 && m.nc <= 5) score += 0.9;
+        // Pawn advance bonus
+        if (typeOf(board[m.r][m.c]) === "p") score += (m.nr === 7 ? 8 : m.nr * 0.15);
+        // Check bonus
+        const nb = cloneBoard(board);
+        nb[m.nr][m.nc] = nb[m.r][m.c];
+        nb[m.r][m.c] = null;
+        if (isInCheck(nb, "w")) score += 3.5;
+        if (isAttacked(nb, m.nr, m.nc, "w") && !tgt) score -= VAL[typeOf(board[m.r][m.c])] * 2.2;
+        if (score > bestScore + 0.01) { bestScore = score; best = [m]; }
+        else if (Math.abs(score - bestScore) <= 0.01) best.push(m);
+      });
+      const pick = best[Math.floor(Math.random() * best.length)];
+      applyMove(pick.r, pick.c, pick.nr, pick.nc, true);
+    };
+
+    const render = () => {
+      if (!gameOver) {
+        const chk = isInCheck(board, turn);
+        const side = turn === "w" ? "White" : (vsCpu ? "CPU (Black)" : "Black");
+        status.textContent = `${side} to move${chk ? " · CHECK!" : ""}`;
+      }
+      const wk = isInCheck(board, "w") ? findKing(board, "w") : null;
+      const bk = isInCheck(board, "b") ? findKing(board, "b") : null;
+
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("button");
+          sq.type = "button";
+          const isDark = (r + c) % 2 === 1;
+          sq.className = "nw-chess-sq" + (isDark ? " dark" : "");
+          if (selected && selected[0] === r && selected[1] === c) sq.classList.add("selected");
+          if (lastMove && ((lastMove[0] === r && lastMove[1] === c) || (lastMove[2] === r && lastMove[3] === c))) {
+            sq.classList.add("last-move");
+          }
+          if ((wk && wk[0] === r && wk[1] === c) || (bk && bk[0] === r && bk[1] === c)) {
+            sq.classList.add("in-check");
+          }
+          const isLegal = legalMoves.some(([nr, nc]) => nr === r && nc === c);
+          if (isLegal) sq.classList.add(board[r][c] ? "legal-capture" : "legal");
+          const p = board[r][c];
+          if (p) {
+            const span = document.createElement("span");
+            span.className = colorOf(p) === "w" ? "nw-chess-piece-w" : "nw-chess-piece-b";
+            span.textContent = GLYPHS[p];
+            sq.appendChild(span);
+          }
+          sq.addEventListener("click", () => {
+            if (gameOver || (vsCpu && turn === "b")) return;
+            if (selected && isLegal) {
+              applyMove(selected[0], selected[1], r, c);
+            } else if (p && colorOf(p) === turn) {
+              selected = [r, c];
+              legalMoves = getLegalMoves(board, r, c);
+              render();
+            } else {
+              selected = null;
+              legalMoves = [];
+              render();
+            }
+          });
+          boardEl.appendChild(sq);
+        }
+      }
+      const wCap = capturedW.map(x => GLYPHS[x]).join("");
+      const bCap = capturedB.map(x => GLYPHS[x]).join("");
+      capEl.innerHTML = `<span>${bCap || "—"}</span><span>${wCap || "—"}</span>`;
+    };
+
+    modeBtn.onclick = () => { vsCpu = !vsCpu; reset(); };
+    undoBtn.onclick = () => {
+      if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+      const steps = (vsCpu && turn === "w" && history.length >= 2) ? 2 : 1;
+      for (let i = 0; i < steps; i++) {
+        const prev = history.pop();
+        if (!prev) break;
+        board = prev.board; turn = prev.turn; capturedW = prev.capturedW; capturedB = prev.capturedB; lastMove = prev.lastMove;
+      }
+      selected = null; legalMoves = []; gameOver = false; render();
+    };
+    rstBtn.onclick = reset;
+
+    reset();
+    return () => { if (cpuTimer) clearTimeout(cpuTimer); };
   },
 
   // 3. Memory Match 4x4
@@ -5643,51 +5919,261 @@ function fmtInr(n) {
   return "₹" + v.toLocaleString("en-IN", { maximumFractionDigits: v >= 100 ? 0 : 2 });
 }
 
+let nwFxRatesCache = {};
+let nwCryptoCache = [];
+
+const TRADING_GLOSSARY = [
+  { term: "NIFTY 50", cat: "India Index", def: "Benchmark index tracking the top 50 large-cap companies listed on India's National Stock Exchange (NSE)." },
+  { term: "SENSEX", cat: "India Index", def: "Benchmark index of 30 well-established, financially sound companies listed on the Bombay Stock Exchange (BSE)." },
+  { term: "Bull Market", cat: "Trend", def: "A market condition where prices are rising or expected to rise steadily, typically driven by investor optimism." },
+  { term: "Bear Market", cat: "Trend", def: "A prolonged period of falling prices (often 20%+ from recent highs), accompanied by cautious sentiment." },
+  { term: "Stop Loss", cat: "Risk", def: "An automatic order to sell an asset if it drops to a set price, helping limit potential downside loss." },
+  { term: "Take Profit", cat: "Risk", def: "A preset order that automatically closes a trade once it hits your target profit price." },
+  { term: "RSI (Relative Strength Index)", cat: "Indicator", def: "Momentum indicator (0–100). Above 70 often signals overbought; below 30 often signals oversold." },
+  { term: "MACD", cat: "Indicator", def: "Moving Average Convergence Divergence — tracks trend direction and momentum using two moving averages." },
+  { term: "Moving Average (MA)", cat: "Indicator", def: "Smooths price data by averaging closing prices over N days (e.g. 50-day or 200-day) to spot trend direction." },
+  { term: "P/E Ratio", cat: "Valuation", def: "Price-to-Earnings ratio compares a company's share price to its earnings per share to gauge valuation." },
+  { term: "Market Cap", cat: "Valuation", def: "Total market value of a company's shares or a coin's circulating supply (Price × Circulating Supply)." },
+  { term: "Support & Resistance", cat: "Charting", def: "Support is a price zone where buying slows a drop; Resistance is where selling slows a rally." },
+  { term: "Candlestick", cat: "Charting", def: "A chart bar showing Open, High, Low, and Close prices for a timeframe. Green = closed higher; red = lower." },
+  { term: "Volume", cat: "Activity", def: "Total number of shares, contracts, or coins traded during a period. High volume confirms stronger moves." },
+  { term: "Liquidity", cat: "Market", def: "How quickly an asset can be bought or sold without causing a big jump in its price." },
+  { term: "Gold (XAU)", cat: "Commodity", def: "Classic safe-haven commodity often used to hedge inflation and currency swings during market uncertainty." },
+  { term: "ETF", cat: "Fund", def: "Exchange-Traded Fund holding a basket of stocks, bonds, or commodities — trades on exchanges like a single stock." },
+  { term: "SIP", cat: "Investing", def: "Systematic Investment Plan — investing a fixed amount regularly (monthly/weekly) to average out purchase costs." },
+  { term: "Dividend", cat: "Income", def: "A portion of company profits paid out periodically to shareholders as cash or extra shares." },
+  { term: "IPO", cat: "Market", def: "Initial Public Offering — when a private company sells shares to the public for the first time." },
+  { term: "Leverage", cat: "Risk", def: "Using borrowed capital to increase position size. Amplifies both profits and losses — handle with caution." },
+  { term: "Short Selling", cat: "Strategy", def: "Borrowing and selling an asset hoping to buy it back lower later. Profits when prices fall." },
+  { term: "Forex (FX)", cat: "Market", def: "The global foreign exchange market where currencies like USD, EUR, GBP, JPY, and INR are traded 24/5." },
+  { term: "Volatility", cat: "Risk", def: "How sharply and rapidly an asset's price swings up and down over time." }
+];
+
+const FX_LABELS = {
+  USD: "US Dollar", EUR: "Euro", GBP: "British Pound", AED: "UAE Dirham",
+  SGD: "Singapore Dollar", JPY: "Japanese Yen", AUD: "Australian Dollar", CAD: "Canadian Dollar",
+  CHF: "Swiss Franc", CNY: "Chinese Yuan", SAR: "Saudi Riyal", MYR: "Malaysian Ringgit"
+};
+
+function fmtCompactInr(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return "—";
+  if (v >= 1e12) return "₹" + (v / 1e12).toFixed(2) + "T";
+  if (v >= 1e9) return "₹" + (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return "₹" + (v / 1e6).toFixed(2) + "M";
+  return fmtInr(v);
+}
+
+function renderTradingGlossary() {
+  const el = document.getElementById("nw-glossary-grid");
+  if (!el || el.dataset.ready) return;
+  el.dataset.ready = "1";
+  el.innerHTML = TRADING_GLOSSARY.slice(0, 8).map(g => `
+    <div class="nw-glossary-card">
+      <div class="nw-glossary-term">${g.term}</div>
+      <p class="nw-glossary-def">${g.def}</p>
+    </div>
+  `).join("");
+}
+
+function escapeHtmlSafe(str) {
+  return String(str || "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+async function runTradingSearch(rawQuery) {
+  const box = document.getElementById("nw-trade-search-results");
+  const clearBtn = document.getElementById("nw-trade-search-clear");
+  if (!box) return;
+  const q = String(rawQuery || "").trim();
+  if (!q) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    if (clearBtn) clearBtn.classList.add("hidden");
+    return;
+  }
+  if (clearBtn) clearBtn.classList.remove("hidden");
+  box.classList.remove("hidden");
+  box.innerHTML = `<div class="nw-news-empty">Searching "${escapeHtmlSafe(q)}"...</div>`;
+
+  const ql = q.toLowerCase();
+  const out = [];
+
+  // 1. Glossary / trading terms match (instant)
+  TRADING_GLOSSARY.forEach(g => {
+    if (g.term.toLowerCase().includes(ql) || g.def.toLowerCase().includes(ql) || g.cat.toLowerCase().includes(ql)) {
+      out.push(`
+        <div class="nw-ts-card term">
+          <div class="nw-ts-top">
+            <span class="nw-ts-title">${escapeHtmlSafe(g.term)}</span>
+            <span class="nw-ts-badge">${escapeHtmlSafe(g.cat)}</span>
+          </div>
+          <p class="nw-ts-desc">${escapeHtmlSafe(g.def)}</p>
+        </div>
+      `);
+    }
+  });
+
+  // 2. FX Currency match from live cache (or fetch if empty)
+  try {
+    if (!nwFxRatesCache.INR) {
+      const fx = await fetch("https://open.er-api.com/v6/latest/USD");
+      if (fx.ok) {
+        const f = await fx.json();
+        if (f && f.rates) nwFxRatesCache = f.rates;
+      }
+    }
+    const inrPerUsd = nwFxRatesCache.INR;
+    if (inrPerUsd) {
+      Object.keys(FX_LABELS).forEach(code => {
+        const label = FX_LABELS[code];
+        if (code.toLowerCase().includes(ql) || label.toLowerCase().includes(ql) || (ql.includes("inr") && code !== "INR")) {
+          const perUnit = nwFxRatesCache[code] ? inrPerUsd / nwFxRatesCache[code] : null;
+          if (perUnit) {
+            out.push(`
+              <div class="nw-ts-card fx">
+                <div class="nw-ts-top">
+                  <span class="nw-ts-title">${code} / INR · ${label}</span>
+                  <span class="nw-ts-badge">Live FX</span>
+                </div>
+                <div class="nw-ts-price">${fmtInr(perUnit)}</div>
+                <div class="nw-ts-meta">
+                  <span>1 USD = ${Number(nwFxRatesCache[code]).toFixed(3)} ${code}</span>
+                  <span>100 ${code} = ${fmtInr(perUnit * 100)}</span>
+                </div>
+              </div>
+            `);
+          }
+        }
+      });
+    }
+  } catch (e) {}
+
+  // 3. Live Crypto search via CoinGecko (always runs to find coins/tokens like BTC, ETH, SOL, DOGE, etc.)
+  try {
+    const sr = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(q)}`);
+    if (sr.ok) {
+      const sd = await sr.json();
+      const topIds = (sd.coins || []).slice(0, 4).map(c => c.id).filter(Boolean);
+      if (topIds.length) {
+        const mr = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&ids=${encodeURIComponent(topIds.join(","))}&price_change_percentage=24h`);
+        if (mr.ok) {
+          const coins = await mr.json();
+          coins.forEach(c => {
+            const chg = Number(c.price_change_percentage_24h || 0);
+            const cls = chg >= 0 ? "up" : "down";
+            const sign = chg >= 0 ? "+" : "";
+            out.push(`
+              <div class="nw-ts-card">
+                <div class="nw-ts-top">
+                  <span class="nw-ts-title">${escapeHtmlSafe(c.name)} (${escapeHtmlSafe(String(c.symbol || "").toUpperCase())})</span>
+                  <span class="nw-ts-badge">${c.market_cap_rank ? "Rank #" + c.market_cap_rank : "Crypto"}</span>
+                </div>
+                <div class="nw-ts-price">${fmtInr(c.current_price)} <span class="nw-trade-chg ${cls}">${sign}${chg.toFixed(2)}%</span></div>
+                <div class="nw-ts-meta">
+                  <span>Mkt Cap: ${fmtCompactInr(c.market_cap)}</span>
+                  <span>24h Vol: ${fmtCompactInr(c.total_volume)}</span>
+                  ${c.high_24h ? `<span>24h High: ${fmtInr(c.high_24h)}</span>` : ""}
+                  ${c.low_24h ? `<span>24h Low: ${fmtInr(c.low_24h)}</span>` : ""}
+                </div>
+              </div>
+            `);
+          });
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (out.length) {
+    box.innerHTML = out.join("");
+  } else {
+    box.innerHTML = `<div class="nw-ts-card"><div class="nw-ts-title">No exact match for "${escapeHtmlSafe(q)}"</div><p class="nw-ts-desc">Try searching a crypto (Bitcoin, ETH, SOL, DOGE), a currency (USD, EUR, GBP, AED, JPY), or a trading term (RSI, Stop Loss, NIFTY, P/E, Gold).</p></div>`;
+  }
+}
+
 async function loadLiveTrading() {
   const grid = document.getElementById("nw-trade-grid");
   const status = document.getElementById("nw-trade-status");
+  const tblWrap = document.getElementById("nw-crypto-table-wrap");
+  const fxGrid = document.getElementById("nw-fx-grid");
   if (!grid) return;
 
+  renderTradingGlossary();
+
   const cards = [];
+  // Fetch top crypto markets (gives price, 24h change, market cap, volume, rank)
   try {
-    const r = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=inr,usd&include_24hr_change=true");
+    const r = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=inr&ids=bitcoin,ethereum,solana,binancecoin,ripple,dogecoin,cardano&order=market_cap_desc&price_change_percentage=24h");
     if (r.ok) {
-      const d = await r.json();
-      [["bitcoin","BTC · Bitcoin"],["ethereum","ETH · Ethereum"],["solana","SOL · Solana"]].forEach(([k, label]) => {
-        if (!d[k]) return;
-        const chg = Number(d[k].inr_24h_change || 0);
+      const list = await r.json();
+      nwCryptoCache = list;
+      list.slice(0, 3).forEach(c => {
+        const chg = Number(c.price_change_percentage_24h || 0);
         const cls = chg >= 0 ? "up" : "down";
         const sign = chg >= 0 ? "+" : "";
         cards.push(`
           <div class="nw-trade-card">
-            <div class="nw-trade-sym">${label}</div>
-            <div class="nw-trade-price">${fmtInr(d[k].inr)}</div>
-            <div class="nw-trade-sub">$${Number(d[k].usd).toLocaleString("en-US", { maximumFractionDigits: 2 })}</div>
+            <div class="nw-trade-sym">${escapeHtmlSafe(String(c.symbol || "").toUpperCase())} · ${escapeHtmlSafe(c.name)}</div>
+            <div class="nw-trade-price">${fmtInr(c.current_price)}</div>
+            <div class="nw-trade-sub">Vol ${fmtCompactInr(c.total_volume)}</div>
             <span class="nw-trade-chg ${cls}">${sign}${chg.toFixed(2)}% (24h)</span>
           </div>
         `);
       });
+
+      if (tblWrap && list.length) {
+        const rows = list.map(c => {
+          const chg = Number(c.price_change_percentage_24h || 0);
+          const cls = chg >= 0 ? "up" : "down";
+          const sign = chg >= 0 ? "+" : "";
+          return `
+            <tr>
+              <td><strong>#${c.market_cap_rank || "-"}</strong> ${escapeHtmlSafe(String(c.symbol || "").toUpperCase())}</td>
+              <td>${fmtInr(c.current_price)}</td>
+              <td><span class="nw-trade-chg ${cls}">${sign}${chg.toFixed(2)}%</span></td>
+              <td>${fmtCompactInr(c.market_cap)}</td>
+              <td>${fmtCompactInr(c.total_volume)}</td>
+            </tr>
+          `;
+        }).join("");
+        tblWrap.innerHTML = `<table class="nw-crypto-table"><thead><tr><th>Asset</th><th>Price (₹)</th><th>24h</th><th>Mkt Cap</th><th>24h Vol</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
     }
-  } catch (e) {}
+  } catch (e) {
+    if (tblWrap) tblWrap.innerHTML = `<div class="nw-news-empty">Couldn't load crypto overview. Tap ↻ to retry.</div>`;
+  }
 
   try {
     const fx = await fetch("https://open.er-api.com/v6/latest/USD");
     if (fx.ok) {
       const f = await fx.json();
-      const inr = f && f.rates ? f.rates.INR : null;
-      const eur = f && f.rates && f.rates.EUR ? inr / f.rates.EUR : null;
-      const gbp = f && f.rates && f.rates.GBP ? inr / f.rates.GBP : null;
-      if (inr) {
-        cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">USD / INR</div><div class="nw-trade-price">${fmtInr(inr)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
-      }
-      if (eur) {
-        cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">EUR / INR</div><div class="nw-trade-price">${fmtInr(eur)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
-      }
-      if (gbp) {
-        cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">GBP / INR</div><div class="nw-trade-price">${fmtInr(gbp)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+      const rates = (f && f.rates) ? f.rates : {};
+      nwFxRatesCache = rates;
+      const inr = rates.INR || null;
+      const eur = rates.EUR ? inr / rates.EUR : null;
+      const gbp = rates.GBP ? inr / rates.GBP : null;
+      if (inr) cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">USD / INR</div><div class="nw-trade-price">${fmtInr(inr)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+      if (eur) cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">EUR / INR</div><div class="nw-trade-price">${fmtInr(eur)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+      if (gbp) cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">GBP / INR</div><div class="nw-trade-price">${fmtInr(gbp)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+
+      if (fxGrid && inr) {
+        const fxItems = ["USD","EUR","GBP","AED","SGD","JPY","AUD","CAD"].map(code => {
+          const val = rates[code] ? inr / rates[code] : null;
+          if (!val) return "";
+          return `
+            <div class="nw-fx-item">
+              <div><span class="nw-fx-code">${code} / INR</span><span class="nw-fx-name">${FX_LABELS[code]}</span></div>
+              <div class="nw-fx-rate">${fmtInr(val)}</div>
+            </div>
+          `;
+        }).filter(Boolean).join("");
+        fxGrid.innerHTML = fxItems || `<div class="nw-news-empty">FX rates unavailable.</div>`;
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    if (fxGrid) fxGrid.innerHTML = `<div class="nw-news-empty">Couldn't load FX rates. Tap ↻ to retry.</div>`;
+  }
 
   if (cards.length) {
     grid.innerHTML = cards.join("");
@@ -5730,7 +6216,120 @@ function initNormalNewsAndTrading() {
     loadLiveNews(nwNewsCat);
     loadLiveTrading();
   }
+  const tsInput = document.getElementById("nw-trade-search-input");
+  const tsBtn = document.getElementById("nw-trade-search-btn");
+  const tsClear = document.getElementById("nw-trade-search-clear");
+  if (tsBtn && !tsBtn.dataset.bound) {
+    tsBtn.dataset.bound = "1";
+    tsBtn.addEventListener("click", () => runTradingSearch(tsInput ? tsInput.value : ""));
+  }
+  if (tsInput && !tsInput.dataset.bound) {
+    tsInput.dataset.bound = "1";
+    tsInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); runTradingSearch(tsInput.value); }
+    });
+  }
+  if (tsClear && !tsClear.dataset.bound) {
+    tsClear.dataset.bound = "1";
+    tsClear.addEventListener("click", () => {
+      if (tsInput) tsInput.value = "";
+      runTradingSearch("");
+    });
+  }
+  document.querySelectorAll("#nw-trade-quick-chips .nw-chip").forEach(chip => {
+    if (chip.dataset.bound) return;
+    chip.dataset.bound = "1";
+    chip.addEventListener("click", () => {
+      const q = chip.getAttribute("data-tsearch") || "";
+      if (tsInput) tsInput.value = q;
+      runTradingSearch(q);
+    });
+  });
+
   if (!nwTradeTimer) {
     nwTradeTimer = setInterval(loadLiveTrading, 5 * 60 * 1000); // every 5 minutes
   }
+}
+
+
+/* === Special ID Fun Corner Full-Screen Toggle (v42) === */
+function initFunCornerFullscreen() {
+  const btn = document.getElementById("fun-fs-btn");
+  const card = document.getElementById("fun-corner-card");
+  if (!btn || !card || btn.dataset.bound) return;
+  btn.dataset.bound = "1";
+  btn.addEventListener("click", () => {
+    const entering = !card.classList.contains("fun-fullscreen");
+    card.classList.toggle("fun-fullscreen", entering);
+    document.body.classList.toggle("nw-game-open", entering);
+    btn.textContent = entering ? "✕ Exit" : "⤢ Full";
+    try {
+      if (entering && card.requestFullscreen) card.requestFullscreen().catch(() => {});
+      else if (!entering && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch (e) {}
+  });
+}
+
+/* === Live In-Page Language Translator (ALL IDs, v42) === */
+const APP_LANG_KEY = "app_preferred_lang_v1";
+
+function setGoogTransCookie(lang) {
+  const val = (!lang || lang === "en") ? "" : `/en/${lang}`;
+  if (!val) {
+    document.cookie = "googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    if (location.hostname) {
+      document.cookie = `googtrans=; path=/; domain=${location.hostname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+      document.cookie = `googtrans=; path=/; domain=.${location.hostname}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    }
+  } else {
+    document.cookie = `googtrans=${val}; path=/`;
+    if (location.hostname) {
+      document.cookie = `googtrans=${val}; path=/; domain=${location.hostname}`;
+    }
+  }
+}
+
+function applyPageLanguage(lang, tries = 0) {
+  const target = lang || "en";
+  setGoogTransCookie(target);
+  try { localStorage.setItem(APP_LANG_KEY, target); } catch (e) {}
+
+  const combo = document.querySelector(".goog-te-combo");
+  if (combo) {
+    combo.value = target === "en" ? "" : target;
+    combo.dispatchEvent(new Event("change"));
+    return true;
+  }
+  if (tries < 20) {
+    setTimeout(() => applyPageLanguage(target, tries + 1), 250);
+  }
+  return false;
+}
+
+function initGlobalLanguageSelector() {
+  const sel = document.getElementById("global-lang-select");
+  if (!sel || sel.dataset.bound) return;
+  sel.dataset.bound = "1";
+
+  let saved = "en";
+  try { saved = localStorage.getItem(APP_LANG_KEY) || "en"; } catch (e) {}
+  if (saved && saved !== "en") {
+    sel.value = saved;
+    applyPageLanguage(saved);
+  }
+
+  sel.addEventListener("change", () => {
+    const lang = sel.value || "en";
+    applyPageLanguage(lang);
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    initFunCornerFullscreen();
+    initGlobalLanguageSelector();
+  });
+} else {
+  initFunCornerFullscreen();
+  initGlobalLanguageSelector();
 }
