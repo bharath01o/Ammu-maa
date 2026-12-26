@@ -4120,3 +4120,490 @@ body.normal-user-mode #app-shell > div.grid-two {
   line-height: 1.44;
   color: #475569;
 }
+
+
+/* === Chess Game (v41) === */
+.nw-chess-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.nw-chess-status {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #0f4c81;
+  flex: 1 1 auto;
+}
+.nw-chess-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nw-chess-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border: 2px solid #0f4c81;
+  border-radius: 10px;
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 6px 18px rgba(15, 76, 129, 0.14);
+}
+.nw-chess-sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.35rem, 6.2vw, 2rem);
+  line-height: 1;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: #f0f9ff;
+  color: #0f172a;
+}
+.nw-chess-sq.dark {
+  background: #93c5d8;
+}
+.nw-chess-sq.selected {
+  background: #fde68a !important;
+  box-shadow: inset 0 0 0 2px #d97706;
+}
+.nw-chess-sq.last-move {
+  box-shadow: inset 0 0 0 2px rgba(13, 148, 136, 0.55);
+}
+.nw-chess-sq.in-check {
+  background: #fecaca !important;
+}
+.nw-chess-sq.legal::after {
+  content: "";
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: rgba(15, 76, 129, 0.42);
+  pointer-events: none;
+}
+.nw-chess-sq.legal-capture::after {
+  content: "";
+  position: absolute;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  border: 3px solid rgba(220, 38, 38, 0.65);
+  background: transparent;
+  pointer-events: none;
+}
+.nw-chess-piece-w {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.9), 0 0 1px #0f172a;
+}
+.nw-chess-piece-b {
+  color: #0f172a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.nw-chess-captured {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.95rem;
+  min-height: 22px;
+  margin-top: 8px;
+  padding: 4px 8px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  color: #334155;
+}
+
+/* === Trading Search & More Info (v41) === */
+.nw-trade-search-panel {
+  margin-top: 14px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 12px;
+}
+.nw-trade-search-head h3 {
+  margin: 0 0 2px;
+  font-size: 0.96rem;
+  color: #0f172a;
+}
+.nw-trade-search-head p {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  color: #475569;
+}
+.nw-trade-search-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.nw-trade-search-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.88rem;
+  color: #0f172a;
+  outline: none;
+}
+.nw-trade-search-bar input:focus {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.16);
+}
+.nw-btn-ghost {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  padding: 8px 10px !important;
+}
+.nw-trade-quick-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  margin-top: 8px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.nw-trade-quick-chips::-webkit-scrollbar { display: none; }
+.nw-trade-search-results {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nw-ts-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0d9488;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.nw-ts-card.fx { border-left-color: #0284c7; }
+.nw-ts-card.term { border-left-color: #6366f1; }
+.nw-ts-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.nw-ts-title {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+.nw-ts-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  text-transform: uppercase;
+}
+.nw-ts-price {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f4c81;
+  margin: 2px 0;
+}
+.nw-ts-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.76rem;
+  color: #475569;
+  margin-top: 4px;
+}
+.nw-ts-desc {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #334155;
+}
+.nw-trade-more {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.nw-trade-subtitle {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+.nw-crypto-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.nw-crypto-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  min-width: 340px;
+}
+.nw-crypto-table th {
+  text-align: left;
+  padding: 8px 10px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 700;
+  border-bottom: 1px solid #e2e8f0;
+}
+.nw-crypto-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+  white-space: nowrap;
+}
+.nw-crypto-table tr:last-child td { border-bottom: 0; }
+.nw-fx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.nw-fx-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.nw-fx-code {
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: #0f4c81;
+}
+.nw-fx-name {
+  font-size: 0.7rem;
+  color: #64748b;
+  display: block;
+}
+.nw-fx-rate {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: #0f172a;
+}
+.nw-glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+@media (max-width: 440px) {
+  .nw-glossary-grid { grid-template-columns: 1fr; }
+}
+.nw-glossary-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.nw-glossary-term {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #0f4c81;
+  margin-bottom: 2px;
+}
+.nw-glossary-def {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: #475569;
+  margin: 0;
+}
+
+
+/* === Full-Screen Games (v42) === */
+body.nw-game-open {
+  overflow: hidden !important;
+  touch-action: manipulation;
+}
+.nw-game-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1200 !important;
+  background: #f8fafc !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  padding: 0 !important;
+  backdrop-filter: none !important;
+}
+.nw-game-modal.hidden {
+  display: none !important;
+}
+.nw-game-card {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #f8fafc !important;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.nw-game-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #cbd5e1;
+}
+.nw-game-hdr-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nw-game-fs {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f4c81;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nw-game-close {
+  width: 36px !important;
+  height: 36px !important;
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+.nw-game-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  gap: 10px;
+  padding-bottom: 20px;
+}
+.nw-chess-board {
+  width: min(94vw, 66dvh, 480px) !important;
+  max-width: 480px !important;
+}
+.nw-chess-bar,
+.nw-chess-captured {
+  width: min(94vw, 66dvh, 480px);
+  max-width: 480px;
+}
+.nw-game-body .nw-canvas {
+  width: min(90vw, 58dvh, 380px);
+  height: auto;
+  max-width: 380px;
+}
+
+/* === Top Language Translator Pill (ALL IDs, v42) === */
+.pill-btn-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px !important;
+  cursor: pointer;
+  position: relative;
+}
+.lang-select {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  max-width: 96px;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+.lang-select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+.topbar-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+body.normal-user-mode .pill-btn-lang {
+  background: #e0f2fe;
+  color: #0f4c81;
+  border: 1px solid rgba(15, 76, 129, 0.2);
+}
+
+/* Hide default Google Translate top banner bar cleanly */
+.hidden-gt,
+#google_translate_element {
+  position: fixed !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+body > .skiptranslate {
+  display: none !important;
+}
+body {
+  top: 0px !important;
+  position: static !important;
+}
+font[style*="background-color"] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* === Special ID Fun Corner Full Screen (v42) === */
+.fun-fs-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  padding: 6px 11px !important;
+}
+.fun-corner-card.fun-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  z-index: 1200 !important;
+  overflow-y: auto !important;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)) !important;
+}
