@@ -956,6 +956,79 @@ function updateStats() {
 }
 
 // Lock / Unlock
+// ==========================================
+//  Special IDs (Secret Code + Private Chat Access)
+// ==========================================
+const SPECIAL_CHAT_IDS = [
+  "priyankacv1206@gmail.com", // Ammu
+  "ksbharath858@gmail.com"    // Me
+];
+const DEVICE_USER_EMAIL_KEY = "ammu_device_user_email_v1";
+const DAILY_GOOGLE_LOGIN_KEY = "ammu_daily_google_login_date_v1";
+
+function hasSignedInToday() {
+  return readStore(DAILY_GOOGLE_LOGIN_KEY, "") === activeEdition.key;
+}
+
+function markSignedInToday() {
+  writeStore(DAILY_GOOGLE_LOGIN_KEY, activeEdition.key);
+}
+
+
+let signedInEmail = "";
+
+function normalizeEmail(val) {
+  return String(val || "").trim().toLowerCase();
+}
+
+function getSignedInEmail() {
+  try {
+    if (typeof firebaseAuthInstance !== "undefined" && firebaseAuthInstance && firebaseAuthInstance.currentUser && firebaseAuthInstance.currentUser.email) {
+      return normalizeEmail(firebaseAuthInstance.currentUser.email);
+    }
+  } catch (e) {}
+  if (signedInEmail) return normalizeEmail(signedInEmail);
+  const stored = readStore(DEVICE_USER_EMAIL_KEY, "");
+  if (stored) return normalizeEmail(stored);
+  // Fallback for already signed-in sessions created before email key was added
+  const label = normalizeEmail(readStore(STORAGE_KEYS.deviceUserLabel, ""));
+  for (const sid of SPECIAL_CHAT_IDS) {
+    if (label.includes(sid)) return sid;
+  }
+  return "";
+}
+
+function isSpecialChatUser(emailOverride) {
+  const email = emailOverride !== undefined ? normalizeEmail(emailOverride) : getSignedInEmail();
+  return SPECIAL_CHAT_IDS.includes(email);
+}
+
+function getSpecialRoleForEmail(email) {
+  const em = normalizeEmail(email);
+  if (em === "priyankacv1206@gmail.com") return "Ammu";
+  if (em === "ksbharath858@gmail.com") return "Me";
+  return "";
+}
+
+function applyChatVisibility() {
+  const allowed = isSpecialChatUser();
+  const chatBtn = document.getElementById("chat-btn");
+  if (chatBtn) {
+    chatBtn.classList.toggle("hidden", !allowed);
+    chatBtn.style.display = allowed ? "" : "none";
+  }
+  [
+    "scratch-send-btn", "wheel-send-btn", "hearts-send-btn",
+    "quiz-send-btn", "fortune-send-btn", "tod-send-btn", "memory-send-btn"
+  ].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("special-chat-hidden", !allowed);
+  });
+  if (!allowed && typeof chatDrawerOpen !== "undefined" && chatDrawerOpen) {
+    closeChatDrawer();
+  }
+}
+
 function showApp() {
   applyChatVisibility();
   document.getElementById("lock-screen").classList.add("hidden");
@@ -1361,10 +1434,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const lockBtn = document.getElementById("lock-btn");
   if (lockBtn) {
     lockBtn.addEventListener("click", () => {
+      if (typeof closeChatDrawer === "function" && chatDrawerOpen) closeChatDrawer();
+      if (typeof closeSongsDrawer === "function" && songsDrawerOpen) closeSongsDrawer();
       setSessionUnlocked(false);
-      stopBreathing();
-      showIdentityPage();
-      showToast("Locked — enter secret code to unlock 🔒");
+      if (isSpecialChatUser()) {
+        showIdentityPage();
+        showToast("Locked! Enter your secret code 🔒");
+      } else {
+        showLock();
+        showToast("Locked 🔒");
+      }
     });
   }
 
@@ -1407,12 +1486,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedUnlocked = isSessionUnlocked();
   const savedRole = readStore(STORAGE_KEYS.chatRole, "");
   const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "");
+  const savedEmail = getSignedInEmail();
 
-  if (savedUnlocked && (savedRole === "Ammu" || savedRole === "Me")) {
+  if (!hasSignedInToday()) {
+    // New day (after 5:00 AM): show Google Sign-In once today for everyone
+    setSessionUnlocked(false);
+    showLock();
+  } else if (savedLabel && !isSpecialChatUser(savedEmail)) {
+    // Normal ID: skip secret code page completely and hide Chat
+    setSessionUnlocked(true);
+    chatRole = "Ammu";
+    showApp();
+  } else if (savedUnlocked && (savedRole === "Ammu" || savedRole === "Me")) {
     chatRole = savedRole;
     showApp();
   } else if (savedLabel) {
-    // Already signed in on this device once, just needs identity confirmation
+    // Special ID already signed in on this device, just needs secret code
     signedInGoogleLabel = savedLabel;
     const banner = document.getElementById("mobile-verified-banner");
     if (banner) banner.textContent = `Google verified: ${savedLabel}`;
@@ -1438,20 +1527,35 @@ document.addEventListener("DOMContentLoaded", () => {
         ? `${user.displayName || user.email} ✓`
         : "Signed in with Google ✓";
       signedInEmail = email;
+      markSignedInToday();
       writeStore(DEVICE_USER_EMAIL_KEY, email);
       writeStore(STORAGE_KEYS.deviceUserLabel, label);
       applyChatVisibility();
 
-      // Keep user straight inside if already unlocked on this device
+      if (!hasSignedInToday()) {
+        // Wait for today's one-time Google Sign-In tap on Page 1
+        return;
+      }
+      const special = isSpecialChatUser(email);
+
+      // Normal IDs: NEVER show secret code page; go straight to main website with Chat hidden
+      if (!special) {
+        setSessionUnlocked(true);
+        chatRole = "Ammu";
+        showApp();
+        return;
+      }
+
+      // Special IDs: keep straight inside if already unlocked in this tab
       if (isSessionUnlocked()) {
-        const r = readStore(STORAGE_KEYS.chatRole, "");
+        const r = readStore(STORAGE_KEYS.chatRole, "") || getSpecialRoleForEmail(email);
         if (r === "Ammu" || r === "Me") {
           chatRole = r;
           showApp();
           return;
         }
       }
-      // If sitting on Page 1 login with an already-remembered Google session, advance to Step 2
+      // If sitting on Page 1 login with an already-remembered Special ID, advance to Secret Code page
       const lockEl = document.getElementById("lock-screen");
       if (lockEl && !lockEl.classList.contains("hidden")) {
         const banner = document.getElementById("mobile-verified-banner");
@@ -1731,45 +1835,6 @@ function renderChatMessages(force = false) {
   }
 }
 
-
-// ==========================================
-//  Special IDs (Private Chat Access Control)
-// ==========================================
-const SPECIAL_CHAT_IDS = [
-  "priyankacv1206@gmail.com", // Ammu
-  "ksbharath858@gmail.com"    // Me
-];
-const DEVICE_USER_EMAIL_KEY = "ammu_device_user_email_v1";
-let signedInEmail = "";
-
-function getSignedInEmail() {
-  try {
-    if (firebaseAuthInstance && firebaseAuthInstance.currentUser && firebaseAuthInstance.currentUser.email) {
-      return String(firebaseAuthInstance.currentUser.email).trim().toLowerCase();
-    }
-  } catch (e) {}
-  return String(signedInEmail || readStore(DEVICE_USER_EMAIL_KEY, "") || "").trim().toLowerCase();
-}
-
-function isSpecialChatUser() {
-  return SPECIAL_CHAT_IDS.includes(getSignedInEmail());
-}
-
-function applyChatVisibility() {
-  const allowed = isSpecialChatUser();
-  const chatBtn = document.getElementById("chat-btn");
-  if (chatBtn) chatBtn.classList.toggle("hidden", !allowed);
-  [
-    "scratch-send-btn", "wheel-send-btn", "hearts-send-btn",
-    "quiz-send-btn", "fortune-send-btn", "tod-send-btn", "memory-send-btn"
-  ].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle("special-chat-hidden", !allowed);
-  });
-  if (!allowed && typeof chatDrawerOpen !== "undefined" && chatDrawerOpen) {
-    closeChatDrawer();
-  }
-}
 
 function openChatDrawer() {
   if (!isSpecialChatUser()) {
@@ -2309,8 +2374,15 @@ async function handleGoogleSignIn() {
       applyChatVisibility();
       const banner = document.getElementById("mobile-verified-banner");
       if (banner) banner.textContent = `Google verified: ${signedInGoogleLabel}`;
-      showIdentityPage();
-      showToast("Signed in! Enter your secret code 💕");
+      if (isSpecialChatUser(email)) {
+        showIdentityPage();
+        showToast("Signed in! Enter your secret code 💕");
+      } else {
+        setSessionUnlocked(true);
+        chatRole = "Ammu";
+        showApp();
+        showToast("Welcome! Enjoy your daily page 💕");
+      }
     } catch (err) {
       if (errorEl) errorEl.textContent = (err && err.message) ? err.message : "Google Sign-In was canceled or failed.";
       if (card) {
@@ -2326,6 +2398,7 @@ async function handleGoogleSignIn() {
 
   // Transparent preview mode (when FIREBASE_CONFIG is empty)
   signedInGoogleLabel = "Demo Google Sign-In ✓";
+  markSignedInToday();
   const banner = document.getElementById("mobile-verified-banner");
   if (banner) banner.textContent = "Preview mode: Google Sign-In verified ✓";
   showIdentityPage();
