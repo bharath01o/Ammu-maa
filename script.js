@@ -5785,17 +5785,17 @@ let nwTradeTimer = null;
 let nwNewsLoadedKey = "";
 
 const COUNTRY_NEWSPAPERS = {
-  IN: { label: "🇮🇳 INDIA", url: "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en" },
-  WORLD: { label: "🌐 GLOBAL", url: "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-IN&gl=IN&ceid=IN:en" },
-  US: { label: "🇺🇸 USA", url: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en" },
-  GB: { label: "🇬🇧 UK", url: "https://news.google.com/rss?hl=en-GB&gl=GB&ceid=GB:en" },
-  JP: { label: "🇯🇵 JAPAN", url: "https://news.google.com/rss/search?q=Japan+news&hl=en-US&gl=US&ceid=US:en" },
-  AU: { label: "🇦🇺 AUSTRALIA", url: "https://news.google.com/rss?hl=en-AU&gl=AU&ceid=AU:en" },
-  CA: { label: "🇨🇦 CANADA", url: "https://news.google.com/rss?hl=en-CA&gl=CA&ceid=CA:en" },
-  DE: { label: "🇩🇪 GERMANY", url: "https://news.google.com/rss/search?q=Germany+news&hl=en-US&gl=US&ceid=US:en" },
-  FR: { label: "🇫🇷 FRANCE", url: "https://news.google.com/rss/search?q=France+news&hl=en-US&gl=US&ceid=US:en" },
-  AE: { label: "🇦🇪 UAE", url: "https://news.google.com/rss/search?q=UAE+Dubai+news&hl=en-US&gl=US&ceid=US:en" },
-  SG: { label: "🇸🇬 SINGAPORE", url: "https://news.google.com/rss?hl=en-SG&gl=SG&ceid=SG:en" }
+  IN: { label: "🇮🇳 INDIA", source: "BBC India", url: "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", fallback: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms", fallbackSource: "Times of India" },
+  WORLD: { label: "🌐 GLOBAL", source: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", fallback: "https://www.aljazeera.com/xml/rss/all.xml", fallbackSource: "Al Jazeera" },
+  US: { label: "🇺🇸 USA", source: "BBC US", url: "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", fallback: "https://feeds.npr.org/1001/rss.xml", fallbackSource: "NPR News" },
+  GB: { label: "🇬🇧 UK", source: "BBC UK", url: "https://feeds.bbci.co.uk/news/uk/rss.xml", fallback: "https://www.theguardian.com/uk/rss", fallbackSource: "The Guardian" },
+  JP: { label: "🇯🇵 JAPAN", source: "The Japan Times", url: "https://www.japantimes.co.jp/feed/", fallback: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", fallbackSource: "BBC Asia" },
+  AU: { label: "🇦🇺 AUSTRALIA", source: "ABC Australia", url: "https://www.abc.net.au/news/feed/2942460/rss.xml", fallback: "https://feeds.bbci.co.uk/news/world/australia/rss.xml", fallbackSource: "BBC Australia" },
+  CA: { label: "🇨🇦 CANADA", source: "CBC News", url: "https://www.cbc.ca/webfeed/rss/rss-topstories", fallback: "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", fallbackSource: "BBC" },
+  DE: { label: "🇩🇪 GERMANY", source: "DW Germany", url: "https://rss.dw.com/rdf/rss-en-ger", fallback: "https://feeds.bbci.co.uk/news/world/europe/rss.xml", fallbackSource: "BBC Europe" },
+  FR: { label: "🇫🇷 FRANCE", source: "France 24", url: "https://www.france24.com/en/france/rss", fallback: "https://feeds.bbci.co.uk/news/world/europe/rss.xml", fallbackSource: "BBC Europe" },
+  AE: { label: "🇦🇪 UAE", source: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml", fallback: "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", fallbackSource: "BBC Middle East" },
+  SG: { label: "🇸🇬 SINGAPORE", source: "CNA Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml", fallback: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", fallbackSource: "BBC Asia" }
 };
 
 function stripHtmlText(raw) {
@@ -5820,28 +5820,44 @@ function getYesterdayDateStr() {
   return d;
 }
 
-async function fetchRssHeadlines(rssUrl, limit = 11) {
+async function fetchSingleRss(rssUrl, limit = 11, defaultSource = "") {
   const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
   const res = await fetch(api);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-  if (!data || !Array.isArray(data.items)) return [];
+  if (!data || !Array.isArray(data.items) || !data.items.length) return [];
+  const feedTitle = (data.feed && data.feed.title ? String(data.feed.title).split("|")[0].split("-")[0].trim() : "") || defaultSource || "World Press";
   return data.items.slice(0, limit).map(it => {
-    const rawTitle = String(it.title || "");
-    const title = rawTitle.replace(/\s*-\s*[^-]+$/, "").trim() || rawTitle;
-    const source = (rawTitle.match(/-\s*([^-]+)$/) || [])[1] || it.author || "World Press";
-    let desc = stripHtmlText(it.description || it.content || "");
+    const rawTitle = String(it.title || "").trim();
+    const title = rawTitle || "News Story";
+    const source = (it.author && String(it.author).trim()) || feedTitle;
+    const rawDesc = stripHtmlText(it.content || it.description || "");
+    let desc = rawDesc;
     if (desc.toLowerCase().startsWith(title.toLowerCase())) {
       desc = desc.slice(title.length).replace(/^[\s\-–—:]+/, "").trim();
     }
     return {
       title,
-      source: source.trim(),
-      desc: desc || "Tap below to read the complete article from the publisher.",
+      source: source.replace(/\s+/g, " ").trim(),
+      desc: desc || "Tap to read the full story right here.",
       link: it.link || "#",
       pubDate: it.pubDate || ""
     };
   });
+}
+
+async function fetchRssHeadlines(rssUrl, limit = 11, fallbackUrl = "", defaultSource = "", fallbackSource = "") {
+  try {
+    const primary = await fetchSingleRss(rssUrl, limit, defaultSource);
+    if (primary.length) return primary;
+  } catch (e) {}
+  if (fallbackUrl) {
+    try {
+      const fb = await fetchSingleRss(fallbackUrl, limit, fallbackSource || defaultSource);
+      if (fb.length) return fb;
+    } catch (e) {}
+  }
+  return [];
 }
 
 async function loadYesterdayNews() {
@@ -5853,8 +5869,7 @@ async function loadYesterdayNews() {
   if (sub) sub.textContent = `${ydLabel} · auto-updated daily`;
 
   try {
-    const query = `https://news.google.com/rss/search?q=world+OR+india+news+when:2d&hl=en-IN&gl=IN&ceid=IN:en`;
-    const items = await fetchRssHeadlines(query, 10);
+    const items = await fetchRssHeadlines("https://feeds.bbci.co.uk/news/world/rss.xml", 12, "https://www.aljazeera.com/xml/rss/all.xml", "BBC World", "Al Jazeera");
     const ydDay = yd.toDateString();
     let filtered = items.filter(it => it.pubDate && new Date(it.pubDate).toDateString() === ydDay);
     if (filtered.length < 2) filtered = items.slice(0, 5);
@@ -5889,7 +5904,7 @@ async function loadLiveNews(countryCode) {
   box.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} edition...</div>`;
 
   try {
-    const items = await fetchRssHeadlines(cfg.url, 11);
+    const items = await fetchRssHeadlines(cfg.url, 11, cfg.fallback, cfg.source, cfg.fallbackSource);
     if (!items.length) throw new Error("Empty");
     const lead = items[0];
     const rest = items.slice(1);
@@ -6428,7 +6443,7 @@ async function loadSpecialDailyWorld(countryCode) {
 
   feed.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} edition...</div>`;
   try {
-    const items = await fetchRssHeadlines(cfg.url, 10);
+    const items = await fetchRssHeadlines(cfg.url, 10, cfg.fallback, cfg.source, cfg.fallbackSource);
     if (!items.length) throw new Error("Empty");
     const fmtTime = (pd) => {
       if (!pd) return todayStr;
@@ -6588,7 +6603,7 @@ async function openNewsReader(storyId) {
         const paras = content
           .split(/\n{2,}/)
           .map(p => p.replace(/^#+\s*/gm, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`>]/g, "").trim())
-          .filter(p => p.length > 55 && !/^URL Source:|^Published Time:|^Title:|^Warning:|cookie|subscribe|sign in/i.test(p))
+          .filter(p => p.length > 42 && !/^URL Source:|^Published Time:|^Title:|^Warning:|cookie|subscribe|sign in|accept all|privacy policy|image source|getty images/i.test(p))
           .slice(0, 14);
         if (paras.length >= 2) {
           bodyEl.innerHTML = paras.map(p => `<p>${escapeHtmlSafe(p)}</p>`).join("");
@@ -6601,7 +6616,7 @@ async function openNewsReader(storyId) {
   }
 
   // Graceful fallback: keep crisp RSS summary without leaving the page
-  bodyEl.innerHTML = summaryHtml + `<div class="nr-loading-note">Showing the complete available edition summary here. Some publishers restrict full-text mirroring — use the link below only if you want to view their site directly.</div>`;
+  bodyEl.innerHTML = summaryHtml + (chunks.join(" ").length > 120 ? "" : `<div class="nr-loading-note">Full article text isn't mirrored by this publisher. Tap the source link below to open their page directly.</div>`);
 }
 
 function initNewsReaderModal() {
