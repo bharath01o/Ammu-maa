@@ -4309,6 +4309,7 @@ function updateCornerBox() {
 function initCornerBox() {
   updateCornerBox();
   bindCoupleTap();
+  ensureCoupleVideoPlays();
   const btn = document.getElementById("corner-note-love-btn");
   if (btn && !btn.dataset.bound) {
     btn.dataset.bound = "1";
@@ -4329,6 +4330,7 @@ function bindCoupleTap() {
     wrap.classList.remove("pulse-pop");
     void wrap.offsetWidth;
     wrap.classList.add("pulse-pop");
+    ensureCoupleVideoPlays();
     cornerTapCount += 1;
     updateCornerBox();
     fireConfetti({ particleCount: 38, spread: 60, origin: { y: 0.25 } });
@@ -4339,4 +4341,14 @@ function bindCoupleTap() {
   wrap.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger(); }
   });
+}
+
+function ensureCoupleVideoPlays() {
+  const v = document.getElementById("couple-loop-video");
+  if (!v) return;
+  v.muted = true;
+  v.loop = true;
+  v.playsInline = true;
+  const p = v.play();
+  if (p && typeof p.catch === "function") p.catch(() => {});
 }
