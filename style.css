@@ -3270,3 +3270,20 @@ html, body {
   0%, 100% { transform: translate(184px, 38px); }
   45% { transform: translate(180px, 32px); }
 }
+
+.couple-loop-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 16px;
+  background: var(--accent-soft, #fde4ec);
+}
+.couple-scene-wrap.pulse-pop .couple-loop-video {
+  animation: videoPop 0.45s ease;
+}
+@keyframes videoPop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.025); }
+}
