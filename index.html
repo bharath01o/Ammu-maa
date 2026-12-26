@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=37" />
+  <link rel="stylesheet" href="style.css?v=39" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -149,6 +149,52 @@
       </div>
       <div class="nw-facts-grid" id="nw-facts-grid"></div>
 
+
+      <!-- Yesterday's News (Auto-updated daily) -->
+      <div class="nw-section-head nw-head-row">
+        <div>
+          <h2>🗞️ Yesterday's News</h2>
+          <p id="nw-yesterday-date">Top headlines from yesterday · auto-updated daily</p>
+        </div>
+        <button type="button" class="nw-mini-refresh" id="nw-ynews-refresh" aria-label="Refresh yesterday news">↻</button>
+      </div>
+      <div class="nw-news-list" id="nw-yesterday-news">
+        <div class="nw-news-empty">Loading yesterday's headlines...</div>
+      </div>
+
+      <!-- Full Country-Wise Digital Newspaper -->
+      <section class="nw-paper" id="nw-paper" aria-label="Country-wise daily newspaper">
+        <div class="nw-paper-masthead">
+          <div class="nw-paper-meta-top">
+            <span id="nw-paper-date">DAILY EDITION</span>
+            <span id="nw-paper-edition">🇮🇳 INDIA</span>
+          </div>
+          <div class="nw-paper-brand-row">
+            <h2 class="nw-paper-brand">THE DAILY WORLD</h2>
+            <button type="button" class="nw-mini-refresh" id="nw-lnews-refresh" aria-label="Refresh newspaper">↻</button>
+          </div>
+          <p class="nw-paper-tag" id="nw-live-news-status">Full country-wise news stories · updated daily</p>
+        </div>
+
+        <div class="nw-filter-row" id="nw-country-news-tabs" role="tablist" aria-label="Select country newspaper">
+          <button type="button" class="nw-chip active" data-news-country="IN">🇮🇳 India</button>
+          <button type="button" class="nw-chip" data-news-country="WORLD">🌐 Global</button>
+          <button type="button" class="nw-chip" data-news-country="US">🇺🇸 USA</button>
+          <button type="button" class="nw-chip" data-news-country="GB">🇬🇧 UK</button>
+          <button type="button" class="nw-chip" data-news-country="JP">🇯🇵 Japan</button>
+          <button type="button" class="nw-chip" data-news-country="AU">🇦🇺 Australia</button>
+          <button type="button" class="nw-chip" data-news-country="CA">🇨🇦 Canada</button>
+          <button type="button" class="nw-chip" data-news-country="DE">🇩🇪 Germany</button>
+          <button type="button" class="nw-chip" data-news-country="FR">🇫🇷 France</button>
+          <button type="button" class="nw-chip" data-news-country="AE">🇦🇪 UAE</button>
+          <button type="button" class="nw-chip" data-news-country="SG">🇸🇬 Singapore</button>
+        </div>
+
+        <div id="nw-live-news" class="nw-paper-body">
+          <div class="nw-news-empty">Printing today's newspaper edition...</div>
+        </div>
+      </section>
+
       <div class="nw-section-head">
         <h2>🎮 20 Upgraded Arcade Games</h2>
         <p>Swipe-ready, mobile-first games with saved high scores.</p>
@@ -161,6 +207,20 @@
         <button type="button" class="nw-chip" data-game-cat="Quick">Quick</button>
       </div>
       <div class="nw-games-grid" id="nw-games-grid"></div>
+
+      <!-- Live Trading & Markets (Auto-updates every 5 minutes) -->
+      <div class="nw-section-head nw-head-row">
+        <div>
+          <h2>📈 Live Trading &amp; Markets</h2>
+          <p id="nw-trade-status">Auto-updates every 5 minutes</p>
+        </div>
+        <button type="button" class="nw-mini-refresh" id="nw-trade-refresh" aria-label="Refresh market prices">↻</button>
+      </div>
+      <div class="nw-trade-grid" id="nw-trade-grid">
+        <div class="nw-news-empty">Loading live market prices...</div>
+      </div>
+      <p class="nw-trade-note">Live crypto &amp; FX rates via public APIs. Informational only — not financial advice.</p>
+
     </section>
 
     <!-- Game Launcher Modal -->
@@ -666,7 +726,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=37"></script>
+  <script src="script.js?v=39"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
