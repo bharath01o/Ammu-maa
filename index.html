@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=37" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -124,20 +124,41 @@
           <span class="nw-pill nw-pill-alt" id="nw-weather-pill">🌍 Global Hub</span>
         </div>
         <h1 class="nw-title" id="nw-greeting">Explore the World 🌍</h1>
-        <p class="nw-sub">Daily facts about countries, space, science &amp; nature — plus 20 quick time-pass games.</p>
+        <p class="nw-sub">Live world clocks, country atlas, science &amp; space facts, and 20 upgraded arcade games.</p>
+        <div class="nw-clocks" id="nw-clocks" aria-label="Live world clocks"></div>
         <div class="nw-spotlight" id="nw-spotlight">
           <div class="nw-spot-label" id="nw-spot-label">COUNTRY SPOTLIGHT</div>
           <div class="nw-spot-title" id="nw-spot-title">Japan 🇯🇵</div>
+          <div class="nw-spot-meta" id="nw-spot-meta"></div>
           <p class="nw-spot-text" id="nw-spot-text">Loading today's fascinating world highlight...</p>
-          <button type="button" class="nw-fact-btn" id="nw-next-fact-btn">Next World Fact ↻</button>
+          <div class="nw-spot-actions">
+            <button type="button" class="nw-fact-btn" id="nw-next-fact-btn">Next Country ↻</button>
+            <input type="search" class="nw-spot-search" id="nw-country-search" placeholder="Search country..." aria-label="Search country atlas" />
+          </div>
         </div>
       </div>
 
+      <div class="nw-filter-row" id="nw-fact-filters" role="tablist" aria-label="Fact categories">
+        <button type="button" class="nw-chip active" data-fact-cat="All">All</button>
+        <button type="button" class="nw-chip" data-fact-cat="Space">Space</button>
+        <button type="button" class="nw-chip" data-fact-cat="Science">Science</button>
+        <button type="button" class="nw-chip" data-fact-cat="Geography">Geography</button>
+        <button type="button" class="nw-chip" data-fact-cat="Nature">Nature</button>
+        <button type="button" class="nw-chip" data-fact-cat="History">History</button>
+        <button type="button" class="nw-chip" data-fact-cat="Tech">Tech</button>
+      </div>
       <div class="nw-facts-grid" id="nw-facts-grid"></div>
 
       <div class="nw-section-head">
-        <h2>🎮 20 Time-Pass Games</h2>
-        <p>Tap any game to play instantly right here on your phone or desktop.</p>
+        <h2>🎮 20 Upgraded Arcade Games</h2>
+        <p>Swipe-ready, mobile-first games with saved high scores.</p>
+      </div>
+      <div class="nw-filter-row" id="nw-game-filters" role="tablist" aria-label="Game categories">
+        <button type="button" class="nw-chip active" data-game-cat="All">All (20)</button>
+        <button type="button" class="nw-chip" data-game-cat="Arcade">Arcade</button>
+        <button type="button" class="nw-chip" data-game-cat="Puzzle">Puzzle</button>
+        <button type="button" class="nw-chip" data-game-cat="Brain">Brain</button>
+        <button type="button" class="nw-chip" data-game-cat="Quick">Quick</button>
       </div>
       <div class="nw-games-grid" id="nw-games-grid"></div>
     </section>
@@ -645,7 +666,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=36"></script>
+  <script src="script.js?v=37"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
