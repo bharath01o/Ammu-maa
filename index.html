@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=24" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -135,6 +135,129 @@
         <span class="stat-chip">Smiles opened: <strong id="stat-smiles">0</strong></span>
         <span class="stat-chip">Self-care today: <strong id="stat-care">0/5</strong></span>
         <span class="stat-chip">Coupons: <strong id="stat-coupons">6 left</strong></span>
+      </div>
+    </section>
+
+
+    <!-- Fun Corner: Interactive Games & Surprises -->
+    <section class="card fun-corner-card" id="fun-corner-card">
+      <div class="card-header fun-corner-header">
+        <div>
+          <h2 class="card-title serif">Fun Corner ✨</h2>
+          <p class="card-desc">Play, spin, scratch &amp; send surprises right to chat!</p>
+        </div>
+      </div>
+
+      <div class="fun-tabs fun-tabs-scroll" role="tablist" aria-label="Fun activities">
+        <button type="button" class="fun-tab active" data-fun-tab="scratch" role="tab" aria-selected="true">💌 Scratch</button>
+        <button type="button" class="fun-tab" data-fun-tab="wheel" role="tab" aria-selected="false">🎡 Spin</button>
+        <button type="button" class="fun-tab" data-fun-tab="hearts" role="tab" aria-selected="false">💖 Hearts</button>
+        <button type="button" class="fun-tab" data-fun-tab="memory" role="tab" aria-selected="false">🧠 Memory</button>
+        <button type="button" class="fun-tab" data-fun-tab="quiz" role="tab" aria-selected="false">💕 Quiz</button>
+        <button type="button" class="fun-tab" data-fun-tab="tod" role="tab" aria-selected="false">🔥 Truth/Dare</button>
+        <button type="button" class="fun-tab" data-fun-tab="fortune" role="tab" aria-selected="false">🔮 Fortune</button>
+      </div>
+
+      <!-- 1. Scratch-to-Reveal Daily Love Card -->
+      <div class="fun-panel active" id="fun-panel-scratch" role="tabpanel">
+        <div class="scratch-wrap">
+          <div class="scratch-reveal-bg">
+            <span class="scratch-reveal-label">TODAY'S SECRET NOTE</span>
+            <p class="scratch-reveal-text serif" id="scratch-secret-text">You make every ordinary day feel magical 💕</p>
+          </div>
+          <canvas id="scratch-canvas" class="scratch-canvas" width="320" height="140" aria-label="Scratch to reveal secret message"></canvas>
+        </div>
+        <div class="fun-action-row">
+          <button type="button" class="btn-secondary fun-mini-btn" id="scratch-new-btn">New Secret</button>
+          <button type="button" class="primary-btn fun-mini-btn" id="scratch-send-btn">Send to Chat 💬</button>
+        </div>
+      </div>
+
+      <!-- 2. Surprise Date & Love Spin Wheel -->
+      <div class="fun-panel hidden" id="fun-panel-wheel" role="tabpanel">
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true">▼</div>
+          <canvas id="wheel-canvas" class="wheel-canvas" width="240" height="240" aria-label="Surprise spin wheel"></canvas>
+        </div>
+        <div class="wheel-result" id="wheel-result">Tap Spin to see our next surprise!</div>
+        <div class="fun-action-row">
+          <button type="button" class="primary-btn fun-mini-btn" id="wheel-spin-btn">Spin Wheel 🎡</button>
+          <button type="button" class="btn-secondary fun-mini-btn hidden" id="wheel-send-btn">Send to Chat 💬</button>
+        </div>
+      </div>
+
+      <!-- 3. Catch the Hearts (15-second Mini-Game) -->
+      <div class="fun-panel hidden" id="fun-panel-hearts" role="tabpanel">
+        <div class="hearts-hud">
+          <span class="hearts-chip">Score: <strong id="hearts-score">0</strong></span>
+          <span class="hearts-chip">Time: <strong id="hearts-time">15s</strong></span>
+          <span class="hearts-chip">Best: <strong id="hearts-best">0</strong></span>
+        </div>
+        <div class="hearts-arena" id="hearts-arena" aria-label="Heart catching game area">
+          <div class="hearts-start-hint" id="hearts-start-hint">Tap Start and catch as many hearts &amp; stars as you can in 15 seconds!</div>
+        </div>
+        <div class="fun-action-row">
+          <button type="button" class="primary-btn fun-mini-btn" id="hearts-start-btn">Start Game 💖</button>
+          <button type="button" class="btn-secondary fun-mini-btn hidden" id="hearts-send-btn">Brag in Chat 💬</button>
+        </div>
+      </div>
+
+      <!-- 4. Cute Couples Mini-Quiz -->
+      <div class="fun-panel hidden" id="fun-panel-quiz" role="tabpanel">
+        <div class="quiz-box" id="quiz-box">
+          <div class="quiz-progress" id="quiz-progress">Question 1 of 4</div>
+          <div class="quiz-question serif" id="quiz-question"></div>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="quiz-feedback" id="quiz-feedback"></div>
+        </div>
+        <div class="fun-action-row">
+          <button type="button" class="btn-secondary fun-mini-btn" id="quiz-restart-btn">Play Again</button>
+          <button type="button" class="primary-btn fun-mini-btn hidden" id="quiz-send-btn">Send Result 💬</button>
+        </div>
+      </div>
+
+      <!-- 5. Daily Fortune Cookie -->
+      <div class="fun-panel hidden" id="fun-panel-fortune" role="tabpanel">
+        <div class="fortune-stage">
+          <button type="button" class="fortune-cookie-btn" id="fortune-cookie-btn" aria-label="Crack open fortune cookie">🥠</button>
+          <div class="fortune-paper hidden" id="fortune-paper">
+            <div class="fortune-label" id="fortune-label">TODAY'S FORTUNE</div>
+            <p class="fortune-text serif" id="fortune-text"></p>
+            <div class="fortune-lucky" id="fortune-lucky"></div>
+          </div>
+          <p class="hearts-start-hint" id="fortune-hint">Tap the cookie to crack open today's sweet fortune!</p>
+        </div>
+        <div class="fun-action-row">
+          <button type="button" class="btn-secondary fun-mini-btn" id="fortune-next-btn">Another Cookie</button>
+          <button type="button" class="primary-btn fun-mini-btn hidden" id="fortune-send-btn">Send to Chat 💬</button>
+        </div>
+      </div>
+
+      <!-- 6. Couples Truth or Dare -->
+      <div class="fun-panel hidden" id="fun-panel-tod" role="tabpanel">
+        <div class="tod-card">
+          <div class="tod-badge" id="tod-badge">PICK ONE</div>
+          <p class="tod-text serif" id="tod-text">Ready for a cute Truth or a playful Dare?</p>
+        </div>
+        <div class="fun-action-row">
+          <button type="button" class="btn-secondary fun-mini-btn" id="tod-truth-btn">Truth 🤭</button>
+          <button type="button" class="primary-btn fun-mini-btn" id="tod-dare-btn">Dare 😈</button>
+          <button type="button" class="btn-secondary fun-mini-btn hidden" id="tod-send-btn">Send to Chat 💬</button>
+        </div>
+      </div>
+
+      <!-- 7. Love Match Memory Game (4x3) -->
+      <div class="fun-panel hidden" id="fun-panel-memory" role="tabpanel">
+        <div class="hearts-hud">
+          <span class="hearts-chip">Moves: <strong id="memory-moves">0</strong></span>
+          <span class="hearts-chip">Pairs: <strong id="memory-pairs">0/6</strong></span>
+          <span class="hearts-chip">Best: <strong id="memory-best">—</strong></span>
+        </div>
+        <div class="memory-grid" id="memory-grid" aria-label="Memory matching game"></div>
+        <div class="fun-action-row">
+          <button type="button" class="btn-secondary fun-mini-btn" id="memory-reset-btn">Shuffle 🔄</button>
+          <button type="button" class="primary-btn fun-mini-btn hidden" id="memory-send-btn">Brag in Chat 💬</button>
+        </div>
       </div>
     </section>
 
@@ -438,7 +561,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=21"></script>
+  <script src="script.js?v=24"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
