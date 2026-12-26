@@ -1488,26 +1488,25 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedLabel = readStore(STORAGE_KEYS.deviceUserLabel, "");
   const savedEmail = getSignedInEmail();
 
-  if (!hasSignedInToday()) {
-    // New day (after 5:00 AM): show Google Sign-In once today for everyone
+  if (!hasSignedInToday() || !savedEmail) {
+    // New day (after 5:00 AM) or email not yet recorded: show Google Sign-In once today
     setSessionUnlocked(false);
     showLock();
-  } else if (savedLabel && !isSpecialChatUser(savedEmail)) {
-    // Normal ID: skip secret code page completely and hide Chat
+  } else if (!isSpecialChatUser(savedEmail)) {
+    // Verified Normal ID (already signed in today): go straight to main page, NO secret code, NO Chat
     setSessionUnlocked(true);
     chatRole = "Ammu";
     showApp();
   } else if (savedUnlocked && (savedRole === "Ammu" || savedRole === "Me")) {
+    // Verified Special ID already unlocked in this tab
     chatRole = savedRole;
     showApp();
-  } else if (savedLabel) {
-    // Special ID already signed in on this device, just needs secret code
+  } else {
+    // Verified Special ID signed in today, needs secret code
     signedInGoogleLabel = savedLabel;
     const banner = document.getElementById("mobile-verified-banner");
-    if (banner) banner.textContent = `Google verified: ${savedLabel}`;
+    if (banner && savedLabel) banner.textContent = `Google verified: ${savedLabel}`;
     showIdentityPage();
-  } else {
-    showLock();
   }
 
   // Also restore persisted Firebase session automatically on this device
@@ -1527,13 +1526,14 @@ document.addEventListener("DOMContentLoaded", () => {
         ? `${user.displayName || user.email} ✓`
         : "Signed in with Google ✓";
       signedInEmail = email;
-      markSignedInToday();
       writeStore(DEVICE_USER_EMAIL_KEY, email);
       writeStore(STORAGE_KEYS.deviceUserLabel, label);
       applyChatVisibility();
 
       if (!hasSignedInToday()) {
         // Wait for today's one-time Google Sign-In tap on Page 1
+        setSessionUnlocked(false);
+        showLock();
         return;
       }
       const special = isSpecialChatUser(email);
@@ -1546,7 +1546,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Special IDs: keep straight inside if already unlocked in this tab
+      // Special IDs: keep straight inside ONLY if already unlocked in this tab
       if (isSessionUnlocked()) {
         const r = readStore(STORAGE_KEYS.chatRole, "") || getSpecialRoleForEmail(email);
         if (r === "Ammu" || r === "Me") {
