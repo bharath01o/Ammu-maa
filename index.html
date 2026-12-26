@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=27" />
+  <link rel="stylesheet" href="style.css?v=29" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -104,7 +104,7 @@
           <span class="songs-icon" aria-hidden="true">🎵</span>
           <span>Songs</span>
         </button>
-        <button type="button" class="pill-btn pill-btn-chat" id="chat-btn" aria-label="Open live chat">
+        <button type="button" class="pill-btn pill-btn-chat hidden" id="chat-btn" aria-label="Open live chat">
           <span class="chat-dot" id="chat-status-dot"></span>
           <span>Chat</span>
           <span class="chat-badge hidden" id="chat-unread-badge">0</span>
@@ -496,6 +496,7 @@
         <p class="chat-subtitle" id="chat-subtitle">Messages saved & synced live 💕</p>
       </div>
       <div class="chat-header-actions">
+        <button type="button" class="icon-btn" id="chat-search-toggle" title="Search messages" aria-label="Search messages">🔍</button>
         <button type="button" class="icon-btn" id="chat-sync-toggle" title="Live sync settings" aria-label="Live sync settings">⚙️</button>
         <button type="button" class="icon-btn" id="chat-close-btn" title="Close chat" aria-label="Close chat">×</button>
       </div>
@@ -519,8 +520,17 @@
       <span class="chat-direction-pill" id="chat-direction-pill">Ammu → Me</span>
     </div>
 
+    <!-- Search Bar -->
+    <div class="chat-search-bar hidden" id="chat-search-bar">
+      <input type="search" id="chat-search-input" class="chat-search-input" placeholder="Search messages..." aria-label="Search chat messages" />
+      <button type="button" class="chat-search-clear" id="chat-search-clear" aria-label="Clear search">×</button>
+    </div>
+
     <!-- Messages -->
-    <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+    <div class="chat-messages-wrap">
+      <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+      <button type="button" class="chat-scroll-bottom hidden" id="chat-scroll-bottom" title="Jump to latest" aria-label="Scroll to latest message">↓</button>
+    </div>
 
     <!-- Quick Emoji Reactions -->
     <div class="chat-quick-bar" aria-label="Quick reactions">
@@ -528,6 +538,20 @@
       <button type="button" class="quick-chip" data-quick="Miss you 🥺">Miss you 🥺</button>
       <button type="button" class="quick-chip" data-quick="Big hug 🤗">Big hug 🤗</button>
       <button type="button" class="quick-chip" data-quick="Smile! ✨">Smile! ✨</button>
+      <button type="button" class="quick-chip" data-quick="Good morning ☀️">Good morning ☀️</button>
+      <button type="button" class="quick-chip" data-quick="Good night 🌙">Good night 🌙</button>
+      <button type="button" class="quick-chip" data-quick="Call me 📞">Call me 📞</button>
+      <button type="button" class="quick-chip" data-quick="On my way 🚗">On my way 🚗</button>
+    </div>
+
+    <!-- Reply Preview Bar -->
+    <div class="chat-reply-bar hidden" id="chat-reply-bar">
+      <div class="chat-reply-bar-accent"></div>
+      <div class="chat-reply-bar-body">
+        <span class="chat-reply-bar-label">Replying</span>
+        <span class="chat-reply-bar-text" id="chat-reply-bar-text"></span>
+      </div>
+      <button type="button" class="chat-reply-cancel" id="chat-reply-cancel" aria-label="Cancel reply">×</button>
     </div>
 
     <!-- Input Form -->
@@ -556,7 +580,17 @@
       <div class="msg-action-title serif" id="msg-action-title">Message Options</div>
       <div class="msg-preview-box" id="msg-preview-box"></div>
 
+      <div class="msg-reaction-bar" id="msg-reaction-bar" role="group" aria-label="React to message">
+        <button type="button" class="msg-react-btn" data-emoji="❤️">❤️</button>
+        <button type="button" class="msg-react-btn" data-emoji="😍">😍</button>
+        <button type="button" class="msg-react-btn" data-emoji="😂">😂</button>
+        <button type="button" class="msg-react-btn" data-emoji="🥺">🥺</button>
+        <button type="button" class="msg-react-btn" data-emoji="🤗">🤗</button>
+        <button type="button" class="msg-react-btn" data-emoji="👍">👍</button>
+      </div>
+
       <div id="msg-action-buttons" class="msg-action-buttons">
+        <button type="button" class="btn-secondary msg-action-btn" id="msg-reply-btn">Reply ↩️</button>
         <button type="button" class="btn-secondary msg-action-btn" id="msg-copy-btn">Copy text</button>
         <button type="button" class="btn-secondary msg-action-btn" id="msg-edit-btn">Edit message</button>
         <button type="button" class="btn-danger msg-action-btn" id="msg-delete-btn">Delete message</button>
@@ -574,7 +608,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=27"></script>
+  <script src="script.js?v=29"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
