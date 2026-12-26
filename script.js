@@ -4789,33 +4789,55 @@ function initChatV2Extras() {
 //  World Atlas Hub + 20 Time-Pass Games (Normal IDs)
 // ==========================================
 const WORLD_SPOTLIGHTS = [
-  { title: "Japan 🇯🇵", text: "Home to over 6,800 islands, bullet trains reaching 320 km/h, and more vending machines per person than anywhere else on Earth." },
-  { title: "Iceland 🇮🇸", text: "Runs nearly 100% on renewable geothermal and hydro energy — and has zero mosquitoes anywhere in the country." },
-  { title: "India 🇮🇳", text: "The birthplace of chess, zero, yoga, and the world's largest postal network, spanning over 155,000 post offices." },
-  { title: "Norway 🇳🇴", text: "In northern Norway, the Midnight Sun shines continuously for weeks in summer, followed by dazzling Northern Lights in winter." },
-  { title: "Peru 🇵🇪", text: "Machu Picchu sits 2,430 meters high in the Andes and was built without using mortar or modern steel tools." },
-  { title: "Australia 🇦🇺", text: "The Great Barrier Reef is the largest living structure on Earth and is visible even from space." },
-  { title: "Egypt 🇪🇬", text: "The Great Pyramid of Giza stood as the tallest man-made structure in the world for over 3,800 years." },
-  { title: "Canada 🇨🇦", text: "Holds more than 60% of all the lakes on planet Earth and the longest coastline of any country." },
-  { title: "Brazil 🇧🇷", text: "The Amazon Rainforest produces roughly 20% of the world's oxygen and shelters around 10% of all known species." },
-  { title: "Switzerland 🇨🇭", text: "Has four official languages and a rail network so punctual that trains average under a minute of delay." },
-  { title: "New Zealand 🇳🇿", text: "Its South Island is home to dramatic fjords, glaciers, and more sheep than human residents." },
-  { title: "Kenya 🇰🇪", text: "The Great Migration moves over 1.5 million wildebeest across the Serengeti and Maasai Mara every single year." }
+  { title: "Japan 🇯🇵", cap: "Tokyo", cont: "Asia", cur: "Yen (¥)", text: "Home to over 6,800 islands, bullet trains reaching 320 km/h, and more vending machines per person than anywhere on Earth." },
+  { title: "Iceland 🇮🇸", cap: "Reykjavík", cont: "Europe", cur: "Króna (ISK)", text: "Runs nearly 100% on renewable geothermal and hydro energy — and has zero mosquitoes anywhere in the country." },
+  { title: "India 🇮🇳", cap: "New Delhi", cont: "Asia", cur: "Rupee (₹)", text: "Birthplace of chess, zero, and yoga, with the world's largest postal network spanning over 155,000 post offices." },
+  { title: "Norway 🇳🇴", cap: "Oslo", cont: "Europe", cur: "Krone (NOK)", text: "In northern Norway, the Midnight Sun shines continuously for weeks in summer, followed by dazzling Northern Lights in winter." },
+  { title: "Peru 🇵🇪", cap: "Lima", cont: "South America", cur: "Sol (S/)", text: "Machu Picchu sits 2,430 meters high in the Andes and was built without using mortar or modern steel tools." },
+  { title: "Australia 🇦🇺", cap: "Canberra", cont: "Oceania", cur: "AUD ($)", text: "The Great Barrier Reef is the largest living structure on Earth and is visible even from space." },
+  { title: "Egypt 🇪🇬", cap: "Cairo", cont: "Africa", cur: "Pound (E£)", text: "The Great Pyramid of Giza stood as the tallest man-made structure in the world for over 3,800 years." },
+  { title: "Canada 🇨🇦", cap: "Ottawa", cont: "North America", cur: "CAD ($)", text: "Holds more than 60% of all lakes on planet Earth and the longest coastline of any country." },
+  { title: "Brazil 🇧🇷", cap: "Brasília", cont: "South America", cur: "Real (R$)", text: "The Amazon Rainforest shelters around 10% of all known species on the planet." },
+  { title: "Switzerland 🇨🇭", cap: "Bern", cont: "Europe", cur: "CHF", text: "Has four official languages and a rail network so punctual that trains average under a minute of delay." },
+  { title: "New Zealand 🇳🇿", cap: "Wellington", cont: "Oceania", cur: "NZD ($)", text: "Famous for dramatic fjords, active volcanoes, glaciers, and being the first country to give women the right to vote." },
+  { title: "Kenya 🇰🇪", cap: "Nairobi", cont: "Africa", cur: "Shilling (KSh)", text: "The Great Migration moves over 1.5 million wildebeest across the Serengeti and Maasai Mara every year." },
+  { title: "South Korea 🇰🇷", cap: "Seoul", cont: "Asia", cur: "Won (₩)", text: "Leads the world in average internet speed and blends centuries-old palaces with neon futuristic skylines." },
+  { title: "Italy 🇮🇹", cap: "Rome", cont: "Europe", cur: "Euro (€)", text: "Holds more UNESCO World Heritage Sites than almost any other nation — over 55 historic wonders." },
+  { title: "Mexico 🇲🇽", cap: "Mexico City", cont: "North America", cur: "Peso ($)", text: "Introduced chocolate, chilies, and corn to the world, and hosts one of the largest monarch butterfly migrations." },
+  { title: "Singapore 🇸🇬", cap: "Singapore", cont: "Asia", cur: "SGD ($)", text: "A lush garden city-state where vertical sky-forests cool buildings and rainwater is carefully recycled." },
+  { title: "Greece 🇬🇷", cap: "Athens", cont: "Europe", cur: "Euro (€)", text: "The birthplace of democracy and the Olympic Games, featuring over 6,000 islands across turquoise seas." },
+  { title: "Argentina 🇦🇷", cap: "Buenos Aires", cont: "South America", cur: "Peso ($)", text: "Home to both the highest mountain outside Asia (Aconcagua) and massive moving Patagonian glaciers." }
 ];
 
 const WORLD_FACT_CARDS = [
   { cat: "Space", text: "A day on Venus is longer than a year on Venus — it spins slower than it orbits the Sun." },
-  { cat: "Oceans", text: "Over 80% of Earth's oceans remain completely unmapped, unobserved, and unexplored." },
-  { cat: "Science", text: "Lightning strikes Earth about 100 times every single second — over 8 million times a day." },
-  { cat: "Nature", text: "Honey never spoils. Archaeologists found 3,000-year-old edible honey inside Egyptian tombs." },
-  { cat: "Geography", text: "Russia spans 11 time zones — when it's morning on one side, it's night on the other." },
-  { cat: "Human Body", text: "Your brain uses about 20% of your body's total energy despite weighing only 2% of your body." },
-  { cat: "Animals", text: "Octopuses have three hearts and blue copper-based blood that keeps them warm in deep seas." },
-  { cat: "History", text: "Oxford University is older than the Aztec Empire — teaching began there in 1096." },
   { cat: "Space", text: "One million Earths could easily fit inside the volume of the Sun." },
-  { cat: "Earth", text: "The Sahara Desert was actually a lush green landscape filled with lakes around 6,000 years ago." },
-  { cat: "Wildlife", text: "A group of flamingos is officially called a 'flamboyance'." },
-  { cat: "Tech", text: "The first 1 GB hard drive weighed over 250 kg — lighter smartphones now hold 1,000x more." }
+  { cat: "Space", text: "A teaspoon of neutron star material would weigh roughly 6 billion tons on Earth." },
+  { cat: "Space", text: "Jupiter's Great Red Spot is a giant storm larger than Earth that has raged for centuries." },
+  { cat: "Space", text: "Footprints left on the Moon can last millions of years because there is no wind or rain." },
+  { cat: "Science", text: "Lightning strikes Earth about 100 times every single second — over 8 million times a day." },
+  { cat: "Science", text: "Sound travels roughly 4 times faster in water than in air." },
+  { cat: "Science", text: "Bananas are naturally slightly radioactive because they are rich in potassium-40." },
+  { cat: "Science", text: "Your brain uses about 20% of your body's total energy despite weighing only 2% of your mass." },
+  { cat: "Science", text: "Glass is technically an amorphous solid, not a slow-moving liquid." },
+  { cat: "Geography", text: "Over 80% of Earth's oceans remain completely unmapped, unobserved, and unexplored." },
+  { cat: "Geography", text: "Russia spans 11 time zones — when it's morning on one side, it's night on the other." },
+  { cat: "Geography", text: "Africa is the only continent positioned in all four hemispheres (North, South, East, West)." },
+  { cat: "Geography", text: "Mount Everest grows roughly 4 millimeters taller every year due to shifting tectonic plates." },
+  { cat: "Geography", text: "The Sahara Desert was actually a lush green landscape with lakes about 6,000 years ago." },
+  { cat: "Nature", text: "Honey never spoils. Archaeologists found 3,000-year-old edible honey inside Egyptian tombs." },
+  { cat: "Nature", text: "Octopuses have three hearts and blue copper-based blood for cold deep-sea survival." },
+  { cat: "Nature", text: "A group of flamingos is officially called a 'flamboyance'." },
+  { cat: "Nature", text: "Bamboo can grow up to 90 cm in a single day, making it the fastest-growing plant on Earth." },
+  { cat: "Nature", text: "Sharks existed roughly 400 million years ago — even earlier than the first trees on land." },
+  { cat: "History", text: "Oxford University is older than the Aztec Empire — teaching began there in 1096." },
+  { cat: "History", text: "Cleopatra lived closer in time to the invention of the smartphone than to the Great Pyramid." },
+  { cat: "History", text: "The shortest war in recorded history lasted just 38 minutes in 1896." },
+  { cat: "History", text: "Ancient Romans used concrete mixed with volcanic ash that actually strengthens in seawater." },
+  { cat: "Tech", text: "The first 1 GB hard drive weighed over 250 kg — modern phones hold 1,000x more in a pocket." },
+  { cat: "Tech", text: "More than 90% of the world's internet data travels through undersea fiber-optic cables." },
+  { cat: "Tech", text: "GPS satellites adjust for Einstein's relativity every day to stay accurate within meters." },
+  { cat: "Tech", text: "The Apollo 11 moon-landing computer had less memory than a modern musical greeting card." }
 ];
 
 const WORLD_TRIVIA = [
@@ -4826,42 +4848,125 @@ const WORLD_TRIVIA = [
   { q: "What gas do plants absorb from the air?", opts: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Helium"], a: 1 },
   { q: "Which river is the longest in the world?", opts: ["Amazon", "Nile", "Ganga", "Danube"], a: 1 },
   { q: "How many continents are there on Earth?", opts: ["5", "6", "7", "8"], a: 2 },
-  { q: "Which element has the symbol 'Au'?", opts: ["Silver", "Gold", "Iron", "Copper"], a: 1 }
+  { q: "Which element has the symbol 'Au'?", opts: ["Silver", "Gold", "Iron", "Copper"], a: 1 },
+  { q: "Which country has the most natural lakes?", opts: ["Russia", "Brazil", "Canada", "USA"], a: 2 },
+  { q: "What is the hardest natural mineral?", opts: ["Quartz", "Diamond", "Topaz", "Corundum"], a: 1 },
+  { q: "Which planet has the most prominent rings?", opts: ["Mars", "Saturn", "Neptune", "Mercury"], a: 1 },
+  { q: "Which desert is the largest hot desert?", opts: ["Gobi", "Kalahari", "Sahara", "Thar"], a: 2 },
+  { q: "How many bones are in an adult human body?", opts: ["186", "206", "226", "240"], a: 1 },
+  { q: "Which city is known as the Eternal City?", opts: ["Athens", "Paris", "Rome", "Cairo"], a: 2 },
+  { q: "What is the speed of light approx.?", opts: ["300,000 km/s", "150,000 km/s", "30,000 km/s", "3,000 km/s"], a: 0 },
+  { q: "Which animal is the largest on Earth?", opts: ["African Elephant", "Blue Whale", "Giraffe", "Orca"], a: 1 },
+  { q: "In which country is Machu Picchu located?", opts: ["Chile", "Mexico", "Peru", "Colombia"], a: 2 },
+  { q: "Which organ pumps blood through the body?", opts: ["Lungs", "Brain", "Heart", "Liver"], a: 2 },
+  { q: "Which planet is closest to the Sun?", opts: ["Venus", "Mercury", "Mars", "Earth"], a: 1 },
+  { q: "What is the capital of Australia?", opts: ["Sydney", "Melbourne", "Canberra", "Perth"], a: 2 }
 ];
 
-const SCRAMBLE_WORDS = ["PLANET", "GALAXY", "OCEAN", "FOREST", "DESERT", "VOLCANO", "COMPASS", "ISLAND", "PYRAMID", "SCIENCE"];
-const HANGMAN_WORDS = ["INDIA", "JAPAN", "BRAZIL", "CANADA", "EGYPT", "FRANCE", "KENYA", "NORWAY", "MEXICO", "ITALY"];
+const SCRAMBLE_WORDS = ["PLANET", "GALAXY", "OCEAN", "FOREST", "DESERT", "VOLCANO", "COMPASS", "ISLAND", "PYRAMID", "SCIENCE", "GLACIER", "NEBULA", "ORBIT", "CANYON"];
+const HANGMAN_WORDS = ["INDIA", "JAPAN", "BRAZIL", "CANADA", "EGYPT", "FRANCE", "KENYA", "NORWAY", "MEXICO", "ITALY", "GREECE", "SWEDEN", "NEPAL", "SPAIN"];
 
 const GAMES_CATALOG = [
-  { id: "ttt", icon: "⭕", name: "Tic-Tac-Toe", desc: "Beat the smart CPU" },
-  { id: "snake", icon: "🐍", name: "Snake", desc: "Eat apples & grow" },
-  { id: "memory", icon: "🧠", name: "Memory Match", desc: "4×4 emoji pairs" },
-  { id: "guess", icon: "🔢", name: "Number Guess", desc: "Find 1–100 fast" },
-  { id: "rps", icon: "✊", name: "Rock Paper Scissors", desc: "Win streak vs CPU" },
-  { id: "math", icon: "➕", name: "Math Blitz", desc: "30s speed arithmetic" },
-  { id: "react", icon: "⚡", name: "Reaction Test", desc: "Measure your reflexes" },
-  { id: "scramble", icon: "🔤", name: "Word Scramble", desc: "Unscramble world words" },
-  { id: "flappy", icon: "🐦", name: "Flappy Dot", desc: "Tap to dodge pipes" },
-  { id: "mole", icon: "🐹", name: "Whack-a-Mole", desc: "20s tap frenzy" },
-  { id: "simon", icon: "🎨", name: "Simon Says", desc: "Repeat color pattern" },
-  { id: "g2048", icon: "🔲", name: "2048 Mini", desc: "Merge matching tiles" },
-  { id: "brick", icon: "🧱", name: "Brick Breaker", desc: "Bounce & clear bricks" },
-  { id: "mine", icon: "💣", name: "Minesweeper", desc: "6×6 safe grid" },
-  { id: "stroop", icon: "🌈", name: "Color Match", desc: "Ink vs word speed" },
-  { id: "hangman", icon: "🌍", name: "Hangman World", desc: "Guess the country" },
-  { id: "slide", icon: "🧩", name: "Sliding Puzzle", desc: "Order tiles 1–8" },
-  { id: "odd", icon: "👀", name: "Odd One Out", desc: "Spot the impostor" },
-  { id: "hilow", icon: "🃏", name: "Higher / Lower", desc: "Predict the next card" },
-  { id: "trivia", icon: "🎓", name: "World Trivia", desc: "Test your GK!" }
+  { id: "ttt", cat: "Brain", icon: "⭕", name: "Tic-Tac-Toe", desc: "Beat the smart CPU" },
+  { id: "snake", cat: "Arcade", icon: "🐍", name: "Snake", desc: "Swipe or tap to grow" },
+  { id: "memory", cat: "Brain", icon: "🧠", name: "Memory Match", desc: "4×4 emoji pairs" },
+  { id: "guess", cat: "Quick", icon: "🔢", name: "Number Guess", desc: "Find 1–100 fast" },
+  { id: "rps", cat: "Quick", icon: "✊", name: "Rock Paper Scissors", desc: "Win streak vs CPU" },
+  { id: "math", cat: "Brain", icon: "➕", name: "Math Blitz", desc: "30s speed arithmetic" },
+  { id: "react", cat: "Quick", icon: "⚡", name: "Reaction Test", desc: "Measure ms reflexes" },
+  { id: "scramble", cat: "Puzzle", icon: "🔤", name: "Word Scramble", desc: "Unscramble world words" },
+  { id: "flappy", cat: "Arcade", icon: "🐦", name: "Flappy Dot", desc: "Tap to dodge pipes" },
+  { id: "mole", cat: "Arcade", icon: "🐹", name: "Whack-a-Mole", desc: "20s tap frenzy" },
+  { id: "simon", cat: "Brain", icon: "🎨", name: "Simon Says", desc: "Repeat color pattern" },
+  { id: "g2048", cat: "Puzzle", icon: "🔲", name: "2048 Mini", desc: "Swipe to merge tiles" },
+  { id: "brick", cat: "Arcade", icon: "🧱", name: "Brick Breaker", desc: "Bounce & clear bricks" },
+  { id: "mine", cat: "Puzzle", icon: "💣", name: "Minesweeper", desc: "6×6 safe grid" },
+  { id: "stroop", cat: "Brain", icon: "🌈", name: "Color Match", desc: "Ink vs word speed" },
+  { id: "hangman", cat: "Puzzle", icon: "🌍", name: "Hangman World", desc: "Guess the country" },
+  { id: "slide", cat: "Puzzle", icon: "🧩", name: "Sliding Puzzle", desc: "Order tiles 1–8" },
+  { id: "odd", cat: "Quick", icon: "👀", name: "Odd One Out", desc: "Spot the impostor" },
+  { id: "hilow", cat: "Quick", icon: "🃏", name: "Higher / Lower", desc: "Predict the next card" },
+  { id: "trivia", cat: "Brain", icon: "🎓", name: "World Trivia", desc: "20 GK questions!" }
 ];
+
+const NW_BEST_KEY = "nw_arcade_best_scores_v1";
+function getNwBest(id) {
+  const m = readStore(NW_BEST_KEY, {}) || {};
+  return m[id] || "";
+}
+function saveNwBest(id, val, lowerIsBetter = false) {
+  const m = readStore(NW_BEST_KEY, {}) || {};
+  const cur = Number(m[id]);
+  if (!m[id] || (lowerIsBetter ? val < cur : val > cur)) {
+    m[id] = val;
+    writeStore(NW_BEST_KEY, m);
+    renderNwGamesGrid();
+  }
+}
 
 let nwFactOffset = 0;
 let nwActiveCleanup = null;
+let nwFactCat = "All";
+let nwGameCat = "All";
+let nwCountryQuery = "";
+let nwClockTimer = null;
+
+function updateNwClocks() {
+  const box = document.getElementById("nw-clocks");
+  if (!box) return;
+  const zones = [
+    ["India", "Asia/Kolkata"],
+    ["Tokyo", "Asia/Tokyo"],
+    ["London", "Europe/London"],
+    ["New York", "America/New_York"]
+  ];
+  const now = new Date();
+  box.innerHTML = zones.map(([city, tz]) => {
+    const t = now.toLocaleTimeString(undefined, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: true });
+    return `<div class="nw-clock-box"><span class="nw-clock-city">${city}</span><span class="nw-clock-time">${t}</span></div>`;
+  }).join("");
+}
+
+function renderNwFactsGrid() {
+  const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
+    ? activeEdition.dateSeed : getDailySeed();
+  const fGrid = document.getElementById("nw-facts-grid");
+  if (!fGrid) return;
+  const pool = nwFactCat === "All" ? WORLD_FACT_CARDS : WORLD_FACT_CARDS.filter(f => f.cat === nwFactCat);
+  fGrid.innerHTML = "";
+  const count = Math.min(6, pool.length);
+  for (let i = 0; i < count; i++) {
+    const f = pool[Math.abs(seed + nwFactOffset + i) % pool.length];
+    const card = document.createElement("div");
+    card.className = "nw-fact-card";
+    card.innerHTML = `<div class="nw-fact-cat">${f.cat}</div><p class="nw-fact-txt">${f.text}</p>`;
+    fGrid.appendChild(card);
+  }
+}
+
+function renderNwGamesGrid() {
+  const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
+    ? activeEdition.dateSeed : getDailySeed();
+  const featuredId = GAMES_CATALOG[Math.abs(seed) % GAMES_CATALOG.length].id;
+  const gGrid = document.getElementById("nw-games-grid");
+  if (!gGrid) return;
+  const list = nwGameCat === "All" ? GAMES_CATALOG : GAMES_CATALOG.filter(g => g.cat === nwGameCat);
+  gGrid.innerHTML = "";
+  list.forEach(g => {
+    const best = getNwBest(g.id);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nw-game-tile" + (g.id === featuredId ? " featured" : "");
+    const badge = best ? `Best: ${best}` : (g.id === featuredId ? "Today's Pick" : g.cat);
+    btn.innerHTML = `<div class="nw-tile-top"><span class="nw-tile-icon">${g.icon}</span><span class="nw-tile-best">${badge}</span></div><span class="nw-tile-name">${g.name}</span><span class="nw-tile-desc">${g.desc}</span>`;
+    btn.addEventListener("click", () => openNormalGame(g));
+    gGrid.appendChild(btn);
+  });
+}
 
 function renderNormalWorldHub() {
   const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
-    ? activeEdition.dateSeed
-    : getDailySeed();
+    ? activeEdition.dateSeed : getDailySeed();
   const hr = new Date().getHours();
   const greet = hr < 12 ? "Good morning, Explorer ☀️" : (hr < 17 ? "Good afternoon, Explorer 🌤️" : "Good evening, Explorer 🌙");
   const gEl = document.getElementById("nw-greeting");
@@ -4869,45 +4974,55 @@ function renderNormalWorldHub() {
   const dEl = document.getElementById("nw-date-pill");
   if (dEl) dEl.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
 
-  const spot = WORLD_SPOTLIGHTS[Math.abs(seed + nwFactOffset) % WORLD_SPOTLIGHTS.length];
+  updateNwClocks();
+  if (!nwClockTimer) nwClockTimer = setInterval(updateNwClocks, 15000);
+
+  const matches = nwCountryQuery
+    ? WORLD_SPOTLIGHTS.filter(c => c.title.toLowerCase().includes(nwCountryQuery) || c.cap.toLowerCase().includes(nwCountryQuery) || c.cont.toLowerCase().includes(nwCountryQuery))
+    : WORLD_SPOTLIGHTS;
+  const spot = (matches.length ? matches : WORLD_SPOTLIGHTS)[Math.abs(seed + nwFactOffset) % (matches.length || WORLD_SPOTLIGHTS.length)];
   const st = document.getElementById("nw-spot-title");
+  const sm = document.getElementById("nw-spot-meta");
   const sx = document.getElementById("nw-spot-text");
   if (st) st.textContent = spot.title;
+  if (sm) sm.textContent = `Capital: ${spot.cap} · ${spot.cont} · ${spot.cur}`;
   if (sx) sx.textContent = spot.text;
 
   const nextBtn = document.getElementById("nw-next-fact-btn");
   if (nextBtn && !nextBtn.dataset.bound) {
     nextBtn.dataset.bound = "1";
-    nextBtn.addEventListener("click", () => {
-      nwFactOffset += 1;
+    nextBtn.addEventListener("click", () => { nwFactOffset += 1; renderNormalWorldHub(); });
+  }
+  const cSearch = document.getElementById("nw-country-search");
+  if (cSearch && !cSearch.dataset.bound) {
+    cSearch.dataset.bound = "1";
+    cSearch.addEventListener("input", () => {
+      nwCountryQuery = (cSearch.value || "").trim().toLowerCase();
+      nwFactOffset = 0;
       renderNormalWorldHub();
     });
   }
-
-  const fGrid = document.getElementById("nw-facts-grid");
-  if (fGrid) {
-    fGrid.innerHTML = "";
-    for (let i = 0; i < 4; i++) {
-      const f = WORLD_FACT_CARDS[Math.abs(seed + nwFactOffset * 2 + i * 3) % WORLD_FACT_CARDS.length];
-      const card = document.createElement("div");
-      card.className = "nw-fact-card";
-      card.innerHTML = `<div class="nw-fact-cat">${f.cat}</div><p class="nw-fact-txt">${f.text}</p>`;
-      fGrid.appendChild(card);
-    }
-  }
-
-  const gGrid = document.getElementById("nw-games-grid");
-  if (gGrid && !gGrid.dataset.built) {
-    gGrid.dataset.built = "1";
-    GAMES_CATALOG.forEach(g => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "nw-game-tile";
-      btn.innerHTML = `<span class="nw-tile-icon">${g.icon}</span><span class="nw-tile-name">${g.name}</span><span class="nw-tile-desc">${g.desc}</span>`;
-      btn.addEventListener("click", () => openNormalGame(g));
-      gGrid.appendChild(btn);
+  document.querySelectorAll("#nw-fact-filters .nw-chip").forEach(chip => {
+    if (chip.dataset.bound) return;
+    chip.dataset.bound = "1";
+    chip.addEventListener("click", () => {
+      nwFactCat = chip.getAttribute("data-fact-cat") || "All";
+      document.querySelectorAll("#nw-fact-filters .nw-chip").forEach(c => c.classList.toggle("active", c === chip));
+      renderNwFactsGrid();
     });
-  }
+  });
+  document.querySelectorAll("#nw-game-filters .nw-chip").forEach(chip => {
+    if (chip.dataset.bound) return;
+    chip.dataset.bound = "1";
+    chip.addEventListener("click", () => {
+      nwGameCat = chip.getAttribute("data-game-cat") || "All";
+      document.querySelectorAll("#nw-game-filters .nw-chip").forEach(c => c.classList.toggle("active", c === chip));
+      renderNwGamesGrid();
+    });
+  });
+
+  renderNwFactsGrid();
+  renderNwGamesGrid();
 
   const modalClose = document.getElementById("nw-game-close");
   const modal = document.getElementById("nw-game-modal");
@@ -4987,7 +5102,7 @@ const NORMAL_GAME_RUNNERS = {
     const step = () => {
       if (!alive) return;
       const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-      if (h.x<0||h.y<0||h.x>=cols||h.y>=cols||snake.some(s=>s.x===h.x&&s.y===h.y)) { alive=false; sc.textContent=`Game Over · Score: ${score}`; return; }
+      if (h.x<0||h.y<0||h.x>=cols||h.y>=cols||snake.some(s=>s.x===h.x&&s.y===h.y)) { alive=false; saveNwBest("snake", score); sc.textContent=`Game Over · Score: ${score}`; return; }
       snake.unshift(h);
       if (h.x===food.x&&h.y===food.y) { score++; sc.textContent=`Score: ${score}`; placeFood(); } else snake.pop();
       ctx.fillStyle="#0f172a"; ctx.fillRect(0,0,260,260);
@@ -5107,7 +5222,7 @@ const NORMAL_GAME_RUNNERS = {
         state="wait"; box.style.background="#dc2626"; box.textContent="Wait for GREEN...";
         to=setTimeout(()=>{ state="go"; start=performance.now(); box.style.background="#16a34a"; box.textContent="TAP NOW!"; }, 1200+Math.random()*2500);
       } else if(state==="wait"){ clearTimeout(to); state="done"; box.style.background="#475569"; box.textContent="Too early! Tap to retry"; }
-      else if(state==="go"){ const ms=Math.round(performance.now()-start); state="done"; box.style.background="#0284c7"; box.textContent=`${ms} ms! ⚡ Tap to retry`; }
+      else if(state==="go"){ const ms=Math.round(performance.now()-start); state="done"; box.style.background="#0284c7"; saveNwBest("react", ms, true); box.textContent=`${ms} ms! ⚡ Tap to retry`; }
     };
     body.append(box);
     return ()=>clearTimeout(to);
@@ -5139,7 +5254,7 @@ const NORMAL_GAME_RUNNERS = {
       if(!alive) return;
       vy+=0.45; y+=vy; px-=3;
       if(px<-30){ px=260; py=30+Math.random()*110; score++; sc.textContent=`Score: ${score}`; }
-      if(y<0||y>240||(px<68&&px>22&&(y<py||y>py+78))){ alive=false; sc.textContent=`Game Over · Score: ${score}`; }
+      if(y<0||y>240||(px<68&&px>22&&(y<py||y>py+78))){ alive=false; saveNwBest("flappy", score); sc.textContent=`Game Over · Score: ${score}`; }
       ctx.fillStyle="#0f172a"; ctx.fillRect(0,0,260,240);
       ctx.fillStyle="#0d9488"; ctx.fillRect(px,0,30,py); ctx.fillRect(px,py+78,30,240);
       ctx.fillStyle="#facc15"; ctx.beginPath(); ctx.arc(50,y,9,0,Math.PI*2); ctx.fill();
@@ -5165,7 +5280,7 @@ const NORMAL_GAME_RUNNERS = {
     go.onclick=()=>{
       score=0; time=20; clearInterval(t1); clearInterval(t2);
       t1=setInterval(()=>{ cells.forEach(c=>c.textContent=""); active=Math.floor(Math.random()*9); cells[active].textContent="🐹"; }, 650);
-      t2=setInterval(()=>{ time--; st.textContent=`Score: ${score} · ${time}s`; if(time<=0){ clearInterval(t1); clearInterval(t2); cells.forEach(c=>c.textContent=""); active=-1; st.textContent=`Time! Score: ${score} 🎉`; } },1000);
+      t2=setInterval(()=>{ time--; st.textContent=`Score: ${score} · ${time}s`; if(time<=0){ clearInterval(t1); clearInterval(t2); cells.forEach(c=>c.textContent=""); active=-1; saveNwBest("mole", score); st.textContent=`Time! Score: ${score} 🎉`; } },1000);
     };
     const top=document.createElement("div"); top.className="nw-row"; top.append(st, go);
     body.append(top, grid);
@@ -5370,7 +5485,7 @@ const NORMAL_GAME_RUNNERS = {
     const q=document.createElement("h3"); q.style.textAlign="center";
     const opts=document.createElement("div"); opts.style.cssText="display:flex;flex-direction:column;gap:8px;margin-top:10px;";
     const show=()=>{
-      if(i>=WORLD_TRIVIA.length){ st.textContent=`Final Score: ${score}/${WORLD_TRIVIA.length} 🏆`; q.textContent="Quiz Complete!"; opts.innerHTML=""; const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Play Again"; rst.onclick=()=>{ i=0; score=0; show(); }; opts.append(rst); return; }
+      if(i>=WORLD_TRIVIA.length){ saveNwBest("trivia", score); st.textContent=`Final Score: ${score}/${WORLD_TRIVIA.length} 🏆`; q.textContent="Quiz Complete!"; opts.innerHTML=""; const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Play Again"; rst.onclick=()=>{ i=0; score=0; show(); }; opts.append(rst); return; }
       const item=WORLD_TRIVIA[i]; st.textContent=`Q${i+1}/${WORLD_TRIVIA.length} · Score: ${score}`; q.textContent=item.q; opts.innerHTML="";
       item.opts.forEach((lbl, idx)=>{
         const b=document.createElement("button"); b.className="nw-btn-sec"; b.textContent=lbl;
