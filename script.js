@@ -1104,8 +1104,9 @@ function applyNormalUserExperience() {
   const greet = hr < 12 ? "Good morning ☀️" : (hr < 17 ? "Good afternoon 🌤️" : "Good evening 🌙");
   const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
-  document.title = "Daily Corner · Good Vibes";
-  setText("brand-name", "Daily Corner");
+  document.title = "World Atlas & Arcade";
+  setText("brand-name", "World Atlas & Arcade");
+  if (typeof renderNormalWorldHub === "function") renderNormalWorldHub();
   if (brandHeart) brandHeart.textContent = "✦";
   setText("lock-title", greet);
   setText("lock-eyebrow", "OCEAN BREEZE");
@@ -2498,7 +2499,7 @@ async function handleGoogleSignIn() {
         setSessionUnlocked(true);
         chatRole = "Ammu";
         showApp();
-        showToast("Welcome to Daily Corner! ✨");
+        showToast("Welcome to World Atlas & Arcade 🌍");
       }
     } catch (err) {
       if (errorEl) errorEl.textContent = (err && err.message) ? err.message : "Google Sign-In was canceled or failed.";
@@ -4783,3 +4784,601 @@ function initChatV2Extras() {
     });
   }
 }
+
+// ==========================================
+//  World Atlas Hub + 20 Time-Pass Games (Normal IDs)
+// ==========================================
+const WORLD_SPOTLIGHTS = [
+  { title: "Japan 🇯🇵", text: "Home to over 6,800 islands, bullet trains reaching 320 km/h, and more vending machines per person than anywhere else on Earth." },
+  { title: "Iceland 🇮🇸", text: "Runs nearly 100% on renewable geothermal and hydro energy — and has zero mosquitoes anywhere in the country." },
+  { title: "India 🇮🇳", text: "The birthplace of chess, zero, yoga, and the world's largest postal network, spanning over 155,000 post offices." },
+  { title: "Norway 🇳🇴", text: "In northern Norway, the Midnight Sun shines continuously for weeks in summer, followed by dazzling Northern Lights in winter." },
+  { title: "Peru 🇵🇪", text: "Machu Picchu sits 2,430 meters high in the Andes and was built without using mortar or modern steel tools." },
+  { title: "Australia 🇦🇺", text: "The Great Barrier Reef is the largest living structure on Earth and is visible even from space." },
+  { title: "Egypt 🇪🇬", text: "The Great Pyramid of Giza stood as the tallest man-made structure in the world for over 3,800 years." },
+  { title: "Canada 🇨🇦", text: "Holds more than 60% of all the lakes on planet Earth and the longest coastline of any country." },
+  { title: "Brazil 🇧🇷", text: "The Amazon Rainforest produces roughly 20% of the world's oxygen and shelters around 10% of all known species." },
+  { title: "Switzerland 🇨🇭", text: "Has four official languages and a rail network so punctual that trains average under a minute of delay." },
+  { title: "New Zealand 🇳🇿", text: "Its South Island is home to dramatic fjords, glaciers, and more sheep than human residents." },
+  { title: "Kenya 🇰🇪", text: "The Great Migration moves over 1.5 million wildebeest across the Serengeti and Maasai Mara every single year." }
+];
+
+const WORLD_FACT_CARDS = [
+  { cat: "Space", text: "A day on Venus is longer than a year on Venus — it spins slower than it orbits the Sun." },
+  { cat: "Oceans", text: "Over 80% of Earth's oceans remain completely unmapped, unobserved, and unexplored." },
+  { cat: "Science", text: "Lightning strikes Earth about 100 times every single second — over 8 million times a day." },
+  { cat: "Nature", text: "Honey never spoils. Archaeologists found 3,000-year-old edible honey inside Egyptian tombs." },
+  { cat: "Geography", text: "Russia spans 11 time zones — when it's morning on one side, it's night on the other." },
+  { cat: "Human Body", text: "Your brain uses about 20% of your body's total energy despite weighing only 2% of your body." },
+  { cat: "Animals", text: "Octopuses have three hearts and blue copper-based blood that keeps them warm in deep seas." },
+  { cat: "History", text: "Oxford University is older than the Aztec Empire — teaching began there in 1096." },
+  { cat: "Space", text: "One million Earths could easily fit inside the volume of the Sun." },
+  { cat: "Earth", text: "The Sahara Desert was actually a lush green landscape filled with lakes around 6,000 years ago." },
+  { cat: "Wildlife", text: "A group of flamingos is officially called a 'flamboyance'." },
+  { cat: "Tech", text: "The first 1 GB hard drive weighed over 250 kg — lighter smartphones now hold 1,000x more." }
+];
+
+const WORLD_TRIVIA = [
+  { q: "Which is the largest ocean on Earth?", opts: ["Atlantic", "Indian", "Pacific", "Arctic"], a: 2 },
+  { q: "Which planet is known as the Red Planet?", opts: ["Venus", "Mars", "Jupiter", "Saturn"], a: 1 },
+  { q: "What is the capital of Japan?", opts: ["Osaka", "Kyoto", "Tokyo", "Seoul"], a: 2 },
+  { q: "Which continent has the most countries?", opts: ["Asia", "Europe", "Africa", "South America"], a: 2 },
+  { q: "What gas do plants absorb from the air?", opts: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Helium"], a: 1 },
+  { q: "Which river is the longest in the world?", opts: ["Amazon", "Nile", "Ganga", "Danube"], a: 1 },
+  { q: "How many continents are there on Earth?", opts: ["5", "6", "7", "8"], a: 2 },
+  { q: "Which element has the symbol 'Au'?", opts: ["Silver", "Gold", "Iron", "Copper"], a: 1 }
+];
+
+const SCRAMBLE_WORDS = ["PLANET", "GALAXY", "OCEAN", "FOREST", "DESERT", "VOLCANO", "COMPASS", "ISLAND", "PYRAMID", "SCIENCE"];
+const HANGMAN_WORDS = ["INDIA", "JAPAN", "BRAZIL", "CANADA", "EGYPT", "FRANCE", "KENYA", "NORWAY", "MEXICO", "ITALY"];
+
+const GAMES_CATALOG = [
+  { id: "ttt", icon: "⭕", name: "Tic-Tac-Toe", desc: "Beat the smart CPU" },
+  { id: "snake", icon: "🐍", name: "Snake", desc: "Eat apples & grow" },
+  { id: "memory", icon: "🧠", name: "Memory Match", desc: "4×4 emoji pairs" },
+  { id: "guess", icon: "🔢", name: "Number Guess", desc: "Find 1–100 fast" },
+  { id: "rps", icon: "✊", name: "Rock Paper Scissors", desc: "Win streak vs CPU" },
+  { id: "math", icon: "➕", name: "Math Blitz", desc: "30s speed arithmetic" },
+  { id: "react", icon: "⚡", name: "Reaction Test", desc: "Measure your reflexes" },
+  { id: "scramble", icon: "🔤", name: "Word Scramble", desc: "Unscramble world words" },
+  { id: "flappy", icon: "🐦", name: "Flappy Dot", desc: "Tap to dodge pipes" },
+  { id: "mole", icon: "🐹", name: "Whack-a-Mole", desc: "20s tap frenzy" },
+  { id: "simon", icon: "🎨", name: "Simon Says", desc: "Repeat color pattern" },
+  { id: "g2048", icon: "🔲", name: "2048 Mini", desc: "Merge matching tiles" },
+  { id: "brick", icon: "🧱", name: "Brick Breaker", desc: "Bounce & clear bricks" },
+  { id: "mine", icon: "💣", name: "Minesweeper", desc: "6×6 safe grid" },
+  { id: "stroop", icon: "🌈", name: "Color Match", desc: "Ink vs word speed" },
+  { id: "hangman", icon: "🌍", name: "Hangman World", desc: "Guess the country" },
+  { id: "slide", icon: "🧩", name: "Sliding Puzzle", desc: "Order tiles 1–8" },
+  { id: "odd", icon: "👀", name: "Odd One Out", desc: "Spot the impostor" },
+  { id: "hilow", icon: "🃏", name: "Higher / Lower", desc: "Predict the next card" },
+  { id: "trivia", icon: "🎓", name: "World Trivia", desc: "Test your GK!" }
+];
+
+let nwFactOffset = 0;
+let nwActiveCleanup = null;
+
+function renderNormalWorldHub() {
+  const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
+    ? activeEdition.dateSeed
+    : getDailySeed();
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Good morning, Explorer ☀️" : (hr < 17 ? "Good afternoon, Explorer 🌤️" : "Good evening, Explorer 🌙");
+  const gEl = document.getElementById("nw-greeting");
+  if (gEl) gEl.textContent = greet;
+  const dEl = document.getElementById("nw-date-pill");
+  if (dEl) dEl.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
+
+  const spot = WORLD_SPOTLIGHTS[Math.abs(seed + nwFactOffset) % WORLD_SPOTLIGHTS.length];
+  const st = document.getElementById("nw-spot-title");
+  const sx = document.getElementById("nw-spot-text");
+  if (st) st.textContent = spot.title;
+  if (sx) sx.textContent = spot.text;
+
+  const nextBtn = document.getElementById("nw-next-fact-btn");
+  if (nextBtn && !nextBtn.dataset.bound) {
+    nextBtn.dataset.bound = "1";
+    nextBtn.addEventListener("click", () => {
+      nwFactOffset += 1;
+      renderNormalWorldHub();
+    });
+  }
+
+  const fGrid = document.getElementById("nw-facts-grid");
+  if (fGrid) {
+    fGrid.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const f = WORLD_FACT_CARDS[Math.abs(seed + nwFactOffset * 2 + i * 3) % WORLD_FACT_CARDS.length];
+      const card = document.createElement("div");
+      card.className = "nw-fact-card";
+      card.innerHTML = `<div class="nw-fact-cat">${f.cat}</div><p class="nw-fact-txt">${f.text}</p>`;
+      fGrid.appendChild(card);
+    }
+  }
+
+  const gGrid = document.getElementById("nw-games-grid");
+  if (gGrid && !gGrid.dataset.built) {
+    gGrid.dataset.built = "1";
+    GAMES_CATALOG.forEach(g => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nw-game-tile";
+      btn.innerHTML = `<span class="nw-tile-icon">${g.icon}</span><span class="nw-tile-name">${g.name}</span><span class="nw-tile-desc">${g.desc}</span>`;
+      btn.addEventListener("click", () => openNormalGame(g));
+      gGrid.appendChild(btn);
+    });
+  }
+
+  const modalClose = document.getElementById("nw-game-close");
+  const modal = document.getElementById("nw-game-modal");
+  if (modalClose && !modalClose.dataset.bound) {
+    modalClose.dataset.bound = "1";
+    modalClose.addEventListener("click", closeNormalGame);
+    if (modal) modal.addEventListener("click", e => { if (e.target === modal) closeNormalGame(); });
+  }
+}
+
+function closeNormalGame() {
+  if (typeof nwActiveCleanup === "function") { try { nwActiveCleanup(); } catch (e) {} nwActiveCleanup = null; }
+  const modal = document.getElementById("nw-game-modal");
+  if (modal) modal.classList.add("hidden");
+  const body = document.getElementById("nw-game-body");
+  if (body) body.innerHTML = "";
+}
+
+function openNormalGame(game) {
+  if (typeof nwActiveCleanup === "function") { try { nwActiveCleanup(); } catch (e) {} nwActiveCleanup = null; }
+  const modal = document.getElementById("nw-game-modal");
+  const title = document.getElementById("nw-game-title");
+  const body = document.getElementById("nw-game-body");
+  if (!modal || !body) return;
+  title.textContent = `${game.icon} ${game.name}`;
+  body.innerHTML = "";
+  modal.classList.remove("hidden");
+  const fn = NORMAL_GAME_RUNNERS[game.id];
+  if (fn) nwActiveCleanup = fn(body) || null;
+}
+
+const NORMAL_GAME_RUNNERS = {
+  // 1. Tic-Tac-Toe
+  ttt(body) {
+    let b = Array(9).fill(""), over = false;
+    const status = document.createElement("div"); status.className = "nw-stat"; status.textContent = "Your turn (X)";
+    const grid = document.createElement("div"); grid.className = "nw-ttt-grid";
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const check = () => {
+      for (const [a,c,d] of wins) if (b[a] && b[a]===b[c] && b[a]===b[d]) return b[a];
+      return b.includes("") ? null : "draw";
+    };
+    const render = () => {
+      grid.innerHTML = "";
+      b.forEach((v, i) => {
+        const btn = document.createElement("button"); btn.className = "nw-ttt-cell"; btn.textContent = v;
+        btn.onclick = () => {
+          if (over || b[i]) return;
+          b[i] = "X";
+          let w = check();
+          if (!w) {
+            const empty = b.map((x, idx) => x ? -1 : idx).filter(x => x >= 0);
+            if (empty.length) b[empty[Math.floor(Math.random()*empty.length)]] = "O";
+            w = check();
+          }
+          if (w) { over = true; status.textContent = w === "draw" ? "It's a Draw!" : (w === "X" ? "You Won! 🎉" : "CPU Won!"); }
+          render();
+        };
+        grid.appendChild(btn);
+      });
+    };
+    const rst = document.createElement("button"); rst.className = "nw-btn"; rst.textContent = "Restart";
+    rst.onclick = () => { b = Array(9).fill(""); over = false; status.textContent = "Your turn (X)"; render(); };
+    const top = document.createElement("div"); top.className = "nw-row"; top.append(status);
+    const bot = document.createElement("div"); bot.className = "nw-row"; bot.append(rst);
+    body.append(top, grid, bot); render();
+  },
+
+  // 2. Snake
+  snake(body) {
+    const c = document.createElement("canvas"); c.width = 260; c.height = 260; c.className = "nw-canvas";
+    const ctx = c.getContext("2d");
+    const sc = document.createElement("div"); sc.className = "nw-stat"; sc.textContent = "Score: 0";
+    let dir = {x:1,y:0}, snake = [{x:5,y:6}], food = {x:9,y:6}, score = 0, alive = true;
+    const sz = 20, cols = 13;
+    const placeFood = () => { food = { x: Math.floor(Math.random()*cols), y: Math.floor(Math.random()*cols) }; };
+    const step = () => {
+      if (!alive) return;
+      const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      if (h.x<0||h.y<0||h.x>=cols||h.y>=cols||snake.some(s=>s.x===h.x&&s.y===h.y)) { alive=false; sc.textContent=`Game Over · Score: ${score}`; return; }
+      snake.unshift(h);
+      if (h.x===food.x&&h.y===food.y) { score++; sc.textContent=`Score: ${score}`; placeFood(); } else snake.pop();
+      ctx.fillStyle="#0f172a"; ctx.fillRect(0,0,260,260);
+      ctx.fillStyle="#f43f5e"; ctx.fillRect(food.x*sz+2, food.y*sz+2, sz-4, sz-4);
+      ctx.fillStyle="#2dd4bf"; snake.forEach(s => ctx.fillRect(s.x*sz+1, s.y*sz+1, sz-2, sz-2));
+    };
+    const timer = setInterval(step, 170);
+    const setD = (x,y) => { if (x !== -dir.x || y !== -dir.y) dir={x,y}; };
+    const keyFn = e => { if(e.key==="ArrowUp")setD(0,-1); if(e.key==="ArrowDown")setD(0,1); if(e.key==="ArrowLeft")setD(-1,0); if(e.key==="ArrowRight")setD(1,0); };
+    document.addEventListener("keydown", keyFn);
+    const pad = document.createElement("div"); pad.className = "nw-row";
+    [["⬆️",0,-1],["⬅️",-1,0],["⬇️",0,1],["➡️",1,0]].forEach(([lbl,x,y])=>{
+      const b=document.createElement("button"); b.className="nw-btn-sec"; b.textContent=lbl; b.onclick=()=>setD(x,y); pad.append(b);
+    });
+    const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Restart";
+    rst.onclick=()=>{ snake=[{x:5,y:6}]; dir={x:1,y:0}; score=0; alive=true; sc.textContent="Score: 0"; placeFood(); };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(sc, rst);
+    body.append(top, c, pad); step();
+    return () => { clearInterval(timer); document.removeEventListener("keydown", keyFn); };
+  },
+
+  // 3. Memory Match 4x4
+  memory(body) {
+    const icons = ["🌍","🚀","⚡","🔥","🌊","🌋","🎯","🏆"];
+    let deck=[], first=null, lock=false, moves=0, pairs=0;
+    const st = document.createElement("div"); st.className="nw-stat";
+    const grid = document.createElement("div"); grid.className="nw-mem-grid";
+    const build = () => {
+      deck = [...icons,...icons].sort(()=>Math.random()-0.5); first=null; lock=false; moves=0; pairs=0;
+      st.textContent = "Moves: 0 · Pairs: 0/8"; grid.innerHTML="";
+      deck.forEach(em => {
+        const b = document.createElement("button"); b.className="nw-mem-cell"; b.textContent="?";
+        b.onclick = () => {
+          if (lock || b.classList.contains("open")) return;
+          b.classList.add("open"); b.textContent = em;
+          if (!first) { first = { b, em }; return; }
+          moves++;
+          if (first.em === em) { pairs++; first=null; st.textContent = pairs===8 ? `Won in ${moves} moves! 🎉` : `Moves: ${moves} · Pairs: ${pairs}/8`; }
+          else { lock=true; const p=first.b; first=null; setTimeout(()=>{ p.classList.remove("open"); p.textContent="?"; b.classList.remove("open"); b.textContent="?"; lock=false; }, 600); st.textContent=`Moves: ${moves} · Pairs: ${pairs}/8`; }
+        };
+        grid.appendChild(b);
+      });
+    };
+    const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Shuffle"; rst.onclick=build;
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st, rst);
+    body.append(top, grid); build();
+  },
+
+  // 4. Number Guess 1-100
+  guess(body) {
+    let target=1+Math.floor(Math.random()*100), tries=0;
+    const msg=document.createElement("p"); msg.textContent="Guess a secret number between 1 and 100!";
+    const inp=document.createElement("input"); inp.type="number"; inp.min=1; inp.max=100; inp.className="nw-input"; inp.placeholder="Enter 1–100";
+    const btn=document.createElement("button"); btn.className="nw-btn"; btn.textContent="Check Guess";
+    const rst=document.createElement("button"); rst.className="nw-btn-sec"; rst.textContent="New Number";
+    btn.onclick=()=>{
+      const v=Number(inp.value); if(!v) return; tries++;
+      msg.textContent = v===target ? `Spot on! ${target} in ${tries} tries! 🎉` : (v<target ? "Too low ⬆️ Try higher!" : "Too high ⬇️ Try lower!");
+    };
+    rst.onclick=()=>{ target=1+Math.floor(Math.random()*100); tries=0; inp.value=""; msg.textContent="New number picked! Guess 1–100."; };
+    const row=document.createElement("div"); row.className="nw-row"; row.append(btn, rst);
+    body.append(msg, inp, row);
+  },
+
+  // 5. Rock Paper Scissors
+  rps(body) {
+    let wins=0, losses=0;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Wins: 0 · Losses: 0";
+    const out=document.createElement("p"); out.style.textAlign="center"; out.textContent="Pick your move!";
+    const row=document.createElement("div"); row.className="nw-row";
+    const opts=["Rock ✊","Paper ✋","Scissors ✌️"];
+    opts.forEach((lbl, i)=>{
+      const b=document.createElement("button"); b.className="nw-btn"; b.textContent=lbl;
+      b.onclick=()=>{
+        const cpu=Math.floor(Math.random()*3);
+        const res = i===cpu ? "Draw!" : ((i===0&&cpu===2)||(i===1&&cpu===0)||(i===2&&cpu===1) ? "You Win! 🎉" : "CPU Wins!");
+        if(res.startsWith("You")) wins++; else if(res.startsWith("CPU")) losses++;
+        st.textContent=`Wins: ${wins} · Losses: ${losses}`;
+        out.textContent=`You: ${opts[i]} · CPU: ${opts[cpu]} → ${res}`;
+      };
+      row.append(b);
+    });
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    body.append(top, out, row);
+  },
+
+  // 6. Math Blitz (30s)
+  math(body) {
+    let score=0, time=30, ans=0, timer=null;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Score: 0 · Time: 30s";
+    const q=document.createElement("h2"); q.style.textAlign="center"; q.textContent="Tap Start!";
+    const inp=document.createElement("input"); inp.type="number"; inp.className="nw-input"; inp.placeholder="Answer...";
+    const go=document.createElement("button"); go.className="nw-btn"; go.textContent="Start Blitz";
+    const sub=document.createElement("button"); sub.className="nw-btn-sec"; sub.textContent="Submit"; sub.disabled=true;
+    const nextQ=()=>{ const a=2+Math.floor(Math.random()*15), b=2+Math.floor(Math.random()*15), op=["+","-","×"][Math.floor(Math.random()*3)]; ans=op==="+"?a+b:(op==="-"?a-b:a*b); q.textContent=`${a} ${op} ${b} = ?`; inp.value=""; inp.focus(); };
+    sub.onclick=()=>{ if(Number(inp.value)===ans){ score++; st.textContent=`Score: ${score} · Time: ${time}s`; nextQ(); } else q.textContent += " (try again)"; };
+    inp.onkeydown=e=>{ if(e.key==="Enter"&&!sub.disabled) sub.click(); };
+    go.onclick=()=>{
+      score=0; time=30; sub.disabled=false; go.disabled=true; nextQ();
+      clearInterval(timer);
+      timer=setInterval(()=>{ time--; st.textContent=`Score: ${score} · Time: ${time}s`; if(time<=0){ clearInterval(timer); sub.disabled=true; go.disabled=false; q.textContent=`Done! Score: ${score} 🎉`; } },1000);
+    };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    const row=document.createElement("div"); row.className="nw-row"; row.append(go, sub);
+    body.append(top, q, inp, row);
+    return ()=>clearInterval(timer);
+  },
+
+  // 7. Reaction Test
+  react(body) {
+    let state="idle", start=0, to=null;
+    const box=document.createElement("button");
+    box.style.cssText="width:100%;height:150px;border:none;border-radius:16px;font-size:1.1rem;font-weight:800;color:#fff;background:#0f4c81;cursor:pointer;";
+    box.textContent="Tap to Start";
+    box.onclick=()=>{
+      if(state==="idle"||state==="done"){
+        state="wait"; box.style.background="#dc2626"; box.textContent="Wait for GREEN...";
+        to=setTimeout(()=>{ state="go"; start=performance.now(); box.style.background="#16a34a"; box.textContent="TAP NOW!"; }, 1200+Math.random()*2500);
+      } else if(state==="wait"){ clearTimeout(to); state="done"; box.style.background="#475569"; box.textContent="Too early! Tap to retry"; }
+      else if(state==="go"){ const ms=Math.round(performance.now()-start); state="done"; box.style.background="#0284c7"; box.textContent=`${ms} ms! ⚡ Tap to retry`; }
+    };
+    body.append(box);
+    return ()=>clearTimeout(to);
+  },
+
+  // 8. Word Scramble
+  scramble(body) {
+    let word="", score=0;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Score: 0";
+    const sc=document.createElement("h2"); sc.style.cssText="text-align:center;letter-spacing:0.16em;";
+    const inp=document.createElement("input"); inp.className="nw-input"; inp.placeholder="Type the word...";
+    const msg=document.createElement("p"); msg.style.textAlign="center";
+    const next=()=>{ word=SCRAMBLE_WORDS[Math.floor(Math.random()*SCRAMBLE_WORDS.length)]; sc.textContent=word.split("").sort(()=>Math.random()-0.5).join(""); inp.value=""; msg.textContent=""; };
+    const chk=document.createElement("button"); chk.className="nw-btn"; chk.textContent="Check";
+    chk.onclick=()=>{ if(inp.value.trim().toUpperCase()===word){ score++; st.textContent=`Score: ${score}`; msg.textContent=`Correct! (${word}) 🎉`; setTimeout(next,700); } else msg.textContent="Try again!"; };
+    const skp=document.createElement("button"); skp.className="nw-btn-sec"; skp.textContent="Skip"; skp.onclick=next;
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    const row=document.createElement("div"); row.className="nw-row"; row.append(chk, skp);
+    body.append(top, sc, inp, msg, row); next();
+  },
+
+  // 9. Flappy Dot
+  flappy(body) {
+    const c=document.createElement("canvas"); c.width=260; c.height=240; c.className="nw-canvas";
+    const ctx=c.getContext("2d");
+    const sc=document.createElement("div"); sc.className="nw-stat"; sc.textContent="Tap canvas to fly! Score: 0";
+    let y=120, vy=0, px=260, py=80, score=0, alive=true;
+    const loop=setInterval(()=>{
+      if(!alive) return;
+      vy+=0.45; y+=vy; px-=3;
+      if(px<-30){ px=260; py=30+Math.random()*110; score++; sc.textContent=`Score: ${score}`; }
+      if(y<0||y>240||(px<68&&px>22&&(y<py||y>py+78))){ alive=false; sc.textContent=`Game Over · Score: ${score}`; }
+      ctx.fillStyle="#0f172a"; ctx.fillRect(0,0,260,240);
+      ctx.fillStyle="#0d9488"; ctx.fillRect(px,0,30,py); ctx.fillRect(px,py+78,30,240);
+      ctx.fillStyle="#facc15"; ctx.beginPath(); ctx.arc(50,y,9,0,Math.PI*2); ctx.fill();
+    }, 30);
+    c.onpointerdown=()=>{ if(alive) vy=-6.5; else { y=120; vy=0; px=260; score=0; alive=true; sc.textContent="Score: 0"; } };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(sc);
+    body.append(top, c);
+    return ()=>clearInterval(loop);
+  },
+
+  // 10. Whack-a-Mole (20s)
+  mole(body) {
+    let score=0, time=20, active=-1, t1=null, t2=null;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Score: 0 · 20s";
+    const grid=document.createElement("div"); grid.className="nw-ttt-grid";
+    const cells=[];
+    for(let i=0;i<9;i++){
+      const b=document.createElement("button"); b.className="nw-ttt-cell";
+      b.onclick=()=>{ if(i===active){ score++; active=-1; b.textContent=""; st.textContent=`Score: ${score} · ${time}s`; } };
+      cells.push(b); grid.append(b);
+    }
+    const go=document.createElement("button"); go.className="nw-btn"; go.textContent="Start 20s";
+    go.onclick=()=>{
+      score=0; time=20; clearInterval(t1); clearInterval(t2);
+      t1=setInterval(()=>{ cells.forEach(c=>c.textContent=""); active=Math.floor(Math.random()*9); cells[active].textContent="🐹"; }, 650);
+      t2=setInterval(()=>{ time--; st.textContent=`Score: ${score} · ${time}s`; if(time<=0){ clearInterval(t1); clearInterval(t2); cells.forEach(c=>c.textContent=""); active=-1; st.textContent=`Time! Score: ${score} 🎉`; } },1000);
+    };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st, go);
+    body.append(top, grid);
+    return ()=>{ clearInterval(t1); clearInterval(t2); };
+  },
+
+  // 11. Simon Says
+  simon(body) {
+    const colors=["#ef4444","#3b82f6","#22c55e","#eab308"];
+    let seq=[], user=[], playing=false;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Tap Start";
+    const grid=document.createElement("div"); grid.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:220px;margin:12px auto;";
+    const btns=colors.map((col,i)=>{
+      const b=document.createElement("button");
+      b.style.cssText=`height:82px;border:none;border-radius:14px;background:${col};opacity:0.7;cursor:pointer;`;
+      b.onclick=()=>{
+        if(playing||seq.length===0) return;
+        flash(i); user.push(i);
+        if(user[user.length-1]!==seq[user.length-1]){ st.textContent=`Wrong! Level ${seq.length}`; seq=[]; return; }
+        if(user.length===seq.length){ st.textContent=`Nice! Next round...`; setTimeout(addRound, 650); }
+      };
+      grid.append(b); return b;
+    });
+    const flash=i=>{ btns[i].style.opacity="1"; btns[i].style.transform="scale(1.06)"; setTimeout(()=>{ btns[i].style.opacity="0.7"; btns[i].style.transform="scale(1)"; }, 300); };
+    const addRound=()=>{ user=[]; seq.push(Math.floor(Math.random()*4)); st.textContent=`Level ${seq.length} — Watch!`; playing=true; seq.forEach((v,idx)=>setTimeout(()=>flash(v), idx*550+200)); setTimeout(()=>{ playing=false; st.textContent=`Level ${seq.length} — Your turn!`; }, seq.length*550+350); };
+    const go=document.createElement("button"); go.className="nw-btn"; go.textContent="Start"; go.onclick=()=>{ seq=[]; addRound(); };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st, go);
+    body.append(top, grid);
+  },
+
+  // 12. 2048 Mini (4x4)
+  g2048(body) {
+    let g=Array(16).fill(0);
+    const grid=document.createElement("div"); grid.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#cbd5e1;padding:6px;border-radius:12px;margin:10px auto;max-width:260px;";
+    const add=()=>{ const e=g.map((v,i)=>v===0?i:-1).filter(i=>i>=0); if(e.length) g[e[Math.floor(Math.random()*e.length)]]=Math.random()<0.9?2:4; };
+    const draw=()=>{ grid.innerHTML=""; g.forEach(v=>{ const d=document.createElement("div"); d.style.cssText=`height:54px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:1.1rem;background:${v?`hsl(${200+(Math.log2(v)*18)%160},70%,${v>16?42:82}%)`:"#f1f5f9"};color:${v>16?"#fff":"#0f172a"};`; d.textContent=v||""; grid.append(d); }); };
+    const slide=row=>{ let a=row.filter(Boolean); for(let i=0;i<a.length-1;i++){ if(a[i]===a[i+1]){ a[i]*=2; a.splice(i+1,1); } } while(a.length<4) a.push(0); return a; };
+    const move=dir=>{
+      const old=g.join(",");
+      if(dir==="L") for(let r=0;r<4;r++) g.splice(r*4,4,...slide(g.slice(r*4,r*4+4)));
+      if(dir==="R") for(let r=0;r<4;r++) g.splice(r*4,4,...slide(g.slice(r*4,r*4+4).reverse()).reverse());
+      if(dir==="U") for(let c=0;c<4;c++){ const col=slide([g[c],g[c+4],g[c+8],g[c+12]]); [0,4,8,12].forEach((o,i)=>g[c+o]=col[i]); }
+      if(dir==="D") for(let c=0;c<4;c++){ const col=slide([g[c],g[c+4],g[c+8],g[c+12]].reverse()).reverse(); [0,4,8,12].forEach((o,i)=>g[c+o]=col[i]); }
+      if(g.join(",")!==old) add(); draw();
+    };
+    const pad=document.createElement("div"); pad.className="nw-row";
+    [["⬆️","U"],["⬅️","L"],["⬇️","D"],["➡️","R"]].forEach(([lbl,d])=>{ const b=document.createElement("button"); b.className="nw-btn-sec"; b.textContent=lbl; b.onclick=()=>move(d); pad.append(b); });
+    const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Reset"; rst.onclick=()=>{ g=Array(16).fill(0); add(); add(); draw(); };
+    add(); add(); draw();
+    const bot=document.createElement("div"); bot.className="nw-row"; bot.append(rst);
+    body.append(grid, pad, bot);
+  },
+
+  // 13. Brick Breaker
+  brick(body) {
+    const c=document.createElement("canvas"); c.width=260; c.height=220; c.className="nw-canvas";
+    const ctx=c.getContext("2d");
+    const sc=document.createElement("div"); sc.className="nw-stat"; sc.textContent="Move finger/mouse! Score: 0";
+    let px=100, bx=130, by=160, dx=2.6, dy=-2.8, score=0, alive=true;
+    let bricks=[]; for(let r=0;r<3;r++) for(let col=0;col<5;col++) bricks.push({x:col*50+8,y:r*20+20,ok:true});
+    const loop=setInterval(()=>{
+      if(!alive) return;
+      bx+=dx; by+=dy;
+      if(bx<6||bx>254) dx=-dx; if(by<6) dy=-dy;
+      if(by>198&&bx>px&&bx<px+60) dy=-Math.abs(dy);
+      if(by>220){ alive=false; sc.textContent=`Game Over · Score: ${score}`; }
+      bricks.forEach(b=>{ if(b.ok&&bx>b.x&&bx<b.x+44&&by>b.y&&by<b.y+14){ b.ok=false; dy=-dy; score++; sc.textContent=`Score: ${score}`; } });
+      if(bricks.every(b=>!b.ok)){ alive=false; sc.textContent="All Cleared! 🎉"; }
+      ctx.fillStyle="#0f172a"; ctx.fillRect(0,0,260,220);
+      bricks.forEach(b=>{ if(b.ok){ ctx.fillStyle="#38bdf8"; ctx.fillRect(b.x,b.y,44,14); } });
+      ctx.fillStyle="#2dd4bf"; ctx.fillRect(px,202,60,8);
+      ctx.fillStyle="#facc15"; ctx.beginPath(); ctx.arc(bx,by,6,0,Math.PI*2); ctx.fill();
+    }, 24);
+    c.onpointermove=e=>{ const r=c.getBoundingClientRect(); px=Math.max(0,Math.min(200,((e.clientX-r.left)/r.width)*260-30)); };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(sc);
+    body.append(top, c);
+    return ()=>clearInterval(loop);
+  },
+
+  // 14. Minesweeper Mini (6x6)
+  mine(body) {
+    const N=6, mines=new Set(); while(mines.size<6) mines.add(Math.floor(Math.random()*N*N));
+    let over=false, opened=0;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="6 mines hidden";
+    const grid=document.createElement("div"); grid.style.cssText="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:250px;margin:10px auto;";
+    for(let i=0;i<N*N;i++){
+      const b=document.createElement("button"); b.style.cssText="height:36px;border:none;border-radius:6px;background:#cbd5e1;font-weight:800;cursor:pointer;";
+      b.onclick=()=>{
+        if(over||b.disabled) return;
+        if(mines.has(i)){ b.textContent="💣"; b.style.background="#ef4444"; over=true; st.textContent="BOOM! Game Over"; return; }
+        const r=Math.floor(i/N), c=i%N; let cnt=0;
+        for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const nr=r+dr,nc=c+dc; if(nr>=0&&nr<N&&nc>=0&&nc<N&&mines.has(nr*N+nc)) cnt++; }
+        b.disabled=true; b.style.background="#e0f2fe"; b.textContent=cnt||""; opened++;
+        if(opened===N*N-mines.size){ over=true; st.textContent="You Cleared It! 🎉"; }
+      };
+      grid.append(b);
+    }
+    const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="New Board"; rst.onclick=()=>openNormalGame(GAMES_CATALOG.find(g=>g.id==="mine"));
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st, rst);
+    body.append(top, grid);
+  },
+
+  // 15. Color Match (Stroop)
+  stroop(body) {
+    const names=["RED","BLUE","GREEN","GOLD"], vals=["#dc2626","#2563eb","#16a34a","#ca8a04"];
+    let score=0, target=0;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Tap the TEXT COLOR (not the word)! Score: 0";
+    const word=document.createElement("h1"); word.style.cssText="text-align:center;margin:14px 0;";
+    const next=()=>{ const w=Math.floor(Math.random()*4); target=Math.floor(Math.random()*4); word.textContent=names[w]; word.style.color=vals[target]; };
+    const row=document.createElement("div"); row.className="nw-row";
+    names.forEach((n,i)=>{ const b=document.createElement("button"); b.className="nw-btn"; b.style.background=vals[i]; b.textContent=n; b.onclick=()=>{ if(i===target){ score++; st.textContent=`Score: ${score}`; } else { score=Math.max(0,score-1); st.textContent=`Oops! Score: ${score}`; } next(); }; row.append(b); });
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    body.append(top, word, row); next();
+  },
+
+  // 16. Hangman World
+  hangman(body) {
+    const word=HANGMAN_WORDS[Math.floor(Math.random()*HANGMAN_WORDS.length)];
+    let guessed=new Set(), left=6;
+    const st=document.createElement("div"); st.className="nw-stat";
+    const disp=document.createElement("h2"); disp.style.cssText="text-align:center;letter-spacing:0.25em;";
+    const alpha=document.createElement("div"); alpha.style.cssText="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px;";
+    const update=()=>{
+      disp.textContent=word.split("").map(ch=>guessed.has(ch)?ch:"_").join(" ");
+      const won=word.split("").every(ch=>guessed.has(ch));
+      st.textContent=won?`You Won! (${word}) 🎉`:(left<=0?`Lost! Word: ${word}`:`Lives left: ${left}`);
+    };
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(ch=>{
+      const b=document.createElement("button"); b.className="nw-btn-sec"; b.style.padding="6px 8px"; b.textContent=ch;
+      b.onclick=()=>{ if(left<=0||guessed.has(ch)) return; guessed.add(ch); b.disabled=true; if(!word.includes(ch)) left--; update(); };
+      alpha.append(b);
+    });
+    const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="New Country"; rst.onclick=()=>openNormalGame(GAMES_CATALOG.find(g=>g.id==="hangman"));
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st, rst);
+    body.append(top, disp, alpha); update();
+  },
+
+  // 17. Sliding Puzzle (3x3)
+  slide(body) {
+    let tiles=[1,2,3,4,5,6,7,0,8];
+    for(let i=0;i<25;i++){ const z=tiles.indexOf(0), nb=[z-1,z+1,z-3,z+3].filter(n=>n>=0&&n<9&&(Math.abs(n%3-z%3)+Math.abs(Math.floor(n/3)-Math.floor(z/3))===1)); const p=nb[Math.floor(Math.random()*nb.length)]; [tiles[z],tiles[p]]=[tiles[p],tiles[z]]; }
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Order tiles 1 → 8!";
+    const grid=document.createElement("div"); grid.className="nw-ttt-grid";
+    const draw=()=>{
+      grid.innerHTML="";
+      tiles.forEach((v,i)=>{
+        const b=document.createElement("button"); b.className="nw-ttt-cell"; b.textContent=v||"";
+        if(!v) b.style.background="transparent";
+        b.onclick=()=>{ const z=tiles.indexOf(0); if(Math.abs(i%3-z%3)+Math.abs(Math.floor(i/3)-Math.floor(z/3))===1){ [tiles[z],tiles[i]]=[tiles[i],tiles[z]]; if(tiles.join("")==="123456780") st.textContent="Solved! 🎉"; draw(); } };
+        grid.append(b);
+      });
+    };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    body.append(top, grid); draw();
+  },
+
+  // 18. Odd One Out
+  odd(body) {
+    const sets=[["😀","😃"],["🍎","🍅"],["🌙","🌛"],["🐶","🦊"],["⚽","🏀"],["⭐","🌟"]];
+    let level=1;
+    const st=document.createElement("div"); st.className="nw-stat";
+    const grid=document.createElement("div"); grid.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px auto;max-width:260px;";
+    const next=()=>{
+      st.textContent=`Level ${level} — Spot the different one!`; grid.innerHTML="";
+      const [a,b]=sets[Math.floor(Math.random()*sets.length)];
+      const idx=Math.floor(Math.random()*16);
+      for(let i=0;i<16;i++){
+        const btn=document.createElement("button"); btn.style.cssText="height:54px;font-size:1.5rem;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;cursor:pointer;";
+        btn.textContent=i===idx?b:a;
+        btn.onclick=()=>{ if(i===idx){ level++; next(); } else st.textContent="Nope! Look closer 👀"; };
+        grid.append(btn);
+      }
+    };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    body.append(top, grid); next();
+  },
+
+  // 19. Higher or Lower
+  hilow(body) {
+    let cur=1+Math.floor(Math.random()*100), streak=0;
+    const st=document.createElement("div"); st.className="nw-stat"; st.textContent="Streak: 0";
+    const num=document.createElement("h1"); num.style.cssText="text-align:center;font-size:3rem;margin:10px 0;"; num.textContent=cur;
+    const msg=document.createElement("p"); msg.style.textAlign="center"; msg.textContent="Will the next number (1–100) be Higher or Lower?";
+    const play=wantHi=>{
+      const nxt=1+Math.floor(Math.random()*100);
+      const ok=(wantHi&&nxt>=cur)||(!wantHi&&nxt<=cur);
+      if(ok){ streak++; msg.textContent=`Yes! ${cur} → ${nxt} 🎉`; } else { streak=0; msg.textContent=`Oops! ${cur} → ${nxt}`; }
+      cur=nxt; num.textContent=cur; st.textContent=`Streak: ${streak}`;
+    };
+    const row=document.createElement("div"); row.className="nw-row";
+    const hi=document.createElement("button"); hi.className="nw-btn"; hi.textContent="Higher ⬆️"; hi.onclick=()=>play(true);
+    const lo=document.createElement("button"); lo.className="nw-btn-sec"; lo.textContent="Lower ⬇️"; lo.onclick=()=>play(false);
+    row.append(hi, lo);
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    body.append(top, num, msg, row);
+  },
+
+  // 20. World Trivia Quiz
+  trivia(body) {
+    let i=0, score=0;
+    const st=document.createElement("div"); st.className="nw-stat";
+    const q=document.createElement("h3"); q.style.textAlign="center";
+    const opts=document.createElement("div"); opts.style.cssText="display:flex;flex-direction:column;gap:8px;margin-top:10px;";
+    const show=()=>{
+      if(i>=WORLD_TRIVIA.length){ st.textContent=`Final Score: ${score}/${WORLD_TRIVIA.length} 🏆`; q.textContent="Quiz Complete!"; opts.innerHTML=""; const rst=document.createElement("button"); rst.className="nw-btn"; rst.textContent="Play Again"; rst.onclick=()=>{ i=0; score=0; show(); }; opts.append(rst); return; }
+      const item=WORLD_TRIVIA[i]; st.textContent=`Q${i+1}/${WORLD_TRIVIA.length} · Score: ${score}`; q.textContent=item.q; opts.innerHTML="";
+      item.opts.forEach((lbl, idx)=>{
+        const b=document.createElement("button"); b.className="nw-btn-sec"; b.textContent=lbl;
+        b.onclick=()=>{ if(idx===item.a) score++; i++; show(); };
+        opts.append(b);
+      });
+    };
+    const top=document.createElement("div"); top.className="nw-row"; top.append(st);
+    body.append(top, q, opts); show();
+  }
+};
