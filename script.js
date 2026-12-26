@@ -1145,6 +1145,7 @@ function applyChatVisibility() {
 }
 
 function showApp() {
+  setTimeout(() => { if (typeof initSpecialDailyWorld === "function") initSpecialDailyWorld(); }, 80);
   applyChatVisibility();
   document.getElementById("lock-screen").classList.add("hidden");
   const idScreen = document.getElementById("identity-screen");
@@ -6387,4 +6388,89 @@ if (document.readyState === "loading") {
 } else {
   initFunCornerFullscreen();
   initGlobalLanguageSelector();
+}
+
+
+
+/* === Special ID "THE DAILY WORLD" Newspaper (v44) === */
+let spNewsCat = "IN";
+let spNewsLoadedKey = "";
+
+async function loadSpecialDailyWorld(countryCode) {
+  const code = (countryCode && COUNTRY_NEWSPAPERS[countryCode]) ? countryCode : spNewsCat;
+  spNewsCat = COUNTRY_NEWSPAPERS[code] ? code : "IN";
+  const cfg = COUNTRY_NEWSPAPERS[spNewsCat];
+
+  const feed = document.getElementById("sp-paper-feed");
+  const status = document.getElementById("sp-paper-status");
+  const pDate = document.getElementById("sp-paper-date");
+  const pEd = document.getElementById("sp-paper-edition");
+  if (!feed) return;
+
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (pDate) pDate.textContent = todayStr;
+  if (pEd) pEd.textContent = cfg.flagName;
+
+  feed.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} edition...</div>`;
+  try {
+    const items = await fetchRssHeadlines(cfg.rss, 10);
+    if (!items.length) throw new Error("Empty");
+    const fmtTime = (pd) => {
+      if (!pd) return todayStr;
+      const d = new Date(pd);
+      return isNaN(d.getTime()) ? todayStr : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    };
+    const lead = items[0];
+    const rest = items.slice(1, 7);
+    const leadHtml = `
+      <article class="nw-lead-story">
+        <div class="nw-lead-kicker">FRONT PAGE · ${lead.source}</div>
+        <h3 class="nw-lead-title">${lead.title}</h3>
+        <p class="nw-lead-excerpt">${lead.desc.slice(0, 240)}${lead.desc.length > 240 ? "…" : ""}</p>
+        <div class="nw-story-footer">
+          <span>${fmtTime(lead.pubDate)}</span>
+          <a class="nw-read-link" href="${lead.link}" target="_blank" rel="noopener noreferrer">Read full story →</a>
+        </div>
+      </article>
+    `;
+    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => `
+      <article class="nw-col-story">
+        <div>
+          <h4 class="nw-col-title">${it.title}</h4>
+          <p class="nw-col-excerpt">${it.desc.slice(0, 140)}${it.desc.length > 140 ? "…" : ""}</p>
+        </div>
+        <div class="nw-story-footer">
+          <span>${it.source}</span>
+          <a class="nw-read-link" href="${it.link}" target="_blank" rel="noopener noreferrer">Read →</a>
+        </div>
+      </article>
+    `).join("") + `</div>`;
+    feed.innerHTML = leadHtml + colsHtml;
+    if (status) status.textContent = `${cfg.flagName} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} edition right now. Tap ↻ to retry.</div>`;
+  }
+}
+
+function initSpecialDailyWorld() {
+  if (document.body.classList.contains("normal-user-mode")) return;
+  const rBtn = document.getElementById("sp-paper-refresh");
+  if (rBtn && !rBtn.dataset.bound) {
+    rBtn.dataset.bound = "1";
+    rBtn.addEventListener("click", () => loadSpecialDailyWorld(spNewsCat));
+  }
+  document.querySelectorAll("#sp-country-news-tabs .nw-chip").forEach(chip => {
+    if (chip.dataset.bound) return;
+    chip.dataset.bound = "1";
+    chip.addEventListener("click", () => {
+      const code = chip.getAttribute("data-sp-country") || "IN";
+      document.querySelectorAll("#sp-country-news-tabs .nw-chip").forEach(c => c.classList.toggle("active", c === chip));
+      loadSpecialDailyWorld(code);
+    });
+  });
+  const dayKey = new Date().toISOString().slice(0, 10);
+  if (spNewsLoadedKey !== dayKey) {
+    spNewsLoadedKey = dayKey;
+    loadSpecialDailyWorld(spNewsCat);
+  }
 }
