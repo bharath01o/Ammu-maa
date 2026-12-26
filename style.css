@@ -3287,3 +3287,181 @@ html, body {
   0%, 100% { transform: scale(1); }
   45% { transform: scale(1.025); }
 }
+
+/* Chat v2 Upgrades: Search, Date Pills, Reactions, Quote Replies, Scroll-to-Bottom */
+.chat-messages-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-messages-wrap .chat-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.chat-scroll-bottom {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--accent-dark, #1e293b);
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+}
+.chat-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.chat-search-input {
+  flex: 1;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.88rem;
+  outline: none;
+  background: #fff;
+  color: #1f2937;
+}
+.chat-search-clear {
+  border: none;
+  background: transparent;
+  font-size: 1.25rem;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.chat-date-divider {
+  align-self: center;
+  margin: 10px auto 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #4b5563;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+.msg-reply-quote {
+  border-left: 3px solid var(--accent, #e11d48);
+  background: rgba(0, 0, 0, 0.055);
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  font-size: 0.78rem;
+  color: rgba(31, 41, 55, 0.82);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg-row.mine .msg-reply-quote {
+  background: rgba(255, 255, 255, 0.22);
+  border-left-color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.94);
+}
+.msg-reactions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: -6px;
+  margin-bottom: 4px;
+  padding: 0 4px;
+}
+.msg-row.mine .msg-reactions-row {
+  justify-content: flex-end;
+}
+.msg-reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.msg-reaction-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.msg-react-btn {
+  border: none;
+  background: transparent;
+  font-size: 1.35rem;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 999px;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.msg-react-btn:active {
+  transform: scale(1.28);
+  background: rgba(255, 255, 255, 0.8);
+}
+.chat-reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+.chat-reply-bar-accent {
+  width: 3px;
+  align-self: stretch;
+  border-radius: 3px;
+  background: var(--accent, #e11d48);
+}
+.chat-reply-bar-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-reply-bar-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--accent-dark, var(--accent));
+}
+.chat-reply-bar-text {
+  font-size: 0.82rem;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-reply-cancel {
+  border: none;
+  background: transparent;
+  font-size: 1.25rem;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.special-chat-hidden {
+  display: none !important;
+}
