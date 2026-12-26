@@ -3465,3 +3465,50 @@ html, body {
 .special-chat-hidden {
   display: none !important;
 }
+
+/* ==========================================
+   Normal User Interface (Ocean Slate / Teal Theme)
+   Shown only to non-Special Google IDs
+   ========================================== */
+body.normal-user-mode {
+  --bg-top: #eef6fb;
+  --bg-mid: #e2eff7;
+  --bg-bottom: #d9eaf5;
+  --glow-1: #bae6fd;
+  --glow-2: #c7d2fe;
+  --accent: #0284c7;
+  --accent-dark: #0f4c81;
+  --accent-soft: #e0f2fe;
+  --btn-a: #0284c7;
+  --btn-b: #0f766e;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-soft: #64748b;
+  --border: rgba(15, 76, 129, 0.16);
+  --border-strong: rgba(15, 76, 129, 0.30);
+}
+body.normal-user-mode .couple-scene-wrap {
+  display: none !important;
+}
+body.normal-user-mode .brand-heart {
+  color: #0284c7;
+}
+body.normal-user-mode .songs-drawer .chat-header,
+body.normal-user-mode #songs-drawer .chat-header {
+  background: linear-gradient(135deg, #0f172a 0%, #0f4c81 60%, #0f766e 100%) !important;
+  color: #f8fafc !important;
+}
+body.normal-user-mode #songs-drawer .chat-title,
+body.normal-user-mode #songs-drawer .chat-subtitle {
+  color: #f8fafc !important;
+}
+body.normal-user-mode #songs-drawer .song-card,
+body.normal-user-mode #songs-drawer .songs-list > div {
+  border-color: rgba(2, 132, 199, 0.18);
+  background: rgba(255, 255, 255, 0.96);
+}
+body.normal-user-mode #songs-drawer .primary-btn,
+body.normal-user-mode #songs-drawer .song-play-btn {
+  background: linear-gradient(135deg, #0284c7 0%, #0f766e 100%) !important;
+  color: #fff !important;
+}
