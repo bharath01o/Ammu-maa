@@ -364,9 +364,11 @@ const GREETING_ENDINGS = [
   "Ammu", "my love", "sweetheart", "Ammu ✨", "my favorite person",
   "beautiful", "Ammu 💕", "sunshine", "my heart", "Ammu 🌸"
 ];
-const GREETING_TAGS = [
-  "☀️", "🌸", "💕", "✨", "🌷", "💖", "🌙", "☕", "🦋", "💗"
-];
+const GREETING_TAGS = {
+  morning: ["☀️", "🌸", "☕", "✨", "🌷", "🦋", "💕"],
+  afternoon: ["🌤️", "✨", "💖", "🌸", "💕", "🦋", "💗"],
+  evening: ["🌙", "✨", "💖", "💫", "💕", "🌟", "💗"]
+};
 
 const MOOD_PARTS = {
   smile: {
@@ -848,7 +850,7 @@ function getTimeGreeting() {
   else if (hour >= 12 && hour < 17) slot = "afternoon";
   const opener = pickFrom(GREETING_OPENERS[slot], seed, 3);
   const ending = pickFrom(GREETING_ENDINGS, seed, 7);
-  const tag = pickFrom(GREETING_TAGS, seed, 11);
+  const tag = pickFrom(GREETING_TAGS[slot], seed, 11);
   return `${opener}, ${ending} ${tag}`.trim();
 }
 
@@ -4259,6 +4261,7 @@ function initMemoryGame() {
 }
 
 function initFunCorner() {
+  initCornerBox();
   initFunTabs();
   initScratchCard();
   initSpinWheel();
@@ -4267,4 +4270,73 @@ function initFunCorner() {
   initFunQuiz();
   initTruthOrDare();
   initFortuneCookie();
+}
+
+// ==========================================
+//  Daily Box Below "Our Little Corner"
+// ==========================================
+const CORNER_BADGES = [
+  "✨ Today's Vibe", "💌 Pocket Note", "🌸 Soft Reminder", "💖 Just for You",
+  "🌷 Little Note", "☀️ Daily Warmth", "🌙 Sweet Thought", "🦋 Tiny Smile"
+];
+const CORNER_OPENERS = [
+  "Today is a gentle day to remember:", "Just popping in to say:", "Hold onto this thought today:",
+  "A tiny pocket note for you:", "Between you and me today:", "Right here, right now:"
+];
+const CORNER_MESSAGES = [
+  "you're my favorite person in the whole world.",
+  "your smile makes every single day brighter.",
+  "I'm quietly cheering for you every hour.",
+  "you deserve soft moments and sweet surprises.",
+  "loving you is still my luckiest blessing.",
+  "one hug from you fixes literally everything.",
+  "you look extra adorable when you're happy.",
+  "no matter how busy today gets, I'm yours."
+];
+let cornerTapCount = 0;
+
+function updateCornerBox() {
+  const badgeEl = document.getElementById("corner-note-badge");
+  const textEl = document.getElementById("corner-note-text");
+  if (!textEl) return;
+  const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
+    ? activeEdition.dateSeed + cornerTapCount * 11
+    : getDailySeed() + cornerTapCount * 11;
+  if (badgeEl) badgeEl.textContent = pickFrom(CORNER_BADGES, seed, 3);
+  textEl.textContent = `${pickFrom(CORNER_OPENERS, seed, 5)} ${pickFrom(CORNER_MESSAGES, seed, 7)}`;
+}
+
+function initCornerBox() {
+  updateCornerBox();
+  bindCoupleTap();
+  const btn = document.getElementById("corner-note-love-btn");
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      cornerTapCount += 1;
+      updateCornerBox();
+      fireConfetti({ particleCount: 28, spread: 50, origin: { y: 0.25 } });
+      showToast("Fresh little note for you 💕");
+    });
+  }
+}
+
+function bindCoupleTap() {
+  const wrap = document.getElementById("couple-scene-tap");
+  if (!wrap || wrap.dataset.bound) return;
+  wrap.dataset.bound = "1";
+  const trigger = () => {
+    wrap.classList.remove("pulse-pop");
+    void wrap.offsetWidth;
+    wrap.classList.add("pulse-pop");
+    cornerTapCount += 1;
+    updateCornerBox();
+    fireConfetti({ particleCount: 38, spread: 60, origin: { y: 0.25 } });
+    showToast("Forever & always together 💕");
+    setTimeout(() => wrap.classList.remove("pulse-pop"), 600);
+  };
+  wrap.addEventListener("click", trigger);
+  wrap.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger(); }
+  });
 }
