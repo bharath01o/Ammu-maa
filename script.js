@@ -5799,9 +5799,19 @@ const COUNTRY_NEWSPAPERS = {
 };
 
 function stripHtmlText(raw) {
+  const cleaned = String(raw || "")
+    .replace(/<\/li>\s*<li[^>]*>/gi, " · ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?(p|div|li|ol|ul|tr|td|h[1-6])[^>]*>/gi, " ")
+    .replace(/<\/a>\s*<font[^>]*>/gi, " (")
+    .replace(/<\/font>/gi, ") ")
+    .replace(/<[^>]+>/g, " ");
   const div = document.createElement("div");
-  div.innerHTML = String(raw || "");
-  return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
+  div.innerHTML = cleaned;
+  return (div.textContent || div.innerText || "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*·\s*/g, " · ")
+    .trim();
 }
 
 function getYesterdayDateStr() {
@@ -6409,11 +6419,11 @@ async function loadSpecialDailyWorld(countryCode) {
 
   const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
   if (pDate) pDate.textContent = todayStr;
-  if (pEd) pEd.textContent = cfg.flagName;
+  if (pEd) pEd.textContent = cfg.label;
 
   feed.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} edition...</div>`;
   try {
-    const items = await fetchRssHeadlines(cfg.rss, 10);
+    const items = await fetchRssHeadlines(cfg.url, 10);
     if (!items.length) throw new Error("Empty");
     const fmtTime = (pd) => {
       if (!pd) return todayStr;
@@ -6446,7 +6456,7 @@ async function loadSpecialDailyWorld(countryCode) {
       </article>
     `).join("") + `</div>`;
     feed.innerHTML = leadHtml + colsHtml;
-    if (status) status.textContent = `${cfg.flagName} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+    if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
   } catch (e) {
     feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} edition right now. Tap ↻ to retry.</div>`;
   }
