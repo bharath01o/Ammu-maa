@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=40" />
+  <link rel="stylesheet" href="style.css?v=42" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -109,6 +109,45 @@
           <span>Chat</span>
           <span class="chat-badge hidden" id="chat-unread-badge">0</span>
         </button>
+        <label class="pill-btn pill-btn-lang notranslate" aria-label="Translate page language" title="Translate language">
+          <span aria-hidden="true">🌐</span>
+          <select id="global-lang-select" class="lang-select notranslate" aria-label="Select language">
+            <option value="en">English</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="ur">اردو (Urdu)</option>
+            <option value="or">ଓଡ଼ିଆ (Odia)</option>
+            <option value="ne">नेपाली (Nepali)</option>
+            <option value="si">සිංහල (Sinhala)</option>
+            <option value="es">Español (Spanish)</option>
+            <option value="fr">Français (French)</option>
+            <option value="de">Deutsch (German)</option>
+            <option value="pt">Português (Portuguese)</option>
+            <option value="it">Italiano (Italian)</option>
+            <option value="ru">Русский (Russian)</option>
+            <option value="ar">العربية (Arabic)</option>
+            <option value="ja">日本語 (Japanese)</option>
+            <option value="ko">한국어 (Korean)</option>
+            <option value="zh-CN">中文 简体 (Chinese)</option>
+            <option value="zh-TW">中文 繁體 (Traditional)</option>
+            <option value="tr">Türkçe (Turkish)</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="th">ไทย (Thai)</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="nl">Nederlands</option>
+            <option value="pl">Polski</option>
+            <option value="el">Ελληνικά</option>
+            <option value="he">עברית</option>
+            <option value="sw">Kiswahili</option>
+          </select>
+        </label>
         <button type="button" class="pill-btn" id="lock-btn">Lock 🔒</button>
       </div>
       <div class="brand">
@@ -219,6 +258,52 @@
       <div class="nw-trade-grid" id="nw-trade-grid">
         <div class="nw-news-empty">Loading live market prices...</div>
       </div>
+
+      <!-- In-Page Trading Search & Deep Info -->
+      <div class="nw-trade-search-panel" id="nw-trade-search-panel">
+        <div class="nw-trade-search-head">
+          <h3>🔎 Search Trading &amp; Market Info</h3>
+          <p>Look up any crypto, currency, or trading term — results appear right here.</p>
+        </div>
+        <div class="nw-trade-search-bar">
+          <input type="search" id="nw-trade-search-input" placeholder="Search BTC, DOGE, JPY, RSI, Stop Loss, NIFTY..." autocomplete="off" />
+          <button type="button" id="nw-trade-search-btn" class="nw-btn">Search</button>
+          <button type="button" id="nw-trade-search-clear" class="nw-btn nw-btn-ghost hidden" aria-label="Clear search">✕</button>
+        </div>
+        <div class="nw-trade-quick-chips" id="nw-trade-quick-chips">
+          <button type="button" class="nw-chip" data-tsearch="Bitcoin">BTC</button>
+          <button type="button" class="nw-chip" data-tsearch="Ethereum">ETH</button>
+          <button type="button" class="nw-chip" data-tsearch="Dogecoin">DOGE</button>
+          <button type="button" class="nw-chip" data-tsearch="AED">AED/INR</button>
+          <button type="button" class="nw-chip" data-tsearch="JPY">JPY/INR</button>
+          <button type="button" class="nw-chip" data-tsearch="NIFTY">NIFTY</button>
+          <button type="button" class="nw-chip" data-tsearch="RSI">RSI</button>
+          <button type="button" class="nw-chip" data-tsearch="Stop Loss">Stop Loss</button>
+          <button type="button" class="nw-chip" data-tsearch="Gold">Gold</button>
+        </div>
+        <div id="nw-trade-search-results" class="nw-trade-search-results hidden"></div>
+      </div>
+
+      <!-- More Market Information Below -->
+      <div class="nw-trade-more" id="nw-trade-more">
+        <div class="nw-trade-subblock">
+          <h3 class="nw-trade-subtitle">🏆 Top Crypto Market Overview</h3>
+          <div id="nw-crypto-table-wrap" class="nw-crypto-table-wrap">
+            <div class="nw-news-empty">Loading market cap &amp; volume...</div>
+          </div>
+        </div>
+        <div class="nw-trade-subblock">
+          <h3 class="nw-trade-subtitle">💱 Global Currencies vs INR (₹)</h3>
+          <div id="nw-fx-grid" class="nw-fx-grid">
+            <div class="nw-news-empty">Loading global FX rates...</div>
+          </div>
+        </div>
+        <div class="nw-trade-subblock">
+          <h3 class="nw-trade-subtitle">📘 Trading &amp; Market Basics</h3>
+          <div id="nw-glossary-grid" class="nw-glossary-grid"></div>
+        </div>
+      </div>
+
       <p class="nw-trade-note">Live crypto &amp; FX rates via public APIs. Informational only — not financial advice.</p>
 
     </section>
@@ -228,7 +313,10 @@
       <div class="nw-game-card">
         <div class="nw-game-header">
           <h3 id="nw-game-title">Game</h3>
-          <button type="button" class="nw-game-close" id="nw-game-close" aria-label="Close game">×</button>
+          <div class="nw-game-hdr-btns">
+            <button type="button" class="nw-game-fs" id="nw-game-fs" aria-label="Toggle fullscreen" title="Toggle fullscreen">⤢</button>
+            <button type="button" class="nw-game-close" id="nw-game-close" aria-label="Close game">×</button>
+          </div>
         </div>
         <div class="nw-game-body" id="nw-game-body"></div>
       </div>
@@ -277,6 +365,7 @@
           <h2 class="card-title serif">Fun Corner ✨</h2>
           <p class="card-desc">Play, spin, scratch &amp; send surprises right to chat!</p>
         </div>
+        <button type="button" class="pill-btn fun-fs-btn" id="fun-fs-btn" aria-label="Open Fun Corner in full screen" title="Full Screen">⤢ Full</button>
       </div>
 
       <div class="fun-tabs fun-tabs-scroll" role="tablist" aria-label="Fun activities">
@@ -726,7 +815,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=40"></script>
+  <script src="script.js?v=42"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
@@ -762,5 +851,19 @@
     </div>
   </div>
 
+
+  <!-- Hidden Google Translate engine for live in-page translation -->
+  <div id="google_translate_element" class="hidden-gt" aria-hidden="true"></div>
+  <script>
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate) {
+        new window.google.translate.TranslateElement({
+          pageLanguage: 'en',
+          autoDisplay: false
+        }, 'google_translate_element');
+      }
+    }
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 </body>
 </html>
