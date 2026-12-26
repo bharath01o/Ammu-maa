@@ -4901,6 +4901,7 @@ function saveNwBest(id, val, lowerIsBetter = false) {
     m[id] = val;
     writeStore(NW_BEST_KEY, m);
     renderNwGamesGrid();
+  if (typeof initNormalNewsAndTrading === 'function') initNormalNewsAndTrading();
   }
 }
 
@@ -5497,3 +5498,239 @@ const NORMAL_GAME_RUNNERS = {
     body.append(top, q, opts); show();
   }
 };
+
+// ==========================================
+//  Live News (Yesterday + Today) & 5-Min Live Trading (Normal IDs)
+// ==========================================
+let nwNewsCat = "IN";
+let nwTradeTimer = null;
+let nwNewsLoadedKey = "";
+
+const COUNTRY_NEWSPAPERS = {
+  IN: { label: "🇮🇳 INDIA", url: "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en" },
+  WORLD: { label: "🌐 GLOBAL", url: "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-IN&gl=IN&ceid=IN:en" },
+  US: { label: "🇺🇸 USA", url: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en" },
+  GB: { label: "🇬🇧 UK", url: "https://news.google.com/rss?hl=en-GB&gl=GB&ceid=GB:en" },
+  JP: { label: "🇯🇵 JAPAN", url: "https://news.google.com/rss/search?q=Japan+news&hl=en-US&gl=US&ceid=US:en" },
+  AU: { label: "🇦🇺 AUSTRALIA", url: "https://news.google.com/rss?hl=en-AU&gl=AU&ceid=AU:en" },
+  CA: { label: "🇨🇦 CANADA", url: "https://news.google.com/rss?hl=en-CA&gl=CA&ceid=CA:en" },
+  DE: { label: "🇩🇪 GERMANY", url: "https://news.google.com/rss/search?q=Germany+news&hl=en-US&gl=US&ceid=US:en" },
+  FR: { label: "🇫🇷 FRANCE", url: "https://news.google.com/rss/search?q=France+news&hl=en-US&gl=US&ceid=US:en" },
+  AE: { label: "🇦🇪 UAE", url: "https://news.google.com/rss/search?q=UAE+Dubai+news&hl=en-US&gl=US&ceid=US:en" },
+  SG: { label: "🇸🇬 SINGAPORE", url: "https://news.google.com/rss?hl=en-SG&gl=SG&ceid=SG:en" }
+};
+
+function stripHtmlText(raw) {
+  const div = document.createElement("div");
+  div.innerHTML = String(raw || "");
+  return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
+}
+
+function getYesterdayDateStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d;
+}
+
+async function fetchRssHeadlines(rssUrl, limit = 11) {
+  const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+  const res = await fetch(api);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || !Array.isArray(data.items)) return [];
+  return data.items.slice(0, limit).map(it => {
+    const rawTitle = String(it.title || "");
+    const title = rawTitle.replace(/\s*-\s*[^-]+$/, "").trim() || rawTitle;
+    const source = (rawTitle.match(/-\s*([^-]+)$/) || [])[1] || it.author || "World Press";
+    let desc = stripHtmlText(it.description || it.content || "");
+    if (desc.toLowerCase().startsWith(title.toLowerCase())) {
+      desc = desc.slice(title.length).replace(/^[\s\-–—:]+/, "").trim();
+    }
+    return {
+      title,
+      source: source.trim(),
+      desc: desc || "Tap below to read the complete article from the publisher.",
+      link: it.link || "#",
+      pubDate: it.pubDate || ""
+    };
+  });
+}
+
+async function loadYesterdayNews() {
+  const box = document.getElementById("nw-yesterday-news");
+  const sub = document.getElementById("nw-yesterday-date");
+  if (!box) return;
+  const yd = getYesterdayDateStr();
+  const ydLabel = yd.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  if (sub) sub.textContent = `${ydLabel} · auto-updated daily`;
+
+  try {
+    const query = `https://news.google.com/rss/search?q=world+OR+india+news+when:2d&hl=en-IN&gl=IN&ceid=IN:en`;
+    const items = await fetchRssHeadlines(query, 10);
+    const ydDay = yd.toDateString();
+    let filtered = items.filter(it => it.pubDate && new Date(it.pubDate).toDateString() === ydDay);
+    if (filtered.length < 2) filtered = items.slice(0, 5);
+    if (!filtered.length) throw new Error("Empty");
+    box.innerHTML = filtered.slice(0, 5).map(it => `
+      <a class="nw-news-item" href="${it.link}" target="_blank" rel="noopener noreferrer">
+        <p class="nw-news-title">${it.title}</p>
+        <p class="nw-col-excerpt" style="margin:4px 0 6px;">${it.desc.slice(0, 180)}${it.desc.length > 180 ? "…" : ""}</p>
+        <div class="nw-story-footer"><span>${it.source} · ${ydLabel}</span><span class="nw-read-link">Full story →</span></div>
+      </a>
+    `).join("");
+  } catch (e) {
+    box.innerHTML = `<div class="nw-news-empty">Couldn't load yesterday's edition right now. Tap ↻ to retry.</div>`;
+  }
+}
+
+async function loadLiveNews(countryCode) {
+  const code = (countryCode && COUNTRY_NEWSPAPERS[countryCode]) ? countryCode : nwNewsCat;
+  nwNewsCat = COUNTRY_NEWSPAPERS[code] ? code : "IN";
+  const cfg = COUNTRY_NEWSPAPERS[nwNewsCat];
+
+  const box = document.getElementById("nw-live-news");
+  const status = document.getElementById("nw-live-news-status");
+  const edLabel = document.getElementById("nw-paper-edition");
+  const dateLabel = document.getElementById("nw-paper-date");
+  if (!box) return;
+
+  if (edLabel) edLabel.textContent = cfg.label;
+  if (dateLabel) dateLabel.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  box.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} edition...</div>`;
+
+  try {
+    const items = await fetchRssHeadlines(cfg.url, 11);
+    if (!items.length) throw new Error("Empty");
+    const lead = items[0];
+    const rest = items.slice(1);
+    const fmtTime = dt => dt ? new Date(dt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Today";
+
+    const leadHtml = `
+      <article class="nw-lead-story">
+        <div class="nw-lead-kicker">FRONT PAGE · ${lead.source}</div>
+        <h3 class="nw-lead-title">${lead.title}</h3>
+        <p class="nw-lead-excerpt">${lead.desc.slice(0, 260)}${lead.desc.length > 260 ? "…" : ""}</p>
+        <div class="nw-story-footer">
+          <span>${fmtTime(lead.pubDate)}</span>
+          <a class="nw-read-link" href="${lead.link}" target="_blank" rel="noopener noreferrer">Read full story →</a>
+        </div>
+      </article>
+    `;
+
+    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => `
+      <article class="nw-col-story">
+        <div>
+          <h4 class="nw-col-title">${it.title}</h4>
+          <p class="nw-col-excerpt">${it.desc.slice(0, 150)}${it.desc.length > 150 ? "…" : ""}</p>
+        </div>
+        <div class="nw-story-footer">
+          <span>${it.source}</span>
+          <a class="nw-read-link" href="${it.link}" target="_blank" rel="noopener noreferrer">Read →</a>
+        </div>
+      </article>
+    `).join("") + `</div>`;
+
+    box.innerHTML = leadHtml + colsHtml;
+    if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    box.innerHTML = `<div class="nw-news-empty">Couldn't load the ${cfg.label} newspaper right now. Tap ↻ to retry.</div>`;
+  }
+}
+
+function fmtInr(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return "—";
+  return "₹" + v.toLocaleString("en-IN", { maximumFractionDigits: v >= 100 ? 0 : 2 });
+}
+
+async function loadLiveTrading() {
+  const grid = document.getElementById("nw-trade-grid");
+  const status = document.getElementById("nw-trade-status");
+  if (!grid) return;
+
+  const cards = [];
+  try {
+    const r = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=inr,usd&include_24hr_change=true");
+    if (r.ok) {
+      const d = await r.json();
+      [["bitcoin","BTC · Bitcoin"],["ethereum","ETH · Ethereum"],["solana","SOL · Solana"]].forEach(([k, label]) => {
+        if (!d[k]) return;
+        const chg = Number(d[k].inr_24h_change || 0);
+        const cls = chg >= 0 ? "up" : "down";
+        const sign = chg >= 0 ? "+" : "";
+        cards.push(`
+          <div class="nw-trade-card">
+            <div class="nw-trade-sym">${label}</div>
+            <div class="nw-trade-price">${fmtInr(d[k].inr)}</div>
+            <div class="nw-trade-sub">$${Number(d[k].usd).toLocaleString("en-US", { maximumFractionDigits: 2 })}</div>
+            <span class="nw-trade-chg ${cls}">${sign}${chg.toFixed(2)}% (24h)</span>
+          </div>
+        `);
+      });
+    }
+  } catch (e) {}
+
+  try {
+    const fx = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (fx.ok) {
+      const f = await fx.json();
+      const inr = f && f.rates ? f.rates.INR : null;
+      const eur = f && f.rates && f.rates.EUR ? inr / f.rates.EUR : null;
+      const gbp = f && f.rates && f.rates.GBP ? inr / f.rates.GBP : null;
+      if (inr) {
+        cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">USD / INR</div><div class="nw-trade-price">${fmtInr(inr)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+      }
+      if (eur) {
+        cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">EUR / INR</div><div class="nw-trade-price">${fmtInr(eur)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+      }
+      if (gbp) {
+        cards.push(`<div class="nw-trade-card"><div class="nw-trade-sym">GBP / INR</div><div class="nw-trade-price">${fmtInr(gbp)}</div><div class="nw-trade-sub">Live FX Rate</div><span class="nw-trade-chg up">Live</span></div>`);
+      }
+    }
+  } catch (e) {}
+
+  if (cards.length) {
+    grid.innerHTML = cards.join("");
+    if (status) status.textContent = `Last updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · auto-updates every 5 min`;
+  } else {
+    grid.innerHTML = `<div class="nw-news-empty">Couldn't reach live market feed. Tap ↻ to retry.</div>`;
+  }
+}
+
+function initNormalNewsAndTrading() {
+  const yBtn = document.getElementById("nw-ynews-refresh");
+  if (yBtn && !yBtn.dataset.bound) {
+    yBtn.dataset.bound = "1";
+    yBtn.addEventListener("click", loadYesterdayNews);
+  }
+  const lBtn = document.getElementById("nw-lnews-refresh");
+  if (lBtn && !lBtn.dataset.bound) {
+    lBtn.dataset.bound = "1";
+    lBtn.addEventListener("click", () => loadLiveNews(nwNewsCat));
+  }
+  const tBtn = document.getElementById("nw-trade-refresh");
+  if (tBtn && !tBtn.dataset.bound) {
+    tBtn.dataset.bound = "1";
+    tBtn.addEventListener("click", loadLiveTrading);
+  }
+  document.querySelectorAll("#nw-country-news-tabs .nw-chip").forEach(chip => {
+    if (chip.dataset.bound) return;
+    chip.dataset.bound = "1";
+    chip.addEventListener("click", () => {
+      const code = chip.getAttribute("data-news-country") || "IN";
+      document.querySelectorAll("#nw-country-news-tabs .nw-chip").forEach(c => c.classList.toggle("active", c === chip));
+      loadLiveNews(code);
+    });
+  });
+
+  const dayKey = new Date().toISOString().slice(0, 10);
+  if (nwNewsLoadedKey !== dayKey) {
+    nwNewsLoadedKey = dayKey;
+    loadYesterdayNews();
+    loadLiveNews(nwNewsCat);
+    loadLiveTrading();
+  }
+  if (!nwTradeTimer) {
+    nwTradeTimer = setInterval(loadLiveTrading, 5 * 60 * 1000); // every 5 minutes
+  }
+}
