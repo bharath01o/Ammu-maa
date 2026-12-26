@@ -285,76 +285,234 @@ const WISH_ENDINGS = [
   "and the warmth of knowing you are my favorite person."
 ]; // 10 * 12 * 10 = 1,200 unique daily wishes!
 
-const LOCK_TITLES = [
-  "Just for You, Ammu", "Your Daily Love Note", "A Quiet Corner for Two",
-  "Fresh Morning, Sweetheart", "Only Our Little World", "Waiting With a Smile",
-  "Made Softly for You", "Today's Private Page", "For My Favorite Heart",
-  "Open With Our Words", "A New Page Awaits You"
+// ==========================================
+//  Daily Unique Content Pools (Year-Round+)
+// ==========================================
+const LOCK_TITLE_OPENERS = [
+  "Just for You,", "Your Quiet Corner,", "Made Softly for You,", "Fresh Morning,",
+  "A New Page for You,", "Waiting With a Smile,", "Today's Private Note,", "Always Yours,",
+  "For My Favorite Heart,", "Sweetest Light,"
 ];
+const LOCK_TITLES = LOCK_TITLE_OPENERS.map(o => `${o} Ammu`);
 
-const LOCK_SUBTITLES = [
-  "Every morning at 5 AM, this page wakes up brand new — just to brighten your day.",
-  "Today brought a fresh color, fresh font, and a brand-new wish written for your smile.",
-  "A little daily sanctuary meant only for you and me. Enter our secret words to step inside.",
-  "Before the world gets loud today, unlock this quiet page made with all my love.",
-  "New date, new topic, same endless love. Whisper our secret code to begin today."
+const LOCK_SUB_OPENERS = [
+  "Every morning at 5 AM, this page wakes up brand new",
+  "Today brought a fresh color, a fresh font, and a brand-new wish",
+  "Before the world gets loud today, step into this quiet corner",
+  "A fresh chapter is waiting quietly right behind our secret words",
+  "Today glows a little softer with a brand-new note ready for you",
+  "New date, new sky, and the same endless love waiting inside",
+  "Your morning ritual just refreshed with new surprises and smiles",
+  "Take a soft breath before you unlock today's little sanctuary"
 ];
+const LOCK_SUB_ENDINGS = [
+  "— just to brighten your day.",
+  "written only for your smile.",
+  "made with all my love for you.",
+  "whenever you need a gentle pause.",
+  "because you deserve sweet mornings.",
+  "to remind you how adored you are.",
+  "waiting warmly for our secret code."
+];
+const LOCK_SUBTITLES = LOCK_SUB_OPENERS;
 
 const BRAND_NAMES = [
   "Our Little Corner", "Daily Notes for Ammu", "Softly Yours",
   "Always & Everyday", "Ammu's Morning Page", "Hearts & Quiet Days",
-  "Warm Corner for Two"
+  "Warm Corner for Two", "Sweet Morning Notes", "Love Notes Daily",
+  "Just Us, Everyday"
 ];
 
-const HERO_SUBTITLES = [
-  "Take today gently — you never have to carry everything all at once.",
-  "Even on the busiest days, you deserve a quiet breath and a warm smile.",
-  "No matter what's on your schedule, remember you are adored beyond measure.",
-  "Let the good moments linger today, and let the heavy ones pass softly by.",
-  "You turn ordinary calendar dates into days worth remembering.",
-  "Here is your tiny pause button whenever the world moves too fast.",
-  "Every morning brings a fresh page — and you are still my favorite chapter."
+const HERO_SUB_OPENERS = [
+  "Take today gently —", "Even on the busiest days,", "No matter what's on your schedule,",
+  "Let the good moments linger today —", "You turn ordinary calendar dates into magic —",
+  "Here is your tiny pause button —", "Every morning brings a fresh page —",
+  "Carry your softness lightly today —", "Whatever the hours ask of you —",
+  "Before you rush into anything else —"
 ];
+const HERO_SUB_ENDINGS = [
+  "you never have to carry everything all at once.",
+  "you deserve a quiet breath and a warm smile.",
+  "remember you are adored beyond measure.",
+  "let the heavy moments pass softly by.",
+  "today is brighter simply because you're in it.",
+  "you are still my absolute favorite chapter.",
+  "my heart is quietly cheering for you all day.",
+  "pause for a heartbeat and feel how loved you are."
+];
+const HERO_SUBTITLES = HERO_SUB_OPENERS;
 
-const MOOD_TEMPLATES = {
-  smile: [
-    "Your smile has a quiet magic that makes my entire day brighter. Keep carrying that lightness today.",
-    "You deserve every effortless grin heading your way today, Ammu. Stay soft and glowing.",
-    "Even from afar, thinking of you laughing makes everything feel lighter and warmer.",
-    "Hold onto the tiny things that make your eyes light up today — they look so good on you."
+// Time-of-day greetings (365+ unique combos per time window)
+const GREETING_OPENERS = {
+  morning: [
+    "Good morning", "Rise and shine", "Sweet morning", "Soft morning",
+    "Happy morning", "Bright morning", "Fresh morning", "Cozy morning",
+    "Golden morning", "Warm morning", "Sunny morning", "Gentle morning"
   ],
-  tired: [
-    "Running on low battery doesn't make you weak — it makes you human. Rest softly without a shred of guilt.",
-    "Close your eyes for a few slow minutes if you can. You've already done more than enough.",
-    "I wish I could wrap you in a warm blanket and handle the rest of today for you.",
-    "Take everything in slow motion today. Gentle progress is still progress."
+  afternoon: [
+    "Good afternoon", "Sweet afternoon", "Warm afternoon", "Bright afternoon",
+    "Gentle afternoon", "Happy afternoon", "Cozy afternoon", "Calm afternoon",
+    "Sunny afternoon", "Lovely afternoon", "Easy afternoon", "Soft afternoon"
   ],
-  stressed: [
-    "Shrink today down to just the next tiny step. You don't have to solve the whole week in one afternoon.",
-    "Exhale a little longer than you inhale. Whatever feels loud right now will eventually quiet down.",
-    "You've navigated hard days before with so much grace. You're never alone in it — I'm right beside you.",
-    "Drop your shoulders, unclench your jaw, and let the non-urgent things wait until tomorrow."
-  ],
-  missing: [
-    "I'm missing you too, probably more than any text could ever explain. Sending the tightest hug.",
-    "No matter how busy the hours get, you're quietly tucked into the center of my mind all day.",
-    "Counting down until I get to hear your laugh in person again. Until then, keep this pocket hug close.",
-    "Send me one random photo from your day — it always makes me feel closer to you."
-  ],
-  happy: [
-    "Seeing you happy is genuinely my favorite feeling in the world. Soak up every bit of this joy!",
-    "That radiant mood suits you so effortlessly. Remember to save this feeling in our note box below.",
-    "I love celebrating your bright days just as much as comforting your quiet ones.",
-    "Keep shining like this, Ammu — you make the world a much sweeter place."
+  evening: [
+    "Good evening", "Sweet evening", "Cozy evening", "Peaceful evening",
+    "Soft evening", "Warm evening", "Golden evening", "Lovely evening",
+    "Calm evening", "Gentle evening", "Starry evening", "Quiet evening"
   ]
 };
+const GREETING_ENDINGS = [
+  "Ammu", "my love", "sweetheart", "Ammu ✨", "my favorite person",
+  "beautiful", "Ammu 💕", "sunshine", "my heart", "Ammu 🌸"
+];
+const GREETING_TAGS = [
+  "☀️", "🌸", "💕", "✨", "🌷", "💖", "🌙", "☕", "🦋", "💗"
+];
 
-const MOOD_TIPS = [
-  "Tiny idea: Drink a cool sip of water and drop your shoulders.",
-  "Tiny idea: Play one song that feels like a warm hug.",
-  "Tiny idea: Send me a single emoji that matches your vibe.",
-  "Tiny idea: Look away from the screen for 20 peaceful seconds.",
-  "Tiny idea: Treat yourself to something small and delicious today."
+const MOOD_PARTS = {
+  smile: {
+    a: [
+      "Your smile has a quiet magic that makes my whole day brighter.",
+      "You deserve every effortless grin heading your way today, Ammu.",
+      "Even from afar, thinking of you laughing warms my heart instantly.",
+      "Hold onto the tiny things that make your eyes light up today.",
+      "One real smile from you could power an entire sunny week.",
+      "There is something effortlessly glowing about the way you smile.",
+      "You make ordinary afternoons feel like golden-hour memories.",
+      "Whenever you grin, the whole world feels softer and kinder."
+    ],
+    b: [
+      "Keep carrying that lightness everywhere you go.",
+      "Stay soft, bright, and completely yourself today.",
+      "Let one tiny sweet surprise find you before tonight.",
+      "You wear happiness better than anyone I know.",
+      "Don't forget to save a little joy just for yourself.",
+      "My favorite sight will always be you genuinely happy.",
+      "I'm sending you a pocketful of extra sunshine right now."
+    ]
+  },
+  tired: {
+    a: [
+      "Running on low battery doesn't make you weak — it makes you human.",
+      "Close your eyes for a few slow minutes whenever you get a chance.",
+      "I wish I could wrap you in a warm blanket and handle today for you.",
+      "Take everything in slow motion today, sweetheart.",
+      "Your mind and heart have been working so hard lately.",
+      "Even the brightest stars rest quietly behind the clouds.",
+      "You are allowed to do the bare minimum today and still be amazing.",
+      "Let your shoulders drop away from your ears for one quiet breath."
+    ],
+    b: [
+      "Rest softly without a single shred of guilt.",
+      "You've already done more than enough for today.",
+      "Gentle progress is still real progress, Ammu.",
+      "Tonight deserves zero pressure and all the cozy comfort.",
+      "Promise me you'll drink some water and be extra kind to yourself.",
+      "Slow down — the world can wait while you recharge.",
+      "Consider this my softest hug through the screen."
+    ]
+  },
+  stressed: {
+    a: [
+      "Shrink today down to just the very next tiny step.",
+      "Exhale a little longer than you inhale right now.",
+      "You've navigated hard days before with so much quiet grace.",
+      "Drop your shoulders, unclench your jaw, and breathe easy.",
+      "Not every loud thought deserves your full attention today.",
+      "One messy hour doesn't spoil your whole story or your peace.",
+      "Let the non-urgent things wait politely until tomorrow.",
+      "Even heavy clouds always drift apart eventually."
+    ],
+    b: [
+      "You don't have to solve the whole week in one afternoon.",
+      "Whatever feels loud right now will soon grow quiet again.",
+      "You're never alone in it — I'm right beside you always.",
+      "Take five peaceful minutes just for your own heartbeat.",
+      "I believe in you more than words could ever fit here.",
+      "Be gentle with your thoughts — you're doing better than you think.",
+      "Whenever it feels too much, come talk to me."
+    ]
+  },
+  missing: {
+    a: [
+      "I'm missing you too, probably more than any text could explain.",
+      "No matter how busy the hours get, you're tucked in my mind all day.",
+      "Counting down until I get to hear your laugh in person again.",
+      "Distance is annoying, but loving you makes every mile feel tiny.",
+      "Every cute thing I see today immediately makes me think of you.",
+      "Look up at the sky once today and know I'm smiling at you.",
+      "My favorite part of any day is still talking to you.",
+      "Even in a crowded room, you're the person I want beside me."
+    ],
+    b: [
+      "Sending you the tightest, warmest pocket hug right now.",
+      "Send me one tiny photo or emoji from your day — it always helps.",
+      "Until I see you next, keep this little reminder close.",
+      "Close your eyes and pretend I'm holding your hand tightly.",
+      "I'll be right here waiting to hear all about your day.",
+      "Just one message from you fixes my entire mood.",
+      "We'll make up for every missed minute with extra hugs soon."
+    ]
+  },
+  happy: {
+    a: [
+      "Seeing you happy is genuinely my favorite feeling in the world.",
+      "That radiant mood suits you so effortlessly, Ammu.",
+      "I love celebrating your bright days just as much as your quiet ones.",
+      "Keep shining like this — you make the world a much sweeter place.",
+      "Your joy is contagious in the very best way.",
+      "Days like this deserve to be bottled up and remembered forever.",
+      "Hearing good news about your day makes mine ten times better.",
+      "Nothing beats seeing you light up over the things you love."
+    ],
+    b: [
+      "Soak up every last drop of this wonderful energy!",
+      "Save this sweet feeling inside our little note box below.",
+      "You deserve a hundred more days that feel just like this.",
+      "Celebrate with your favorite snack — you've earned it!",
+      "I'm smiling right alongside you from here.",
+      "Let this good mood carry you softly all the way to bedtime.",
+      "Tell me what made you grin so we can celebrate together!"
+    ]
+  }
+};
+
+const MOOD_TEMPLATES = {
+  smile: MOOD_PARTS.smile.a,
+  tired: MOOD_PARTS.tired.a,
+  stressed: MOOD_PARTS.stressed.a,
+  missing: MOOD_PARTS.missing.a,
+  happy: MOOD_PARTS.happy.a
+};
+
+const MOOD_TIP_ACTIONS = [
+  "Drink a cool sip of water", "Play one song that feels like a hug",
+  "Send me a single cute emoji", "Look away from the screen for 20 seconds",
+  "Treat yourself to a tiny delicious snack", "Take 3 slow, deep belly breaths",
+  "Stretch your arms softly overhead", "Open a window for fresh air",
+  "Text me one random thought from today", "Listen to our favorite shared song",
+  "Sit back and relax your shoulders", "Give yourself credit for one small win"
+];
+const MOOD_TIP_ENDINGS = [
+  "and smile gently.", "just for yourself.", "right this minute.",
+  "and exhale slowly.", "for a quick reset.", "you deserve it.",
+  "and feel lighter.", "before your next task."
+];
+const MOOD_TIPS = MOOD_TIP_ACTIONS;
+
+// Compliments ("A Little Reason to Smile") — 10 * 10 * 6 = 600+ unique lines
+const COMPLIMENT_OPENERS = [
+  "You make", "Your heart turns", "Every day with you feels like", "Your laugh turns",
+  "The way you care makes", "Just talking to you turns", "Your gentle energy makes",
+  "Being yours makes", "Thinking of you turns", "Your presence makes"
+];
+const COMPLIMENT_MIDDLES = [
+  "ordinary moments", "busy afternoons", "quiet evenings", "simple conversations",
+  "sleepy mornings", "tough days", "random Tuesdays", "little memories",
+  "rainy hours", "my entire world"
+];
+const COMPLIMENT_ENDINGS = [
+  "feel quietly unforgettable.", "glow like golden hour.", "feel like coming home.",
+  "much softer and sweeter.", "worth smiling about all day.", "feel like pure magic."
 ];
 
 const COMPLIMENTS_POOL = [
@@ -372,45 +530,108 @@ const COMPLIMENTS_POOL = [
   "Even on days you feel messy or tired, you are completely wonderful to me.",
   "My favorite view will always be seeing you genuinely happy.",
   "You bring warmth into rooms before you even say a word.",
-  "Every single day of the year, loving you is the easiest thing I do."
+  "Loving you is the easiest, sweetest thing I do every single morning."
 ];
 
-const LETTER_BODIES = {
-  miss: [
-    "Hey Ammu,\n\nI wish I could hand you your favorite drink and sit right next to you today. Until I can, keep this letter as a pocket-sized hug.\n\nAlways yours ♥",
-    "Sweetheart,\n\nBusy hours can keep us apart for a while, but never from each other's hearts. Text me 'I need a hug' anytime — you owe yourself one from me.",
-    "My love,\n\nLook up at the sky once today and smile knowing I'm under that same sky thinking fondly of you."
-  ],
-  heavy: [
-    "Dear Ammu,\n\nI'm sorry if today feels a little heavy. You never have to force a smile when you're tired. Drop what can wait, eat something warm, and be gentle with yourself.",
-    "Love,\n\nOne rough day never defines your strength or your worth. Let this hour pass slowly, and know I'm quietly cheering for you.",
-    "Hey sweetheart,\n\nTake a breath. You've already survived 100% of your toughest days before today. Tonight will bring rest, and tomorrow brings a brand-new page."
-  ],
-  sleep: [
-    "Hi sleepyhead,\n\nDim the screen a little. Tonight's worries aren't allowed in bed — they can wait outside until morning. Sweet dreams, Ammu.",
-    "Goodnight, love,\n\nYou did enough today. Let your mind soften like a warm pillow, breathe out slowly, and drift somewhere peaceful.",
-    "Close your eyes gently and picture us laughing about something silly with nowhere we need to be. Sleep deeply, sweetheart."
-  ],
-  reminder: [
-    "Just in case you forgot today: you are kinder, brighter, and stronger than your inner critic ever admits. I'm so lucky I get to love you.",
-    "You never have to earn rest, love, or softness. You are already enough — just as you are on this exact day.",
-    "Reminder for Day {DAY}: out of everyone in the world, you will always be my favorite person to come home to."
-  ]
+function getDailyCompliments(seed, count = 5) {
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    const s = seed + i * 17;
+    if (i === 0 && seed % 3 === 0) {
+      list.push(pickFrom(COMPLIMENTS_POOL, s, 3));
+    } else {
+      list.push(`${pickFrom(COMPLIMENT_OPENERS, s, 3)} ${pickFrom(COMPLIMENT_MIDDLES, s, 5)} ${pickFrom(COMPLIMENT_ENDINGS, s, 7)}`);
+    }
+  }
+  return list;
+}
+
+// Combinatorial Letters (8 * 8 * 6 = 384+ unique letters per category = 1,536+ total!)
+const LETTER_PARTS = {
+  miss: {
+    greet: ["Hey Ammu,", "Sweetheart,", "My love,", "Dear Ammu,", "Hi my favorite person,", "Hey sunshine,", "Dearest Ammu,", "Hi love,"],
+    body: [
+      "I wish I could hand you your favorite drink and sit right next to you today. Until I can, keep this letter as a pocket-sized hug.",
+      "Busy hours can keep us apart for a while, but never from each other's hearts. Text me 'I need a hug' anytime — you always have unlimited ones waiting.",
+      "Look up at the sky once today and smile knowing I'm under that same sky thinking fondly of you.",
+      "Even when the clock moves slowly, loving you makes every quiet minute feel warm and worth waiting for.",
+      "Out of all the places I could be today, sitting right beside you listening to your laugh is still my number one pick.",
+      "If missing someone burned calories, we'd both be superheroes by now. Count down the moments with me — I'm right there in spirit.",
+      "Every sweet song on my playlist reminds me of you today. Sending you my biggest smile across the miles.",
+      "I hope you feel a sudden wave of warmth right now — that's just me thinking about how lucky I am to have you."
+    ],
+    close: ["Always yours ♥", "With the tightest hug, always ♥", "Counting down till I see you ♥", "Forever on your team ♥", "Sending endless love today ♥", "Missing you sweetly ♥"]
+  },
+  heavy: {
+    greet: ["Dear Ammu,", "Hey sweetheart,", "Love,", "Hi my strong girl,", "Gentle reminder, Ammu,", "Sweet Ammu,", "Hey love,", "My dearest,"],
+    body: [
+      "I'm sorry if today feels a little heavy. You never have to force a smile when you're tired. Drop what can wait, eat something warm, and be gentle with yourself.",
+      "One rough day never defines your strength or your worth. Let this hour pass slowly, and know I'm quietly cheering for you.",
+      "Take a slow breath. You've already survived 100% of your toughest days before today. Tonight will bring rest, and tomorrow brings a brand-new page.",
+      "You don't have to be productive, cheerful, or strong every single second. Resting is allowed. Quietness is allowed. I love you in every mood.",
+      "Shrink the day down to just getting through the next peaceful hour. Drink a sip of water and let me hold space for you.",
+      "Whatever felt overwhelming today does not get the final word. Your peace matters more than any checklist.",
+      "Even when clouds sit low, the sun hasn't gone anywhere. Better, lighter moments are already on their way to you.",
+      "Please remember how deeply proud I am of you — not just when you shine, but especially when you're quietly trying your best."
+    ],
+    close: ["Here for you, always ♥", "Take it one soft step at a time ♥", "Big warm hug from me ♥", "You're never alone in this ♥", "With gentle love ♥", "Rest easy soon, sweetheart ♥"]
+  },
+  sleep: {
+    greet: ["Hi sleepyhead,", "Goodnight, love,", "Sweet dreams, Ammu,", "Hey night owl,", "Soft night, sweetheart,", "My sleepy love,", "Goodnight, my heart,", "Rest well, Ammu,"],
+    body: [
+      "Dim the screen a little. Tonight's worries aren't allowed in bed — they can wait outside until morning.",
+      "You did enough today. Let your mind soften like a warm pillow, breathe out slowly, and drift somewhere peaceful.",
+      "Close your eyes gently and picture us laughing about something silly with nowhere we need to be.",
+      "Let the silence of the night wrap around you like the coziest blanket. Tomorrow can handle itself when the sun comes up.",
+      "Thank you for simply being you today. Let every tense muscle relax and forgive yourself for anything unfinished.",
+      "Look back at one tiny good moment from today, smile once, and carry only that warmth into your dreams.",
+      "The stars are watching over you tonight, and I'm wishing you the deepest, calmest rest.",
+      "Put the phone down soon, snuggle in, and dream of your happiest place — maybe I'll meet you there."
+    ],
+    close: ["Sweet dreams, Ammu ♥", "Sleep deeply, sweetheart ♥", "See you in tomorrow's note ♥", "Goodnight & warm hugs ♥", "Rest softly tonight ♥", "Love you to the moon ♥"]
+  },
+  reminder: {
+    greet: ["Just in case you forgot:", "Today's truth:", "Read this slowly:", "Little promise:", "Quick note for your heart:", "Always remember:", "Daily truth for you:", "From my heart:"],
+    body: [
+      "You are kinder, brighter, and stronger than your inner critic ever admits. I'm so lucky I get to love you.",
+      "You never have to earn rest, love, or softness. You are already enough — just as you are on this exact day.",
+      "Out of everyone in the entire world, you will always be my favorite person to come home to.",
+      "Your quiet kindness leaves a lasting glow on everyone around you, even on days you feel invisible.",
+      "You deserve love that feels calm, safe, silly, and effortless — and I'll always try my best to give you that.",
+      "Your feelings are always allowed to be heard. You never have to shrink yourself to keep anyone comfortable.",
+      "Some people make life louder; you make life richer, warmer, and infinitely sweeter.",
+      "No matter what changes around us, how deeply I appreciate and adore you stays completely steady."
+    ],
+    close: ["Never forget that ♥", "Always true, every single day ♥", "Signed with all my love ♥", "Forever grateful for you ♥", "Keep this tucked close ♥", "Yours endlessly ♥"]
+  }
 };
 
+const LETTER_BODIES = {
+  miss: LETTER_PARTS.miss.body,
+  heavy: LETTER_PARTS.heavy.body,
+  sleep: LETTER_PARTS.sleep.body,
+  reminder: LETTER_PARTS.reminder.body
+};
+
+function buildDailyLetterBody(category, seed) {
+  const p = LETTER_PARTS[category];
+  return `${pickFrom(p.greet, seed, 3)}\n\n${pickFrom(p.body, seed, 5)}\n\n${pickFrom(p.close, seed, 7)}`;
+}
+
 const CARE_POOL = [
-  "Drink a full glass of water",
-  "Drop your shoulders & unclench your jaw",
-  "Take 3 slow, deep breaths",
-  "Eat something warm or nourishing",
-  "Step away from screens for 3 minutes",
-  "Stretch your arms above your head",
-  "Listen to one song you truly love",
-  "Open a window for a breath of fresh air",
-  "Send me a tiny hello or cute emoji",
-  "Say one kind thing to yourself today",
-  "Refill your water bottle once",
-  "Rest your eyes looking far away for 20 sec"
+  "Drink a full glass of water", "Drop your shoulders & unclench your jaw",
+  "Take 3 slow, deep breaths", "Eat something warm or nourishing",
+  "Step away from screens for 3 minutes", "Stretch your arms above your head",
+  "Listen to one song you truly love", "Open a window for a breath of fresh air",
+  "Send me a tiny hello or cute emoji", "Say one kind thing to yourself today",
+  "Refill your water bottle once", "Rest your eyes looking far away for 20 sec",
+  "Put on your comfiest clothes tonight", "Enjoy one warm cup of tea or coffee",
+  "Smile at yourself in the mirror once", "Write down one tiny win from today",
+  "Take a slow 5-minute walk indoors or out", "Listen to a calming playlist while relaxing",
+  "Eat one sweet treat without guilt", "Unplug 20 minutes earlier before sleep",
+  "Wash your face with cool fresh water", "Play a quick round of our Fun Corner game",
+  "Sit in natural sunlight for a minute", "Do a gentle neck and shoulder roll",
+  "Tell yourself 'I did enough today'"
 ];
 
 const COUPONS_POOL = [
@@ -422,7 +643,18 @@ const COUPONS_POOL = [
   { id: "massage", title: "15-Min Massage", sub: "Melt away shoulder, neck, or head tension." },
   { id: "coffee", title: "Coffee / Chai Date", sub: "Any spot you're craving, anytime." },
   { id: "dessert", title: "Sweet Treat Run", sub: "Cake, brownie, waffles, or ice cream." },
-  { id: "drive", title: "Late-Night Drive", sub: "City lights and your favorite playlist." }
+  { id: "drive", title: "Late-Night Drive", sub: "City lights and your favorite playlist." },
+  { id: "dj", title: "Aux Cord Crown", sub: "You control 100% of our playlist today." },
+  { id: "selfie", title: "Silly Selfie Pack", sub: "5 funny or sweet photos sent on demand." },
+  { id: "poem", title: "Mini Love Note", sub: "A freshly written sweet note just for you." },
+  { id: "call", title: "Late-Night Call", sub: "Talk about anything until we get sleepy." },
+  { id: "win", title: "Auto-Win Pass", sub: "Win our next silly debate effortlessly." },
+  { id: "surprise", title: "Mystery Mini Gift", sub: "One small sweet surprise picked for you." },
+  { id: "photos", title: "Cute Photo Shoot", sub: "Patient photographer duty for as long as you want." },
+  { id: "breakfast", title: "Morning Treat", sub: "Breakfast or morning coffee on me." },
+  { id: "icecream", title: "Double Scoop Date", sub: "Pick any two flavors — no sharing required." },
+  { id: "stargaze", title: "Rooftop / Sky Chat", sub: "Quiet sky-watching and deep talks." },
+  { id: "compliment", title: "10 Compliments Burst", sub: "Ten genuine reasons why I adore you." }
 ];
 
 // Special Calendar Occasions
@@ -495,21 +727,21 @@ function buildEditionForDate(dateObj) {
 
   const topic = special
     ? special.topic
-    : `${pickFrom(TOPIC_ADJECTIVES, dayOfYear, 3)} ${pickFrom(TOPIC_NOUNS, dayOfYear, 5)}`;
+    : `${pickFrom(TOPIC_ADJECTIVES, dateSeed, 3)} ${pickFrom(TOPIC_NOUNS, dateSeed, 5)}`;
 
   const wish = special
     ? special.wish
-    : `${pickFrom(WISH_OPENINGS, dayOfYear, 3)} ${pickFrom(WISH_MIDDLES, dayOfYear, 7)} ${pickFrom(WISH_ENDINGS, dayOfYear, 11)}`;
+    : `${pickFrom(WISH_OPENINGS, dateSeed, 3)} ${pickFrom(WISH_MIDDLES, dateSeed, 7)} ${pickFrom(WISH_ENDINGS, dateSeed, 11)}`;
 
-  // 5 unique compliments rotated per day
-  const dailyCompliments = pickUniqueSubset(COMPLIMENTS_POOL, 5, dayOfYear, 3);
+  // 5 unique compliments rotated per day (600+ combinations)
+  const dailyCompliments = getDailyCompliments(dateSeed, 5);
 
-  // 5 unique checklist items rotated per day
-  const dailyCareLabels = pickUniqueSubset(CARE_POOL, 5, dayOfYear, 4);
+  // 5 unique checklist items rotated per day (53,000+ daily sets)
+  const dailyCareLabels = pickUniqueSubset(CARE_POOL, 5, dateSeed, 4);
   const dailyCare = dailyCareLabels.map((label, i) => ({ id: `c${i + 1}`, label }));
 
-  // 6 unique coupons rotated per day
-  const dailyCoupons = pickUniqueSubset(COUPONS_POOL, 6, dayOfYear, 5);
+  // 6 unique coupons rotated per day (38,000+ daily sets)
+  const dailyCoupons = pickUniqueSubset(COUPONS_POOL, 6, dateSeed, 5);
 
   const moodMeta = [
     { key: "smile", label: "Need a smile" },
@@ -521,15 +753,15 @@ function buildEditionForDate(dateObj) {
   const dailyMoods = moodMeta.map((m, i) => ({
     key: m.key,
     label: m.label,
-    text: pickFrom(MOOD_TEMPLATES[m.key], dayOfYear + i, 3),
-    tip: pickFrom(MOOD_TIPS, dayOfYear + i, 2)
+    text: `${pickFrom(MOOD_PARTS[m.key].a, dateSeed + i * 3, 5)} ${pickFrom(MOOD_PARTS[m.key].b, dateSeed + i * 7, 3)}`,
+    tip: `Tiny idea: ${pickFrom(MOOD_TIP_ACTIONS, dateSeed + i * 5, 3)} ${pickFrom(MOOD_TIP_ENDINGS, dateSeed + i * 2, 7)}`
   }));
 
   const dailyLetters = [
-    { id: "miss-me", emoji: "💌", title: "Open when you miss me", subtitle: "A pocket hug for today", body: pickFrom(LETTER_BODIES.miss, dayOfYear, 1) },
-    { id: "rough-day", emoji: "🌷", title: "Open when today feels heavy", subtitle: "Gentle comforting note", body: pickFrom(LETTER_BODIES.heavy, dayOfYear, 2) },
-    { id: "cant-sleep", emoji: "🌙", title: "Open when you can't sleep", subtitle: "Soft night letter", body: pickFrom(LETTER_BODIES.sleep, dayOfYear, 3) },
-    { id: "reminder", emoji: "✨", title: "A daily truth for you", subtitle: "Read whenever you need it", body: pickFrom(LETTER_BODIES.reminder, dayOfYear, 2).replace("Day {DAY}: ", "") }
+    { id: "miss-me", emoji: "💌", title: "Open when you miss me", subtitle: "A pocket hug for today", body: buildDailyLetterBody("miss", dateSeed + 11) },
+    { id: "rough-day", emoji: "🌷", title: "Open when today feels heavy", subtitle: "Gentle comforting note", body: buildDailyLetterBody("heavy", dateSeed + 23) },
+    { id: "cant-sleep", emoji: "🌙", title: "Open when you can't sleep", subtitle: "Soft night letter", body: buildDailyLetterBody("sleep", dateSeed + 37) },
+    { id: "reminder", emoji: "✨", title: "A daily truth for you", subtitle: "Read whenever you need it", body: buildDailyLetterBody("reminder", dateSeed + 53) }
   ];
 
   return {
@@ -541,10 +773,10 @@ function buildEditionForDate(dateObj) {
     wish,
     visual,
     dateSeed,
-    brand: pickFrom(BRAND_NAMES, dayOfYear, 1),
-    lockTitle: pickFrom(LOCK_TITLES, dayOfYear, 2),
-    lockSubtitle: pickFrom(LOCK_SUBTITLES, dayOfYear, 1),
-    heroSubtitle: pickFrom(HERO_SUBTITLES, dayOfYear, 3),
+    brand: pickFrom(BRAND_NAMES, dateSeed, 3),
+    lockTitle: `${pickFrom(LOCK_TITLE_OPENERS, dateSeed, 3)} Ammu`,
+    lockSubtitle: `${pickFrom(LOCK_SUB_OPENERS, dateSeed, 3)} ${pickFrom(LOCK_SUB_ENDINGS, dateSeed, 5)}`,
+    heroSubtitle: `${pickFrom(HERO_SUB_OPENERS, dateSeed, 3)} ${pickFrom(HERO_SUB_ENDINGS, dateSeed, 5)}`,
     moods: dailyMoods,
     compliments: dailyCompliments,
     letters: dailyLetters,
@@ -608,9 +840,16 @@ function showToast(msg) {
 
 function getTimeGreeting() {
   const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return "Good morning, Ammu";
-  if (hour >= 12 && hour < 17) return "Good afternoon, Ammu";
-  return "Good evening, Ammu";
+  const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
+    ? activeEdition.dateSeed
+    : getDailySeed();
+  let slot = "evening";
+  if (hour >= 5 && hour < 12) slot = "morning";
+  else if (hour >= 12 && hour < 17) slot = "afternoon";
+  const opener = pickFrom(GREETING_OPENERS[slot], seed, 3);
+  const ending = pickFrom(GREETING_ENDINGS, seed, 7);
+  const tag = pickFrom(GREETING_TAGS, seed, 11);
+  return `${opener}, ${ending} ${tag}`.trim();
 }
 
 // Greeting voice removed
@@ -1111,6 +1350,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initChat();
   initSongs();
+  initFunCorner();
   initMsgActions();
   initGoogleAuth();
 
@@ -3291,4 +3531,740 @@ function initSongs() {
   updateSongsModePill();
   restoreSongPlaybackState();
   if (firebaseDbUrl) fetchFirebaseSongs().then(() => { if (!currentSongId) restoreSongPlaybackState(); });
+}
+
+// ==========================================
+//  Fun Corner: Daily-Rotating Arcade (Year-Round+ Unique Content)
+// ==========================================
+function getDailySeed() {
+  const now = new Date();
+  // Rolls over daily at 5:00 AM local time just like the rest of the site
+  const adj = new Date(now.getTime() - 5 * 60 * 60 * 1000);
+  const startOfYear = new Date(adj.getFullYear(), 0, 1);
+  return Math.floor((adj - startOfYear) / 86400000) + adj.getFullYear() * 400;
+}
+
+const DAILY_SEED = getDailySeed();
+
+function seededPick(arr, seed, stride = 3) {
+  return arr[((seed * stride) % arr.length + arr.length) % arr.length];
+}
+
+function seededShuffle(arr, seed) {
+  const copy = [...arr];
+  let s = (seed * 9301 + 49297) % 233280;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// 1. Scratch Card — 10 * 10 * 8 = 800+ unique daily secret notes
+const SCRATCH_OPENERS = [
+  "Secret note:", "Today's coupon:", "Whispered promise:", "Tiny confession:",
+  "Little reminder:", "Special pass:", "Just for your smile:", "Tonight's rule:",
+  "Love alert:", "Sweet truth:"
+];
+const SCRATCH_MIDDLES = [
+  "One super long tight hug on demand", "You're my favorite notification all day",
+  "Zero stress, extra love, and your favorite snack", "Win our next silly debate automatically",
+  "You pick tonight's movie and I bring treats", "I smile like an idiot whenever I think of you",
+  "Out of 8 billion people, I'd still pick you", "Your laugh is literally my favorite song",
+  "Extra compliments and warm cuddles unlocked", "Holding your hand while our song plays"
+];
+const SCRATCH_ENDINGS = [
+  "💕", "🤗", "✨", "💖", "🌙", "🌸", "💞", "👑"
+];
+function getScratchSecret(idx) {
+  const s = DAILY_SEED + idx * 13;
+  return `${seededPick(SCRATCH_OPENERS, s, 3)} ${seededPick(SCRATCH_MIDDLES, s, 7)} ${seededPick(SCRATCH_ENDINGS, s, 5)}`;
+}
+
+// 2. Spin Wheel — 6 Rotating Themes & 36+ Unique Slices (millions of combos)
+const WHEEL_PALETTE = ["#ff7fa3", "#9b87f5", "#ff9e7d", "#6ec6ca", "#f6bd60", "#f28482", "#84a59d", "#c084fc"];
+const WHEEL_THEME_NAMES = [
+  "Date Ideas", "Sweet Dares", "Pamper Day", "Foodie Night", "Cozy Evening", "Romantic Surprises"
+];
+const WHEEL_POOL = [
+  { label: "Ice Cream 🍦", msg: "Our spin wheel picked: Ice Cream Date! 🍦" },
+  { label: "Night Drive 🌙", msg: "Our spin wheel picked: Late Night Drive! 🌙" },
+  { label: "Big Hugs 🤗", msg: "Our spin wheel picked: Unlimited Big Hugs! 🤗" },
+  { label: "Movie Night 🎬", msg: "Our spin wheel picked: Movie & Cuddles! 🎬" },
+  { label: "Street Food 🌮", msg: "Our spin wheel picked: Street Food Run! 🌮" },
+  { label: "Surprise Gift 🎁", msg: "Our spin wheel picked: Surprise Gift! 🎁" },
+  { label: "Voice Note 🎵", msg: "Our spin wheel picked: Sweet Voice Note! 🎵" },
+  { label: "Selfie Dare 📸", msg: "Our spin wheel picked: Cute Selfie Dare! 📸" },
+  { label: "Sing 1 Line 🎤", msg: "Wheel Dare: Sing 1 line of a love song! 🎤" },
+  { label: "3 Compliments ✨", msg: "Wheel Dare: Give 3 sweet compliments! ✨" },
+  { label: "5 Min Call ☎️", msg: "Wheel Dare: Quick 5-minute cute call! ☎️" },
+  { label: "Fav Photo 🖼️", msg: "Wheel Dare: Send your favorite photo of us! 🖼️" },
+  { label: "Secret Wish 💫", msg: "Wheel Dare: Tell me one secret wish! 💫" },
+  { label: "Funny Face 😜", msg: "Wheel Dare: Send a funny face photo! 😜" },
+  { label: "Sweet Note 🌙", msg: "Wheel Dare: Write a super sweet note! 🌙" },
+  { label: "Fav Snack 🍫", msg: "Pamper Wheel: Eat your favorite snack today! 🍫" },
+  { label: "Power Nap 😴", msg: "Pamper Wheel: Guilt-free cozy nap! 😴" },
+  { label: "Music Break 🎧", msg: "Pamper Wheel: 20 minutes of favorite music! 🎧" },
+  { label: "Drink Water 💧", msg: "Pamper Wheel: Big glass of water right now! 💧" },
+  { label: "Tea/Coffee ☕", msg: "Pamper Wheel: Warm tea or coffee break! ☕" },
+  { label: "Zero Stress 🌸", msg: "Pamper Wheel: Zero stress for the rest of today! 🌸" },
+  { label: "Walk Outside 🌿", msg: "Pamper Wheel: Fresh air & evening walk! 🌿" },
+  { label: "Hot Maggi 🍜", msg: "Foodie Wheel: Hot Maggi together! 🍜" },
+  { label: "Cake Slice 🍰", msg: "Foodie Wheel: Chocolate cake treat! 🍰" },
+  { label: "Pizza Night 🍕", msg: "Foodie Wheel: Pizza & giggles! 🍕" },
+  { label: "Panipuri Run 🥟", msg: "Foodie Wheel: Panipuri / chaat evening! 🥟" },
+  { label: "Waffle Date 🧇", msg: "Foodie Wheel: Warm waffle dessert! 🧇" },
+  { label: "Stargazing ⭐", msg: "Cozy Wheel: Rooftop stargazing chat! ⭐" },
+  { label: "Aux Crown 👑", msg: "Cozy Wheel: You pick every song today! 👑" },
+  { label: "Auto Win 🏆", msg: "Surprise Wheel: Auto-win next silly debate! 🏆" },
+  { label: "15m Massage 💆", msg: "Pamper Wheel: Relaxing 15-min shoulder massage! 💆" },
+  { label: "Love Poem ✍️", msg: "Sweet Wheel: 2-line love poem right now! ✍️" }
+];
+const WHEEL_THEME_NAME = WHEEL_THEME_NAMES[DAILY_SEED % WHEEL_THEME_NAMES.length];
+const WHEEL_OPTIONS = seededShuffle(WHEEL_POOL, DAILY_SEED).slice(0, 8).map((item, idx) => ({
+  ...item,
+  color: WHEEL_PALETTE[idx % WHEEL_PALETTE.length]
+}));
+
+// 3. Catch the Hearts — Daily Rotating Emoji Themes
+const HEARTS_THEMES = [
+  { name: "Classic Hearts", icons: ["💖", "💕", "💗", "💓"], bonus: "⭐" },
+  { name: "Night Sky", icons: ["🌙", "💫", "🌟", "✨"], bonus: "🪐" },
+  { name: "Sweet Treats", icons: ["🍦", "🍫", "🍩", "🧁"], bonus: "🍓" },
+  { name: "Flower Garden", icons: ["🌸", "🌷", "🌹", "🌺"], bonus: "🦋" },
+  { name: "Cozy Vibes", icons: ["☕", "🧸", "💌", "🎵"], bonus: "👑" },
+  { name: "Berry Sweet", icons: ["🍓", "🍒", "🍑", "🍇"], bonus: "💖" },
+  { name: "Golden Glow", icons: ["☀️", "🌻", "✨", "💛"], bonus: "🌟" },
+  { name: "Sparkle Pop", icons: ["💎", "🎀", "💜", "🦋"], bonus: "⭐" }
+];
+const TODAY_HEARTS_THEME = HEARTS_THEMES[DAILY_SEED % HEARTS_THEMES.length];
+
+// 4. Couples Mini-Quiz — 24+ Question Bank picking 4 unique questions daily (10,600+ daily quizzes)
+const QUIZ_BANK = [
+  { q: "What cures a bad mood fastest?", opts: [{ label: "A tight hug 🤗", reply: "100% correct — hugs fix everything!" }, { label: "Favorite food 🍦", reply: "Food + cuddles = unbeatable combo!" }, { label: "Good music 🎵", reply: "Play our Songs drawer right now!" }, { label: "All of the above ✨", reply: "Winner energy! All of the above!" }] },
+  { q: "Pick our dream weekend vibe:", opts: [{ label: "Long drive + songs 🚗", reply: "Window down, volume up, best vibe!" }, { label: "Cozy movie marathon 🍿", reply: "Blanket fort ready!" }, { label: "Café & dessert date ☕", reply: "Sweetest date ever!" }, { label: "Stargazing chat 🌙", reply: "Just us talking till midnight!" }] },
+  { q: "How cute is Ammu today?", opts: [{ label: "Super cute 😊", reply: "Underselling it a little!" }, { label: "Illegally cute 🚨", reply: "Correct! Call the cuteness police!" }, { label: "1000/10 👑", reply: "Literally breaking the scale!" }, { label: "Off the charts 💕", reply: "Fact-checked & 100% true!" }] },
+  { q: "Who says 'I miss you' first?", opts: [{ label: "Me, always 😌", reply: "Aww, admit it's a tie!" }, { label: "You, obviously 😉", reply: "Guilty as charged!" }, { label: "Both at once 💗", reply: "Soulmate timing right there!" }, { label: "Every 5 minutes ⏰", reply: "Honestly accurate!" }] },
+  { q: "Best midnight craving together?", opts: [{ label: "Ice cream tub 🍨", reply: "Two spoons, zero regrets!" }, { label: "Hot Maggi 🍜", reply: "Midnight magic!" }, { label: "Chocolate cake 🍰", reply: "Always a yes!" }, { label: "Coffee & talks ☕", reply: "My favorite late-night plan!" }] },
+  { q: "What makes our chats the best?", opts: [{ label: "Silly jokes 😂", reply: "Nobody makes me laugh like you!" }, { label: "Late-night talks 🌙", reply: "Hours feel like minutes!" }, { label: "Sweet reminders 💕", reply: "Instant smile every time!" }, { label: "Everything together ✨", reply: "Couldn't agree more!" }] },
+  { q: "Pick a surprise destination:", opts: [{ label: "Misty hills 🏔️", reply: "Sweaters + hot tea + you!" }, { label: "Sunset beach 🌅", reply: "Waves and hand-in-hand walks!" }, { label: "City lights drive 🌃", reply: "Playlist blasting!" }, { label: "Anywhere with you 💖", reply: "Smooth answer — 10/10!" }] },
+  { q: "How happy are we together?", opts: [{ label: "Very happy 😊", reply: "Getting warmer!" }, { label: "Unstoppably happy 🚀", reply: "Sky high!" }, { label: "Forever vibes 💍", reply: "That's the right answer!" }, { label: "Infinity/10 ♾️", reply: "Perfect score!" }] },
+  { q: "Pick your superpower for today:", opts: [{ label: "Instant teleport ✨", reply: "Yes please, right now!" }, { label: "Unlimited snacks 🍫", reply: "Share some!" }, { label: "Pause time hugging ⏸️", reply: "Best superpower ever!" }, { label: "Infinite good luck 🍀", reply: "You already deserve it!" }] },
+  { q: "Favorite morning text?", opts: [{ label: "Good morning love ☀️", reply: "Simple and sweet!" }, { label: "Did you sleep well? 😴", reply: "Caring energy!" }, { label: "Missing you 🥺", reply: "Heart melted!" }, { label: "A cute song 🎵", reply: "Instant good mood!" }] },
+  { q: "How many hugs do you owe me?", opts: [{ label: "10 hugs 🤗", reply: "A good warm-up!" }, { label: "50 hugs 💕", reply: "Now we're talking!" }, { label: "100 hugs 👑", reply: "Locked in!" }, { label: "Lifetime supply ♾️", reply: "Signed & approved!" }] },
+  { q: "Today's official award goes to:", opts: [{ label: "Prettiest smile 🌸", reply: "Always yours!" }, { label: "Kindest heart 💖", reply: "100% deserved!" }, { label: "Cutest rebel 😜", reply: "Admit it!" }, { label: "All three 👑", reply: "Undefeated champion!" }] },
+  { q: "Pick our rainy-day mood:", opts: [{ label: "Hot chai + pakora ☕", reply: "Elite combo!" }, { label: "Blanket + movie 🎬", reply: "Pure comfort!" }, { label: "Soft playlist 🎶", reply: "Vibes unmatched!" }, { label: "Balcony talks 🌧️", reply: "So peaceful!" }] },
+  { q: "Who takes longer to pick food?", opts: [{ label: "Definitely me 🙈", reply: "Honesty looks cute on you!" }, { label: "Definitely you 😏", reply: "Hey, I'm open to anything!" }, { label: "Both saying 'anything' 😂", reply: "Classic us!" }, { label: "Just order dessert 🍰", reply: "Genius solution!" }] },
+  { q: "Best kind of surprise?", opts: [{ label: "Random flowers 🌹", reply: "Classic romance!" }, { label: "Surprise visit 🎁", reply: "Heart racing!" }, { label: "Long sweet note 💌", reply: "Saves forever!" }, { label: "Favorite food delivered 🍕", reply: "Pure happiness!" }] },
+  { q: "Our signature vibe in one word:", opts: [{ label: "Cozy 🧸", reply: "Like a warm hug!" }, { label: "Chaotic 😂", reply: "The fun kind!" }, { label: "Sweet 🍓", reply: "Always!" }, { label: "Magic ✨", reply: "100% magic!" }] },
+  { q: "Pick a dessert to share:", opts: [{ label: "Brownie + ice cream 🍨", reply: "Warm meets cold!" }, { label: "Strawberry waffle 🧇", reply: "Sweet heaven!" }, { label: "Gulab jamun 🍯", reply: "Melt in mouth!" }, { label: "All three 👑", reply: "Zero regrets!" }] },
+  { q: "Who laughs at their own jokes?", opts: [{ label: "Me first 😂", reply: "And it makes me laugh too!" }, { label: "You always 🤭", reply: "Guilty!" }, { label: "Both instantly 😭", reply: "Dynamic duo!" }, { label: "We barely finish the joke 🤣", reply: "True story!" }] },
+  { q: "Ideal evening walk route?", opts: [{ label: "Quiet park 🌿", reply: "Fresh breeze & hand-holding!" }, { label: "Lakeside sunset 🌅", reply: "Picture perfect!" }, { label: "Market street food 🌮", reply: "Snacks every 2 minutes!" }, { label: "City lights 🌃", reply: "Movie scene vibes!" }] },
+  { q: "Best photo style together?", opts: [{ label: "Goofy faces 😜", reply: "Instant memories!" }, { label: "Mirror selfie 📸", reply: "Always iconic!" }, { label: "Candid laughs 😊", reply: "My absolute favorite!" }, { label: "Sunset silhouettes 🌅", reply: "So dreamy!" }] }
+];
+const FUN_QUIZ_SETS = seededShuffle(QUIZ_BANK, DAILY_SEED).slice(0, 4);
+
+// 5. Fortune Cookie — 10 * 10 * 8 = 800+ unique daily fortunes
+const FORTUNE_OPENERS = [
+  "Today promises", "Expect", "Look forward to", "The stars say today holds",
+  "Your day is blessed with", "Get ready for", "A little magic brings", "Good vibes bring",
+  "Your heart deserves", "Before tonight, expect"
+];
+const FORTUNE_MIDDLES = [
+  "a sweet surprise message", "extra warm hugs and giggles", "your favorite snack energy",
+  "zero stress and soft light", "a moment that makes you blush", "your favorite song hitting right",
+  "an unexpected compliment", "pure lucky main-character energy", "peaceful thoughts and deep rest",
+  "a happy memory repeating soon"
+];
+const FORTUNE_ENDINGS = [
+  "just for you! ✨", "— soak it up! 💕", "and effortless smiles! 🌸",
+  "with love cheering you on! 💖", "all day long! 🌙", "starting right now! 🍀",
+  "at the perfect moment! 💫", "because you earned it! 👑"
+];
+const LUCKY_COLORS = ["Blush Pink", "Lavender", "Gold", "Mint", "Sky Blue", "Peach", "Rose Red", "Pearl White"];
+function getDailyFortune(idx) {
+  const s = DAILY_SEED + idx * 19;
+  return `${seededPick(FORTUNE_OPENERS, s, 3)} ${seededPick(FORTUNE_MIDDLES, s, 7)} ${seededPick(FORTUNE_ENDINGS, s, 5)}`;
+}
+
+// 6. Couples Truth or Dare — Combinatorial 365+ unique prompts
+const TRUTH_OPENERS = [
+  "Honest moment:", "Quick confession:", "Sweet truth:", "Be honest:",
+  "Just between us:", "Secret question:", "Tell me truly:", "Fun truth:"
+];
+const TRUTH_QUESTIONS = [
+  "what's the very first thing that made you smile about us?",
+  "which song reminds you of me instantly?",
+  "what's a tiny cute habit of mine you secretly love?",
+  "if we could spend tomorrow anywhere in the world, where would we go?",
+  "what's your favorite memory of us laughing way too hard?",
+  "when did you realize you liked me more than a friend?",
+  "what's one sweet thing you've been shy to ask me for?",
+  "which photo of us is your absolute favorite?",
+  "what's the cutest text I've ever sent you?",
+  "what's one dream date we haven't done yet?",
+  "what makes you feel safest when we're together?",
+  "if we had a couple nickname, what should it be?",
+  "what's the funniest moment we've ever shared?",
+  "what outfit of mine do you like the most?",
+  "what's one small thing I do that instantly fixes your mood?"
+];
+const DARE_OPENERS = [
+  "Sweet dare:", "Cute challenge:", "Right now dare:", "Playful dare:",
+  "Love dare:", "Quick challenge:", "Bonus dare:", "Fun dare:"
+];
+const DARE_ACTIONS = [
+  "send me your cutest smile in chat right now! 📸",
+  "type a 1-line love poem for me! ✍️",
+  "name 3 things you love about today! ✨",
+  "hum your favorite Kannada love song on a voice note! 🎵",
+  "take a 10-second break and drink a big glass of water! 💧",
+  "tell me the nickname you secretly love the most! 🤭",
+  "plan our next mini-date in one message! 🍦",
+  "send 5 heart emojis in your favorite color! 💖",
+  "send one emoji that describes your mood right now! 😊",
+  "tell me your #1 song on repeat this week! 🎧",
+  "pick a movie for our next watch night! 🎬",
+  "share one random happy thought from today! 🌸",
+  "send a virtual hug message with extra emojis! 🤗",
+  "rate today's vibe out of 10 with a funny reason! ⭐",
+  "type the first sweet word that pops into your head! 💕"
+];
+function getTruth(idx) {
+  const s = DAILY_SEED + idx * 11;
+  return `${seededPick(TRUTH_OPENERS, s, 3)} ${seededPick(TRUTH_QUESTIONS, s, 5)}`;
+}
+function getDare(idx) {
+  const s = DAILY_SEED + idx * 17;
+  return `${seededPick(DARE_OPENERS, s, 3)} ${seededPick(DARE_ACTIONS, s, 7)}`;
+}
+
+// 7. Love Match Memory Game — 54-emoji pool (25M+ unique daily 6-pair decks!)
+const MEMORY_BEST_KEY = "ammu_memory_best_moves_v1";
+const MEMORY_EMOJI_POOL = [
+  "💖", "🌙", "🍦", "🎵", "🌹", "✨", "🦋", "☕", "🍓", "💌", "⭐", "🎁",
+  "🌈", "🧸", "🍫", "🎶", "💍", "🌸", "🌷", "🌺", "🌻", "🍀", "🎀", "💎",
+  "🍰", "🧁", "🍩", "🍕", "🍜", "🧇", "🍒", "🍑", "🍇", "🍉", "🍿", "🎬",
+  "🎧", "🎤", "📸", "🚗", "🌅", "🔥", "💫", "🌟", "🪐", "👑", "🤗", "💕",
+  "💗", "💓", "💜", "💛", "🧡", "❤️"
+];
+const TODAY_MEMORY_ICONS = seededShuffle(MEMORY_EMOJI_POOL, DAILY_SEED).slice(0, 6);
+
+function sendTextQuickToChat(text) {
+  if (!text) return;
+  openChatDrawer();
+  sendChatMessage(text);
+  showToast("Sent to Our Chat 💬");
+}
+
+function initFunTabs() {
+  const tabs = document.querySelectorAll(".fun-tab");
+  const panels = {
+    scratch: document.getElementById("fun-panel-scratch"),
+    wheel: document.getElementById("fun-panel-wheel"),
+    hearts: document.getElementById("fun-panel-hearts"),
+    memory: document.getElementById("fun-panel-memory"),
+    quiz: document.getElementById("fun-panel-quiz"),
+    tod: document.getElementById("fun-panel-tod"),
+    fortune: document.getElementById("fun-panel-fortune")
+  };
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      const target = tab.getAttribute("data-fun-tab");
+      tabs.forEach(t => {
+        const active = t === tab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      Object.entries(panels).forEach(([k, el]) => {
+        if (el) el.classList.toggle("hidden", k !== target);
+      });
+    });
+  });
+}
+
+// 1. Scratch Card (rotates daily via DAILY_SEED)
+let scratchIdx = 0;
+let scratchRevealed = false;
+function setupScratchCard(secretIdx) {
+  const canvas = document.getElementById("scratch-canvas");
+  const textEl = document.getElementById("scratch-secret-text");
+  if (!canvas || !textEl) return;
+
+  scratchIdx = secretIdx;
+  scratchRevealed = false;
+  textEl.textContent = getScratchSecret(scratchIdx);
+
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.globalCompositeOperation = "source-over";
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "#d8a7b1");
+  grad.addColorStop(0.5, "#f0d4dc");
+  grad.addColorStop(1, "#c792a0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#6c3345";
+  ctx.font = "700 16px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("✨ Scratch here with your finger ✨", w / 2, h / 2);
+}
+
+function initScratchCard() {
+  const canvas = document.getElementById("scratch-canvas");
+  const newBtn = document.getElementById("scratch-new-btn");
+  const sendBtn = document.getElementById("scratch-send-btn");
+  if (!canvas) return;
+
+  setupScratchCard(0);
+  const ctx = canvas.getContext("2d");
+  let drawing = false;
+
+  const scratchAt = (clientX, clientY) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(x, y, 24, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const checkProgress = () => {
+    if (scratchRevealed) return;
+    try {
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let cleared = 0;
+      const step = 16;
+      for (let i = 3; i < data.length; i += 4 * step) {
+        if (data[i] < 128) cleared++;
+      }
+      if (cleared / (data.length / (4 * step)) > 0.42) {
+        scratchRevealed = true;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fireConfetti({ particleCount: 55, spread: 70, origin: { y: 0.45 } });
+      }
+    } catch (e) {}
+  };
+
+  canvas.addEventListener("pointerdown", (e) => { drawing = true; scratchAt(e.clientX, e.clientY); });
+  canvas.addEventListener("pointermove", (e) => { if (drawing) scratchAt(e.clientX, e.clientY); });
+  window.addEventListener("pointerup", () => { if (drawing) { drawing = false; checkProgress(); } });
+  if (newBtn) newBtn.addEventListener("click", () => setupScratchCard(scratchIdx + 1));
+  if (sendBtn) sendBtn.addEventListener("click", () => sendTextQuickToChat(`💌 ${getScratchSecret(scratchIdx)}`));
+}
+
+// 2. Daily-Themed Spin Wheel
+let wheelAngle = 0;
+let wheelSpinning = false;
+let lastWheelWinner = null;
+
+function drawWheel() {
+  const canvas = document.getElementById("wheel-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const size = canvas.width;
+  const r = size / 2;
+  const slice = (Math.PI * 2) / WHEEL_OPTIONS.length;
+
+  ctx.clearRect(0, 0, size, size);
+  WHEEL_OPTIONS.forEach((opt, i) => {
+    const start = i * slice - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(r, r);
+    ctx.arc(r, r, r - 4, start, start + slice);
+    ctx.closePath();
+    ctx.fillStyle = opt.color;
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(r, r);
+    ctx.rotate(start + slice / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+    ctx.fillText(opt.label, r - 14, 4);
+    ctx.restore();
+  });
+
+  ctx.beginPath();
+  ctx.arc(r, r, 18, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.fillStyle = "#c9184a";
+  ctx.font = "700 14px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("♥", r, r + 1);
+}
+
+function initSpinWheel() {
+  drawWheel();
+  const canvas = document.getElementById("wheel-canvas");
+  const spinBtn = document.getElementById("wheel-spin-btn");
+  const resultEl = document.getElementById("wheel-result");
+  const sendBtn = document.getElementById("wheel-send-btn");
+  if (!canvas || !spinBtn) return;
+
+  if (resultEl) resultEl.textContent = `Today's Wheel: ${WHEEL_THEME_NAME}`;
+
+  spinBtn.addEventListener("click", () => {
+    if (wheelSpinning) return;
+    wheelSpinning = true;
+    spinBtn.disabled = true;
+    if (sendBtn) sendBtn.classList.add("hidden");
+    if (resultEl) resultEl.textContent = "Spinning... ✨";
+
+    const winnerIdx = Math.floor(Math.random() * WHEEL_OPTIONS.length);
+    const sliceDeg = 360 / WHEEL_OPTIONS.length;
+    const targetDeg = 360 * 5 + (360 - (winnerIdx * sliceDeg + sliceDeg / 2));
+    wheelAngle = wheelAngle - (wheelAngle % 360) + targetDeg;
+    canvas.style.transform = `rotate(${wheelAngle}deg)`;
+
+    setTimeout(() => {
+      wheelSpinning = false;
+      spinBtn.disabled = false;
+      lastWheelWinner = WHEEL_OPTIONS[winnerIdx];
+      if (resultEl) resultEl.textContent = `Yay! ${lastWheelWinner.label}`;
+      if (sendBtn) sendBtn.classList.remove("hidden");
+      fireConfetti({ particleCount: 65, spread: 80, origin: { y: 0.5 } });
+    }, 4050);
+  });
+
+  if (sendBtn) sendBtn.addEventListener("click", () => { if (lastWheelWinner) sendTextQuickToChat(lastWheelWinner.msg); });
+}
+
+// 3. Catch the Hearts Game (15s, Daily Rotating Theme)
+let heartsTimer = null;
+let heartsSpawnTimer = null;
+let heartsScore = 0;
+let heartsTimeLeft = 15;
+const HEARTS_BEST_KEY = "ammu_hearts_best_score_v1";
+
+function initHeartsGame() {
+  const arena = document.getElementById("hearts-arena");
+  const startBtn = document.getElementById("hearts-start-btn");
+  const sendBtn = document.getElementById("hearts-send-btn");
+  const scoreEl = document.getElementById("hearts-score");
+  const timeEl = document.getElementById("hearts-time");
+  const bestEl = document.getElementById("hearts-best");
+  if (!arena || !startBtn) return;
+
+  let bestScore = Number(readStore(HEARTS_BEST_KEY, 0)) || 0;
+  if (bestEl) bestEl.textContent = String(bestScore);
+
+  const hint = arena.querySelector(".hearts-start-hint");
+  if (hint) {
+    hint.textContent = `Today's theme: ${TODAY_HEARTS_THEME.name} (${TODAY_HEARTS_THEME.bonus} = +3 pts)`;
+  }
+
+  const stopRound = () => {
+    clearInterval(heartsTimer);
+    clearInterval(heartsSpawnTimer);
+    heartsTimer = null;
+    heartsSpawnTimer = null;
+    arena.innerHTML = "";
+    const msg = document.createElement("div");
+    msg.className = "hearts-start-hint";
+    msg.innerHTML = `Time's up! You caught <strong>${heartsScore}</strong> points ${TODAY_HEARTS_THEME.icons[0]}`;
+    arena.appendChild(msg);
+    startBtn.textContent = `Play Again ${TODAY_HEARTS_THEME.icons[0]}`;
+    startBtn.disabled = false;
+    if (sendBtn && heartsScore > 0) sendBtn.classList.remove("hidden");
+    if (heartsScore > bestScore) {
+      bestScore = heartsScore;
+      writeStore(HEARTS_BEST_KEY, bestScore);
+      if (bestEl) bestEl.textContent = String(bestScore);
+      fireConfetti({ particleCount: 80, spread: 90, origin: { y: 0.5 } });
+      showToast(`New High Score: ${bestScore}! 🏆`);
+    }
+  };
+
+  const spawnTarget = () => {
+    const isStar = Math.random() < 0.25;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "floating-target";
+    const icons = TODAY_HEARTS_THEME.icons;
+    btn.textContent = isStar ? TODAY_HEARTS_THEME.bonus : icons[Math.floor(Math.random() * icons.length)];
+    const maxX = Math.max(20, arena.clientWidth - 48);
+    const maxY = Math.max(20, arena.clientHeight - 48);
+    const x = 10 + Math.random() * (maxX - 10);
+    const y = 10 + Math.random() * (maxY - 10);
+    btn.style.left = `${x}px`;
+    btn.style.top = `${y}px`;
+
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const pts = isStar ? 3 : 1;
+      heartsScore += pts;
+      if (scoreEl) scoreEl.textContent = String(heartsScore);
+      const pop = document.createElement("span");
+      pop.className = "heart-burst-pt";
+      pop.textContent = `+${pts}`;
+      pop.style.left = `${x + 10}px`;
+      pop.style.top = `${y}px`;
+      arena.appendChild(pop);
+      setTimeout(() => pop.remove(), 600);
+      btn.remove();
+    });
+
+    arena.appendChild(btn);
+    setTimeout(() => { if (btn.parentNode) btn.remove(); }, isStar ? 950 : 1250);
+  };
+
+  startBtn.addEventListener("click", () => {
+    heartsScore = 0;
+    heartsTimeLeft = 15;
+    if (scoreEl) scoreEl.textContent = "0";
+    if (timeEl) timeEl.textContent = "15s";
+    if (sendBtn) sendBtn.classList.add("hidden");
+    arena.innerHTML = "";
+    startBtn.disabled = true;
+    startBtn.textContent = "Playing...";
+
+    spawnTarget();
+    heartsSpawnTimer = setInterval(spawnTarget, 560);
+    heartsTimer = setInterval(() => {
+      heartsTimeLeft -= 1;
+      if (timeEl) timeEl.textContent = `${heartsTimeLeft}s`;
+      if (heartsTimeLeft <= 0) stopRound();
+    }, 1000);
+  });
+
+  if (sendBtn) sendBtn.addEventListener("click", () => sendTextQuickToChat(`${TODAY_HEARTS_THEME.icons[0]} I scored ${heartsScore} in today's ${TODAY_HEARTS_THEME.name} game! Beat that!`));
+}
+
+// 4. Daily-Rotating Couples Mini-Quiz
+let quizStep = 0;
+let quizAnswers = [];
+function initFunQuiz() {
+  const progEl = document.getElementById("quiz-progress");
+  const qEl = document.getElementById("quiz-question");
+  const optsEl = document.getElementById("quiz-options");
+  const fbEl = document.getElementById("quiz-feedback");
+  const restartBtn = document.getElementById("quiz-restart-btn");
+  const sendBtn = document.getElementById("quiz-send-btn");
+  if (!qEl || !optsEl) return;
+
+  const renderStep = () => {
+    if (quizStep >= FUN_QUIZ_SETS.length) {
+      if (progEl) progEl.textContent = "Quiz Complete!";
+      qEl.textContent = "Soulmate Score: 100% 💕";
+      optsEl.innerHTML = "";
+      if (fbEl) fbEl.textContent = "Clearly we're the cutest team ever!";
+      if (sendBtn) sendBtn.classList.remove("hidden");
+      fireConfetti({ particleCount: 70, spread: 80, origin: { y: 0.5 } });
+      return;
+    }
+
+    const item = FUN_QUIZ_SETS[quizStep];
+    if (progEl) progEl.textContent = `Question ${quizStep + 1} of ${FUN_QUIZ_SETS.length}`;
+    qEl.textContent = item.q;
+    if (fbEl) fbEl.textContent = "";
+    if (sendBtn) sendBtn.classList.add("hidden");
+    optsEl.innerHTML = "";
+
+    item.opts.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quiz-opt-btn";
+      btn.textContent = opt.label;
+      btn.addEventListener("click", () => {
+        quizAnswers.push(opt.label);
+        btn.classList.add("picked");
+        if (fbEl) fbEl.textContent = opt.reply;
+        Array.from(optsEl.children).forEach(b => (b.disabled = true));
+        setTimeout(() => { quizStep += 1; renderStep(); }, 900);
+      });
+      optsEl.appendChild(btn);
+    });
+  };
+
+  renderStep();
+  if (restartBtn) restartBtn.addEventListener("click", () => { quizStep = 0; quizAnswers = []; renderStep(); });
+  if (sendBtn) sendBtn.addEventListener("click", () => sendTextQuickToChat(`💕 Couples Quiz complete: 100% Soulmate Energy! My picks: ${quizAnswers.join(", ")}`));
+}
+
+// 5. Daily Fortune Cookie (800+ unique fortunes + lucky color & numbers)
+let fortuneIdx = 0;
+function initFortuneCookie() {
+  const cookieBtn = document.getElementById("fortune-cookie-btn");
+  const paper = document.getElementById("fortune-paper");
+  const textEl = document.getElementById("fortune-text");
+  const luckyEl = document.getElementById("fortune-lucky");
+  const hintEl = document.getElementById("fortune-hint");
+  const nextBtn = document.getElementById("fortune-next-btn");
+  const sendBtn = document.getElementById("fortune-send-btn");
+  if (!cookieBtn) return;
+
+  const reveal = () => {
+    const f = getDailyFortune(fortuneIdx);
+    const luckyColor = seededPick(LUCKY_COLORS, DAILY_SEED + fortuneIdx, 3);
+    const luckyNums = [
+      ((DAILY_SEED + fortuneIdx * 3) % 9) + 1,
+      ((DAILY_SEED * 2 + fortuneIdx * 5) % 8) + 2,
+      ((fortuneIdx * 7 + DAILY_SEED) % 9) + 1
+    ];
+    if (textEl) textEl.textContent = f;
+    if (luckyEl) luckyEl.textContent = `Lucky numbers: ${luckyNums.join(" · ")} · Color: ${luckyColor}`;
+    if (paper) paper.classList.remove("hidden");
+    if (hintEl) hintEl.classList.add("hidden");
+    if (sendBtn) sendBtn.classList.remove("hidden");
+    cookieBtn.textContent = "✨";
+    fireConfetti({ particleCount: 45, spread: 60, origin: { y: 0.45 } });
+  };
+
+  cookieBtn.addEventListener("click", reveal);
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      fortuneIdx += 1;
+      cookieBtn.textContent = "🥠";
+      if (paper) paper.classList.add("hidden");
+      if (hintEl) hintEl.classList.remove("hidden");
+      if (sendBtn) sendBtn.classList.add("hidden");
+    });
+  }
+  if (sendBtn) sendBtn.addEventListener("click", () => sendTextQuickToChat(`🔮 Fortune Cookie: ${getDailyFortune(fortuneIdx)}`));
+}
+
+// 6. Couples Truth or Dare (daily-rotating combinatorial prompts)
+let truthIdx = 0;
+let dareIdx = 0;
+let lastTodText = "";
+function initTruthOrDare() {
+  const badge = document.getElementById("tod-badge");
+  const textEl = document.getElementById("tod-text");
+  const truthBtn = document.getElementById("tod-truth-btn");
+  const dareBtn = document.getElementById("tod-dare-btn");
+  const sendBtn = document.getElementById("tod-send-btn");
+  if (!truthBtn || !dareBtn) return;
+
+  truthBtn.addEventListener("click", () => {
+    const q = getTruth(truthIdx);
+    truthIdx += 1;
+    lastTodText = `🤭 ${q}`;
+    if (badge) badge.textContent = "TRUTH 🤭";
+    if (textEl) textEl.textContent = q;
+    if (sendBtn) sendBtn.classList.remove("hidden");
+  });
+  dareBtn.addEventListener("click", () => {
+    const d = getDare(dareIdx);
+    dareIdx += 1;
+    lastTodText = `😈 ${d}`;
+    if (badge) badge.textContent = "DARE 😈";
+    if (textEl) textEl.textContent = d;
+    if (sendBtn) sendBtn.classList.remove("hidden");
+    fireConfetti({ particleCount: 35, spread: 55, origin: { y: 0.45 } });
+  });
+  if (sendBtn) sendBtn.addEventListener("click", () => { if (lastTodText) sendTextQuickToChat(lastTodText); });
+}
+
+// 7. Love Match Memory Game (4x3, daily unique deck from 54-emoji pool)
+function initMemoryGame() {
+  const grid = document.getElementById("memory-grid");
+  const movesEl = document.getElementById("memory-moves");
+  const pairsEl = document.getElementById("memory-pairs");
+  const bestEl = document.getElementById("memory-best");
+  const resetBtn = document.getElementById("memory-reset-btn");
+  const sendBtn = document.getElementById("memory-send-btn");
+  if (!grid) return;
+
+  let bestMoves = Number(readStore(MEMORY_BEST_KEY, 0)) || 0;
+  if (bestEl) bestEl.textContent = bestMoves > 0 ? String(bestMoves) : "—";
+
+  let firstTile = null;
+  let lock = false;
+  let moves = 0;
+  let matchedPairs = 0;
+
+  const buildBoard = () => {
+    firstTile = null;
+    lock = false;
+    moves = 0;
+    matchedPairs = 0;
+    if (movesEl) movesEl.textContent = "0";
+    if (pairsEl) pairsEl.textContent = "0/6";
+    if (sendBtn) sendBtn.classList.add("hidden");
+
+    const icons = TODAY_MEMORY_ICONS;
+    const deck = [...icons, ...icons].sort(() => Math.random() - 0.5);
+    grid.innerHTML = "";
+
+    deck.forEach(emoji => {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "memory-tile";
+      tile.textContent = "♥";
+      tile.setAttribute("data-emoji", emoji);
+      tile.setAttribute("aria-label", "Flip memory card");
+
+      tile.addEventListener("click", () => {
+        if (lock || tile.classList.contains("flipped") || tile.classList.contains("matched")) return;
+        tile.classList.add("flipped");
+        tile.textContent = emoji;
+
+        if (!firstTile) {
+          firstTile = tile;
+          return;
+        }
+
+        moves += 1;
+        if (movesEl) movesEl.textContent = String(moves);
+
+        if (firstTile.getAttribute("data-emoji") === emoji) {
+          firstTile.classList.add("matched");
+          tile.classList.add("matched");
+          firstTile = null;
+          matchedPairs += 1;
+          if (pairsEl) pairsEl.textContent = `${matchedPairs}/6`;
+
+          if (matchedPairs === 6) {
+            fireConfetti({ particleCount: 75, spread: 85, origin: { y: 0.5 } });
+            if (sendBtn) sendBtn.classList.remove("hidden");
+            if (bestMoves === 0 || moves < bestMoves) {
+              bestMoves = moves;
+              writeStore(MEMORY_BEST_KEY, bestMoves);
+              if (bestEl) bestEl.textContent = String(bestMoves);
+              showToast(`New Best: ${bestMoves} moves! 🏆`);
+            }
+          }
+        } else {
+          lock = true;
+          const prev = firstTile;
+          firstTile = null;
+          setTimeout(() => {
+            prev.classList.remove("flipped");
+            prev.textContent = "♥";
+            tile.classList.remove("flipped");
+            tile.textContent = "♥";
+            lock = false;
+          }, 650);
+        }
+      });
+
+      grid.appendChild(tile);
+    });
+  };
+
+  buildBoard();
+  if (resetBtn) resetBtn.addEventListener("click", buildBoard);
+  if (sendBtn) sendBtn.addEventListener("click", () => sendTextQuickToChat(`🧠 I finished Love Match Memory in ${moves} moves! Beat me!`));
+}
+
+function initFunCorner() {
+  initFunTabs();
+  initScratchCard();
+  initSpinWheel();
+  initHeartsGame();
+  initMemoryGame();
+  initFunQuiz();
+  initTruthOrDare();
+  initFortuneCookie();
 }
