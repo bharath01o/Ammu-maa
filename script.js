@@ -898,6 +898,7 @@ function applyDailyEdition() {
   setText("wish-label", `Today's Wish · ${ed.topic}`);
   setText("wish-text", `"${ed.wish}"`);
   setText("footer-text", `Made with love for Ammu · Automatically updates every morning at 5:00 AM ♥`);
+  if (typeof applyNormalUserExperience === "function") applyNormalUserExperience();
 
   const dateEl = document.getElementById("hero-date");
   if (dateEl) {
@@ -1054,6 +1055,74 @@ function getSpecialRoleForEmail(email) {
   return "";
 }
 
+
+// ==========================================
+//  Normal User Interface (No "Ammu", Calm Theme, Shared Music)
+// ==========================================
+const NORMAL_QUOTES = [
+  "Small consistent steps quietly create big wins.",
+  "Take today one calm hour at a time — you've got this.",
+  "Progress over perfection, every single morning.",
+  "Clear mind, steady pace, good energy ahead.",
+  "Protect your peace and celebrate tiny victories today.",
+  "Fresh day, clean slate, brand-new possibilities.",
+  "Stay curious, stay kind, and keep moving forward.",
+  "A short break today keeps your momentum strong tomorrow."
+];
+const NORMAL_VIBES = [
+  "Drink water, stretch your shoulders, and start fresh.",
+  "Put on a great track and enjoy a focused hour.",
+  "Good mood check: one small win counts as a win.",
+  "Keep things simple today — focus on what matters most.",
+  "Reset your mind for 30 seconds and breathe deeply.",
+  "Music + a quick game break = instant energy boost."
+];
+
+function applyNormalUserExperience() {
+  const isSpecial = isSpecialChatUser();
+  document.body.classList.toggle("normal-user-mode", !isSpecial);
+
+  const songsTitle = document.getElementById("songs-title");
+  const songsSub = document.querySelector("#songs-drawer .chat-subtitle");
+  const songsBtnText = document.querySelector("#songs-btn span:last-child");
+  const brandHeart = document.getElementById("brand-heart");
+
+  if (isSpecial) {
+    document.title = "Daily Note for Ammu";
+    if (songsTitle) songsTitle.textContent = "Our Songs";
+    if (songsSub) songsSub.textContent = "Upload MP3 songs · Shown & played for everyone 💕";
+    if (songsBtnText) songsBtnText.textContent = "Songs";
+    if (brandHeart) brandHeart.textContent = "♥";
+    return;
+  }
+
+  // Normal ID: completely separate calm theme, neutral copy, zero "Ammu"
+  const seed = (typeof activeEdition !== "undefined" && activeEdition && activeEdition.dateSeed)
+    ? activeEdition.dateSeed
+    : getDailySeed();
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Good morning ☀️" : (hr < 17 ? "Good afternoon 🌤️" : "Good evening 🌙");
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+  document.title = "Daily Corner · Good Vibes";
+  setText("brand-name", "Daily Corner");
+  if (brandHeart) brandHeart.textContent = "✦";
+  setText("lock-title", greet);
+  setText("lock-eyebrow", "OCEAN BREEZE");
+  setText("lock-subtitle", "Fresh quotes, casual mini-games, and shared music every morning at 5 AM.");
+  setText("lock-edition-note", "Daily Edition · Sign in with Google to continue");
+  setText("hero-greeting", greet);
+  setText("hero-subtitle", "Take a quick pause, enjoy a mini-game, play music, and carry good energy today.");
+  setText("wish-label", "Daily Inspiration");
+  setText("wish-text", `"${NORMAL_QUOTES[Math.abs(seed) % NORMAL_QUOTES.length]}"`);
+  setText("footer-text", "Daily Corner · Fresh games, music & good vibes every morning at 5:00 AM");
+  setText("corner-note-badge", "✨ Daily Boost");
+  setText("corner-note-text", NORMAL_VIBES[Math.abs(seed) % NORMAL_VIBES.length]);
+  if (songsTitle) songsTitle.textContent = "Shared Music";
+  if (songsSub) songsSub.textContent = "Upload & listen to shared MP3 tracks 🎵";
+  if (songsBtnText) songsBtnText.textContent = "Music";
+}
+
 function applyChatVisibility() {
   const allowed = isSpecialChatUser();
   const chatBtn = document.getElementById("chat-btn");
@@ -1071,6 +1140,7 @@ function applyChatVisibility() {
   if (!allowed && typeof chatDrawerOpen !== "undefined" && chatDrawerOpen) {
     closeChatDrawer();
   }
+  applyNormalUserExperience();
 }
 
 function showApp() {
@@ -2428,7 +2498,7 @@ async function handleGoogleSignIn() {
         setSessionUnlocked(true);
         chatRole = "Ammu";
         showApp();
-        showToast(email ? `Welcome (${email}) 💕` : "Welcome! Enjoy your daily page 💕");
+        showToast("Welcome to Daily Corner! ✨");
       }
     } catch (err) {
       if (errorEl) errorEl.textContent = (err && err.message) ? err.message : "Google Sign-In was canceled or failed.";
