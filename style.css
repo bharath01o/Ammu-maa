@@ -4607,3 +4607,29 @@ font[style*="background-color"] {
   overflow-y: auto !important;
   padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)) !important;
 }
+
+
+/* === Game Stability & No Pull-to-Refresh (v43) === */
+html.nw-game-open,
+body.nw-game-open {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
+}
+.nw-game-modal {
+  overscroll-behavior: contain !important;
+  overscroll-behavior-y: contain !important;
+}
+.nw-game-card {
+  overscroll-behavior: contain !important;
+  overscroll-behavior-y: contain !important;
+}
+.nw-game-body {
+  overscroll-behavior: contain !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch;
+}
+.nw-game-fs,
+.nw-game-hdr-btns {
+  display: none !important;
+}
