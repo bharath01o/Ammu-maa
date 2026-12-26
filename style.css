@@ -4633,3 +4633,79 @@ body.nw-game-open {
 .nw-game-hdr-btns {
   display: none !important;
 }
+
+
+/* === Special ID "THE DAILY WORLD" Newspaper (matches daily theme, v44) === */
+.special-daily-world {
+  background: var(--card, rgba(255, 255, 255, 0.94)) !important;
+  border: 1px solid var(--border, rgba(190, 120, 130, 0.22)) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 22px;
+}
+.special-daily-world .nw-paper-masthead {
+  border-top: 2px solid var(--accent, #d45d79);
+  border-bottom: 2px solid var(--accent, #d45d79);
+  padding: 10px 0 8px;
+}
+.special-daily-world .nw-paper-meta-top {
+  color: var(--accent-dark, #b3425f);
+}
+.special-daily-world .nw-paper-brand {
+  color: var(--text, #3a232b);
+}
+.special-daily-world .nw-paper-tag {
+  color: var(--muted, #7a5c66);
+}
+.special-daily-world .nw-mini-refresh {
+  background: var(--accent-soft, #fde8ee);
+  border-color: var(--border-strong, rgba(190, 100, 120, 0.36));
+  color: var(--accent-dark, #b3425f);
+}
+.special-daily-world .nw-chip {
+  background: var(--surface, #fff7f9);
+  border-color: var(--border-strong, rgba(190, 100, 120, 0.32));
+  color: var(--text, #3a232b);
+}
+.special-daily-world .nw-chip.active {
+  background: var(--accent, #d45d79);
+  border-color: var(--accent, #d45d79);
+  color: #ffffff;
+}
+.special-daily-world .nw-lead-story {
+  background: linear-gradient(180deg, var(--accent-soft, #fde8ee) 0%, rgba(255, 255, 255, 0.92) 100%);
+  border: 1px solid var(--border, rgba(190, 120, 130, 0.22));
+  border-radius: 16px;
+  padding: 12px;
+}
+.special-daily-world .nw-lead-kicker {
+  color: var(--accent-dark, #b3425f);
+}
+.special-daily-world .nw-lead-title,
+.special-daily-world .nw-col-title {
+  color: var(--text, #3a232b);
+}
+.special-daily-world .nw-lead-excerpt,
+.special-daily-world .nw-col-excerpt {
+  color: var(--muted, #6b525a);
+}
+.special-daily-world .nw-col-story {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: var(--border, rgba(190, 120, 130, 0.2));
+  border-radius: 14px;
+}
+.special-daily-world .nw-read-link {
+  color: var(--accent-dark, #b3425f);
+}
+.special-daily-world .nw-story-footer {
+  color: var(--muted, #7a5c66);
+}
+.special-daily-world .nw-news-empty {
+  background: var(--accent-soft, #fde8ee);
+  color: var(--accent-dark, #b3425f);
+  border-color: var(--border-strong, rgba(190, 100, 120, 0.3));
+}
+body.normal-user-mode #special-daily-world {
+  display: none !important;
+}
