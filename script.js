@@ -1116,7 +1116,7 @@ function applyNormalUserExperience() {
   setText("hero-subtitle", "Take a quick pause, enjoy a mini-game, play music, and carry good energy today.");
   setText("wish-label", "Daily Inspiration");
   setText("wish-text", `"${NORMAL_QUOTES[Math.abs(seed) % NORMAL_QUOTES.length]}"`);
-  setText("footer-text", "Daily Corner · Fresh games, music & good vibes every morning at 5:00 AM");
+  setText("footer-text", "World Atlas & Arcade · Fresh news, facts & games every morning at 5:00 AM");
   setText("corner-note-badge", "✨ Daily Boost");
   setText("corner-note-text", NORMAL_VIBES[Math.abs(seed) % NORMAL_VIBES.length]);
   if (songsTitle) songsTitle.textContent = "Shared Music";
@@ -4901,7 +4901,6 @@ function saveNwBest(id, val, lowerIsBetter = false) {
     m[id] = val;
     writeStore(NW_BEST_KEY, m);
     renderNwGamesGrid();
-  if (typeof initNormalNewsAndTrading === 'function') initNormalNewsAndTrading();
   }
 }
 
@@ -5024,6 +5023,7 @@ function renderNormalWorldHub() {
 
   renderNwFactsGrid();
   renderNwGamesGrid();
+  if (typeof initNormalNewsAndTrading === "function") initNormalNewsAndTrading();
 
   const modalClose = document.getElementById("nw-game-close");
   const modal = document.getElementById("nw-game-modal");
