@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=48" />
+  <link rel="stylesheet" href="style.css?v=49" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -177,30 +177,6 @@
         </div>
       </div>
 
-      <div class="nw-filter-row" id="nw-fact-filters" role="tablist" aria-label="Fact categories">
-        <button type="button" class="nw-chip active" data-fact-cat="All">All</button>
-        <button type="button" class="nw-chip" data-fact-cat="Space">Space</button>
-        <button type="button" class="nw-chip" data-fact-cat="Science">Science</button>
-        <button type="button" class="nw-chip" data-fact-cat="Geography">Geography</button>
-        <button type="button" class="nw-chip" data-fact-cat="Nature">Nature</button>
-        <button type="button" class="nw-chip" data-fact-cat="History">History</button>
-        <button type="button" class="nw-chip" data-fact-cat="Tech">Tech</button>
-      </div>
-      <div class="nw-facts-grid" id="nw-facts-grid"></div>
-
-
-      <!-- Yesterday's News (Auto-updated daily) -->
-      <div class="nw-section-head nw-head-row">
-        <div>
-          <h2>🗞️ Yesterday's News</h2>
-          <p id="nw-yesterday-date">Top headlines from yesterday · auto-updated daily</p>
-        </div>
-        <button type="button" class="nw-mini-refresh" id="nw-ynews-refresh" aria-label="Refresh yesterday news">↻</button>
-      </div>
-      <div class="nw-news-list" id="nw-yesterday-news">
-        <div class="nw-news-empty">Loading yesterday's headlines...</div>
-      </div>
-
       <!-- Full Country-Wise Digital Newspaper -->
       <section class="nw-paper" id="nw-paper" aria-label="Country-wise daily newspaper">
         <div class="nw-paper-masthead">
@@ -233,6 +209,30 @@
           <div class="nw-news-empty">Printing today's newspaper edition...</div>
         </div>
       </section>
+
+      <div class="nw-filter-row" id="nw-fact-filters" role="tablist" aria-label="Fact categories">
+        <button type="button" class="nw-chip active" data-fact-cat="All">All</button>
+        <button type="button" class="nw-chip" data-fact-cat="Space">Space</button>
+        <button type="button" class="nw-chip" data-fact-cat="Science">Science</button>
+        <button type="button" class="nw-chip" data-fact-cat="Geography">Geography</button>
+        <button type="button" class="nw-chip" data-fact-cat="Nature">Nature</button>
+        <button type="button" class="nw-chip" data-fact-cat="History">History</button>
+        <button type="button" class="nw-chip" data-fact-cat="Tech">Tech</button>
+      </div>
+      <div class="nw-facts-grid" id="nw-facts-grid"></div>
+
+
+      <!-- Yesterday's News (Auto-updated daily) -->
+      <div class="nw-section-head nw-head-row">
+        <div>
+          <h2>🗞️ Yesterday's News</h2>
+          <p id="nw-yesterday-date">Top headlines from yesterday · auto-updated daily</p>
+        </div>
+        <button type="button" class="nw-mini-refresh" id="nw-ynews-refresh" aria-label="Refresh yesterday news">↻</button>
+      </div>
+      <div class="nw-news-list" id="nw-yesterday-news">
+        <div class="nw-news-empty">Loading yesterday's headlines...</div>
+      </div>
 
       <div class="nw-section-head">
         <h2>🎮 20 Upgraded Arcade Games</h2>
@@ -837,7 +837,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=48"></script>
+  <script src="script.js?v=49"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
