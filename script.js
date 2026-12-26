@@ -957,6 +957,7 @@ function updateStats() {
 
 // Lock / Unlock
 function showApp() {
+  applyChatVisibility();
   document.getElementById("lock-screen").classList.add("hidden");
   const idScreen = document.getElementById("identity-screen");
   if (idScreen) idScreen.classList.add("hidden");
@@ -1354,6 +1355,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSongs();
   initFunCorner();
   initMsgActions();
+  initChatV2Extras();
   initGoogleAuth();
 
   const lockBtn = document.getElementById("lock-btn");
@@ -1422,7 +1424,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Also restore persisted Firebase session automatically on this device
   if (firebaseAuthInstance) {
     firebaseAuthInstance.onAuthStateChanged((user) => {
-      if (!user) return;
+      if (!user) {
+        signedInEmail = "";
+        applyChatVisibility();
+        return;
+      }
       const email = (user.email || "").toLowerCase();
       if (ALLOWED_GOOGLE_EMAILS.length > 0) {
         const allowed = ALLOWED_GOOGLE_EMAILS.map(x => String(x).trim().toLowerCase());
@@ -1431,7 +1437,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const label = (user.displayName || user.email)
         ? `${user.displayName || user.email} ✓`
         : "Signed in with Google ✓";
+      signedInEmail = email;
+      writeStore(DEVICE_USER_EMAIL_KEY, email);
       writeStore(STORAGE_KEYS.deviceUserLabel, label);
+      applyChatVisibility();
 
       // Keep user straight inside if already unlocked on this device
       if (isSessionUnlocked()) {
@@ -1535,29 +1544,112 @@ function updateRoleUI() {
 }
 
 let lastChatRenderSig = "";
+let replyingToMsg = null;
+let chatSearchQuery = "";
+
+function formatDateDivider(ts) {
+  if (!ts) return "Today";
+  const d = new Date(ts);
+  const now = new Date();
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(d, now)) return "Today";
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (sameDay(d, y)) return "Yesterday";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() !== now.getFullYear() ? "numeric" : undefined });
+}
+
+function setReplyTarget(msg) {
+  replyingToMsg = msg ? { id: msg.id, text: (msg.text || (msg.type === "location" ? "📍 Shared Location" : "Message")).slice(0, 120) } : null;
+  const bar = document.getElementById("chat-reply-bar");
+  const textEl = document.getElementById("chat-reply-bar-text");
+  if (!bar || !textEl) return;
+  if (replyingToMsg) {
+    textEl.textContent = replyingToMsg.text;
+    bar.classList.remove("hidden");
+    const inp = document.getElementById("chat-input");
+    if (inp) setTimeout(() => inp.focus(), 60);
+  } else {
+    bar.classList.add("hidden");
+    textEl.textContent = "";
+  }
+}
+
+async function toggleMessageReaction(msg, emoji) {
+  if (!msg || !emoji) return;
+  const idx = chatMessages.findIndex(m => m.id === msg.id);
+  if (idx === -1) return;
+  const target = chatMessages[idx];
+  const reactions = Object.assign({}, target.reactions || {});
+  if (reactions[chatRole] === emoji) {
+    delete reactions[chatRole];
+  } else {
+    reactions[chatRole] = emoji;
+  }
+  target.reactions = reactions;
+  writeStore(STORAGE_KEYS.chatMessages, chatMessages);
+  renderChatMessages(true);
+  if (firebaseDbUrl) {
+    try {
+      await fetch(await buildFirebaseUrl(`/ammu_chat/${encodeURIComponent(target.id)}.json`), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reactions })
+      });
+    } catch (e) {}
+  }
+}
+
 function renderChatMessages(force = false) {
   const container = document.getElementById("chat-messages");
   if (!container) return;
-  const sig = chatRole + "|" + chatMessages.map(m => `${m.id}:${m.edited ? 1 : 0}:${m.text || ""}`).join(",");
+  const q = (chatSearchQuery || "").trim().toLowerCase();
+  const visible = q
+    ? chatMessages.filter(m => (m.text || "").toLowerCase().includes(q) || (m.replyTo && (m.replyTo.text || "").toLowerCase().includes(q)))
+    : chatMessages;
+
+  const sig = chatRole + "|" + q + "|" + visible.map(m => `${m.id}:${m.edited ? 1 : 0}:${m.text || ""}:${JSON.stringify(m.reactions || {})}`).join(",");
   if (!force && sig === lastChatRenderSig && container.children.length > 0) return;
   lastChatRenderSig = sig;
 
+  const wasNearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 120;
   container.innerHTML = "";
-  if (chatMessages.length === 0) {
+
+  if (visible.length === 0) {
     const empty = document.createElement("div");
     empty.className = "chat-empty";
-    empty.textContent = `No messages yet. Say hello to ${getRecipientFor(chatRole)} and start your live chat 💕`;
+    empty.textContent = q
+      ? `No messages match "${chatSearchQuery}"`
+      : `No messages yet. Say hello to ${getRecipientFor(chatRole)} and start your live chat 💕`;
     container.appendChild(empty);
     return;
   }
 
-  chatMessages.forEach(msg => {
+  let lastDateLabel = "";
+  visible.forEach(msg => {
+    const dateLabel = formatDateDivider(msg.ts);
+    if (dateLabel !== lastDateLabel) {
+      lastDateLabel = dateLabel;
+      const div = document.createElement("div");
+      div.className = "chat-date-divider";
+      div.textContent = dateLabel;
+      container.appendChild(div);
+    }
+
     const isMine = msg.sender === chatRole;
     const row = document.createElement("div");
     row.className = "msg-row " + (isMine ? "mine" : "theirs");
 
     const bubble = document.createElement("div");
     bubble.className = "msg-bubble";
+
+    if (msg.replyTo && msg.replyTo.text) {
+      const qBox = document.createElement("div");
+      qBox.className = "msg-reply-quote";
+      qBox.textContent = msg.replyTo.text;
+      bubble.appendChild(qBox);
+    }
+
     if (msg.type === "location" && msg.lat != null && msg.lng != null) {
       const link = document.createElement("a");
       link.className = "msg-location-card";
@@ -1598,7 +1690,8 @@ function renderChatMessages(force = false) {
       textBody.textContent = msg.text;
       bubble.appendChild(textBody);
     }
-    bubble.title = "Hold or right-click to edit or delete";
+
+    bubble.title = "Hold or right-click for reactions, reply, edit or delete";
     attachMessageLongPress(bubble, msg);
 
     const timeEl = document.createElement("span");
@@ -1611,15 +1704,78 @@ function renderChatMessages(force = false) {
       timeEl.appendChild(edSpan);
     }
     bubble.appendChild(timeEl);
-
     row.appendChild(bubble);
+
+    // Emoji reactions row below bubble
+    const reactObj = msg.reactions || {};
+    const emojis = Object.values(reactObj).filter(Boolean);
+    if (emojis.length > 0) {
+      const counts = {};
+      emojis.forEach(em => { counts[em] = (counts[em] || 0) + 1; });
+      const rRow = document.createElement("div");
+      rRow.className = "msg-reactions-row";
+      Object.entries(counts).forEach(([em, cnt]) => {
+        const pill = document.createElement("span");
+        pill.className = "msg-reaction-pill";
+        pill.textContent = cnt > 1 ? `${em} ${cnt}` : em;
+        rRow.appendChild(pill);
+      });
+      row.appendChild(rRow);
+    }
+
     container.appendChild(row);
   });
 
-  container.scrollTop = container.scrollHeight;
+  if (wasNearBottom || force) {
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
+
+// ==========================================
+//  Special IDs (Private Chat Access Control)
+// ==========================================
+const SPECIAL_CHAT_IDS = [
+  "priyankacv1206@gmail.com", // Ammu
+  "ksbharath858@gmail.com"    // Me
+];
+const DEVICE_USER_EMAIL_KEY = "ammu_device_user_email_v1";
+let signedInEmail = "";
+
+function getSignedInEmail() {
+  try {
+    if (firebaseAuthInstance && firebaseAuthInstance.currentUser && firebaseAuthInstance.currentUser.email) {
+      return String(firebaseAuthInstance.currentUser.email).trim().toLowerCase();
+    }
+  } catch (e) {}
+  return String(signedInEmail || readStore(DEVICE_USER_EMAIL_KEY, "") || "").trim().toLowerCase();
+}
+
+function isSpecialChatUser() {
+  return SPECIAL_CHAT_IDS.includes(getSignedInEmail());
+}
+
+function applyChatVisibility() {
+  const allowed = isSpecialChatUser();
+  const chatBtn = document.getElementById("chat-btn");
+  if (chatBtn) chatBtn.classList.toggle("hidden", !allowed);
+  [
+    "scratch-send-btn", "wheel-send-btn", "hearts-send-btn",
+    "quiz-send-btn", "fortune-send-btn", "tod-send-btn", "memory-send-btn"
+  ].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("special-chat-hidden", !allowed);
+  });
+  if (!allowed && typeof chatDrawerOpen !== "undefined" && chatDrawerOpen) {
+    closeChatDrawer();
+  }
 }
 
 function openChatDrawer() {
+  if (!isSpecialChatUser()) {
+    showToast("Chat is only available for Special IDs 🔒");
+    return;
+  }
   chatDrawerOpen = true;
   writeStore(STORAGE_KEYS.activePanel, "chat");
   chatUnreadCount = 0;
@@ -1984,6 +2140,10 @@ async function sendChatMessage(rawText) {
     ts,
     time: formatChatTime(ts)
   };
+  if (replyingToMsg) {
+    msg.replyTo = replyingToMsg;
+    setReplyTarget(null);
+  }
 
   chatMessages.push(msg);
   writeStore(STORAGE_KEYS.chatMessages, chatMessages);
@@ -2143,7 +2303,10 @@ async function handleGoogleSignIn() {
       signedInGoogleLabel = user && (user.displayName || user.email)
         ? `${user.displayName || user.email} ✓`
         : "Signed in with Google ✓";
+      signedInEmail = email;
+      writeStore(DEVICE_USER_EMAIL_KEY, email);
       writeStore(STORAGE_KEYS.deviceUserLabel, signedInGoogleLabel);
+      applyChatVisibility();
       const banner = document.getElementById("mobile-verified-banner");
       if (banner) banner.textContent = `Google verified: ${signedInGoogleLabel}`;
       showIdentityPage();
@@ -3755,6 +3918,10 @@ const TODAY_MEMORY_ICONS = seededShuffle(MEMORY_EMOJI_POOL, DAILY_SEED).slice(0,
 
 function sendTextQuickToChat(text) {
   if (!text) return;
+  if (!isSpecialChatUser()) {
+    showToast("Chat is only available for Special IDs 🔒");
+    return;
+  }
   openChatDrawer();
   sendChatMessage(text);
   showToast("Sent to Our Chat 💬");
@@ -4262,6 +4429,7 @@ function initMemoryGame() {
 
 function initFunCorner() {
   initCornerBox();
+  applyChatVisibility();
   initFunTabs();
   initScratchCard();
   initSpinWheel();
@@ -4351,4 +4519,77 @@ function ensureCoupleVideoPlays() {
   v.playsInline = true;
   const p = v.play();
   if (p && typeof p.catch === "function") p.catch(() => {});
+}
+
+function initChatV2Extras() {
+  const replyBtn = document.getElementById("msg-reply-btn");
+  if (replyBtn && !replyBtn.dataset.bound) {
+    replyBtn.dataset.bound = "1";
+    replyBtn.addEventListener("click", () => {
+      if (selectedChatMsg) setReplyTarget(selectedChatMsg);
+      closeMsgActionModal();
+    });
+  }
+  const replyCancel = document.getElementById("chat-reply-cancel");
+  if (replyCancel && !replyCancel.dataset.bound) {
+    replyCancel.dataset.bound = "1";
+    replyCancel.addEventListener("click", () => setReplyTarget(null));
+  }
+  document.querySelectorAll(".msg-react-btn").forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      const em = btn.getAttribute("data-emoji");
+      if (selectedChatMsg && em) toggleMessageReaction(selectedChatMsg, em);
+      closeMsgActionModal();
+    });
+  });
+
+  // Search bar
+  const searchToggle = document.getElementById("chat-search-toggle");
+  const searchBar = document.getElementById("chat-search-bar");
+  const searchInput = document.getElementById("chat-search-input");
+  const searchClear = document.getElementById("chat-search-clear");
+  if (searchToggle && searchBar && !searchToggle.dataset.bound) {
+    searchToggle.dataset.bound = "1";
+    searchToggle.addEventListener("click", () => {
+      searchBar.classList.toggle("hidden");
+      if (!searchBar.classList.contains("hidden") && searchInput) {
+        searchInput.focus();
+      } else {
+        chatSearchQuery = "";
+        if (searchInput) searchInput.value = "";
+        renderChatMessages(true);
+      }
+    });
+  }
+  if (searchInput && !searchInput.dataset.bound) {
+    searchInput.dataset.bound = "1";
+    searchInput.addEventListener("input", () => {
+      chatSearchQuery = searchInput.value || "";
+      renderChatMessages(true);
+    });
+  }
+  if (searchClear && !searchClear.dataset.bound) {
+    searchClear.dataset.bound = "1";
+    searchClear.addEventListener("click", () => {
+      chatSearchQuery = "";
+      if (searchInput) searchInput.value = "";
+      renderChatMessages(true);
+    });
+  }
+
+  // Scroll to bottom button
+  const container = document.getElementById("chat-messages");
+  const scrollBtn = document.getElementById("chat-scroll-bottom");
+  if (container && scrollBtn && !scrollBtn.dataset.bound) {
+    scrollBtn.dataset.bound = "1";
+    container.addEventListener("scroll", () => {
+      const farUp = (container.scrollHeight - container.scrollTop - container.clientHeight) > 160;
+      scrollBtn.classList.toggle("hidden", !farUp);
+    });
+    scrollBtn.addEventListener("click", () => {
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    });
+  }
 }
