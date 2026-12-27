@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=57" />
+  <link rel="stylesheet" href="style.css?v=59" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -178,12 +178,6 @@
       </div>
 
       <!-- Full Country-Wise Digital Newspaper -->
-      
-      <!-- Ad Slot 2 (Normal IDs ONLY — hidden until Adsterra config is enabled) -->
-      <div class="nw-ad-wrap hidden" id="nw-ad-slot-2" aria-label="Advertisement">
-        <span class="nw-ad-label">Sponsored</span>
-        <div class="nw-ad-inner" id="nw-ad-slot-2-inner"></div>
-      </div>
       <section class="nw-paper" id="nw-paper" aria-label="Country-wise daily newspaper">
         <div class="nw-paper-masthead">
           <div class="nw-paper-meta-top">
@@ -191,12 +185,16 @@
             <span id="nw-paper-edition">🇮🇳 INDIA</span>
           </div>
           <div class="nw-paper-brand-row">
-            <h2 class="nw-paper-brand">THE DAILY WORLD</h2>
+            <h2 class="nw-paper-brand">THE NEWSPAPER</h2>
             <button type="button" class="nw-mini-refresh" id="nw-lnews-refresh" aria-label="Refresh newspaper">↻</button>
           </div>
           <p class="nw-paper-tag" id="nw-live-news-status">Full country-wise news stories · updated daily</p>
         </div>
 
+        <div class="np-mode-bar" id="nw-paper-mode-bar">
+          <button type="button" class="np-mode-btn active" data-np-scope="nw" data-np-mode="world">🌍 Countries</button>
+          <button type="button" class="np-mode-btn" data-np-scope="nw" data-np-mode="states">🇮🇳 India States</button>
+        </div>
         <div class="nw-filter-row" id="nw-country-news-tabs" role="tablist" aria-label="Select country newspaper">
           <button type="button" class="nw-chip active" data-news-country="IN">🇮🇳 India</button>
           <button type="button" class="nw-chip" data-news-country="WORLD">🌐 Global</button>
@@ -211,16 +209,12 @@
           <button type="button" class="nw-chip" data-news-country="SG">🇸🇬 Singapore</button>
         </div>
 
+        <div class="nw-filter-row hidden" id="nw-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
+        <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
         <div id="nw-live-news" class="nw-paper-body">
           <div class="nw-news-empty">Printing today's newspaper edition...</div>
         </div>
       </section>
-
-      <!-- Ad Slot 1 (Normal IDs ONLY — hidden until Adsterra config is enabled) -->
-      <div class="nw-ad-wrap hidden" id="nw-ad-slot-1" aria-label="Advertisement">
-        <span class="nw-ad-label">Sponsored</span>
-        <div class="nw-ad-inner" id="nw-ad-slot-1-inner"></div>
-      </div>
       <div class="nw-filter-row" id="nw-fact-filters" role="tablist" aria-label="Fact categories">
         <button type="button" class="nw-chip active" data-fact-cat="All">All</button>
         <button type="button" class="nw-chip" data-fact-cat="Space">Space</button>
@@ -420,12 +414,16 @@
           <span id="sp-paper-edition">🇮🇳 INDIA</span>
         </div>
         <div class="nw-paper-brand-row">
-          <h2 class="nw-paper-brand">THE DAILY WORLD</h2>
+          <h2 class="nw-paper-brand">THE NEWSPAPER</h2>
           <button type="button" class="nw-mini-refresh sp-paper-refresh" id="sp-paper-refresh" aria-label="Refresh newspaper">↻</button>
         </div>
         <p class="nw-paper-tag" id="sp-paper-status">Full country-wise news stories · updated daily</p>
       </div>
 
+      <div class="np-mode-bar sp-mode-bar" id="sp-paper-mode-bar">
+        <button type="button" class="np-mode-btn active" data-np-scope="sp" data-np-mode="world">🌍 Countries</button>
+        <button type="button" class="np-mode-btn" data-np-scope="sp" data-np-mode="states">🇮🇳 India States</button>
+      </div>
       <div class="nw-filter-row sp-paper-tabs" id="sp-country-news-tabs" role="tablist" aria-label="Select country newspaper">
         <button type="button" class="nw-chip active" data-sp-country="IN">🇮🇳 India</button>
         <button type="button" class="nw-chip" data-sp-country="WORLD">🌐 Global</button>
@@ -440,6 +438,8 @@
         <button type="button" class="nw-chip" data-sp-country="SG">🇸🇬 Singapore</button>
       </div>
 
+      <div class="nw-filter-row sp-paper-tabs hidden" id="sp-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
+      <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
       <div class="nw-paper-feed" id="sp-paper-feed">
         <div class="nw-news-empty">Printing today's newspaper edition...</div>
       </div>
@@ -924,7 +924,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=57"></script>
+  <script src="script.js?v=59"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
@@ -979,7 +979,7 @@
     <div class="news-reader-card">
       <div class="nr-header">
         <button type="button" class="nr-back-btn" id="nr-close-btn" aria-label="Close article">← Back</button>
-        <span class="nr-edition-pill" id="nr-edition">THE DAILY WORLD</span>
+        <span class="nr-edition-pill" id="nr-edition">THE NEWSPAPER</span>
       </div>
       <div class="nr-scroll" id="nr-scroll">
         <div class="nr-meta" id="nr-meta"></div>
