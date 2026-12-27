@@ -94,7 +94,7 @@ html, body {
   position: absolute;
   bottom: -40px;
   opacity: 0.25;
-  font-size: 16px;
+  font-size: 1rem;
   animation: driftUp linear infinite;
   user-select: none;
 }
@@ -172,7 +172,7 @@ html, body {
 }
 
 .lock-eyebrow {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-soft);
@@ -181,7 +181,7 @@ html, body {
 }
 
 .lock-title {
-  font-size: 29px;
+  font-size: 1.8125rem;
   line-height: 1.25;
   color: var(--text-main);
   margin-bottom: 10px;
@@ -189,7 +189,7 @@ html, body {
 }
 
 .lock-subtitle {
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   line-height: 1.55;
   color: var(--text-muted);
   margin-bottom: 24px;
@@ -215,7 +215,7 @@ html, body {
   background: rgba(255, 255, 255, 0.94);
   color: var(--text-main);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 0.9375rem;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -254,7 +254,7 @@ html, body {
   background: linear-gradient(135deg, var(--btn-a) 0%, var(--btn-b) 100%);
   color: #fff;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -281,7 +281,7 @@ html, body {
   background: var(--surface-solid);
   color: var(--text-main);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
@@ -299,7 +299,7 @@ html, body {
 .error-msg {
   min-height: 20px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--accent-dark);
   font-weight: 500;
 }
@@ -309,7 +309,7 @@ html, body {
   background: none;
   border: none;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-soft);
   cursor: pointer;
   text-decoration: underline;
@@ -322,7 +322,7 @@ html, body {
 
 .hint-text {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   background: var(--accent-soft);
   border-radius: 10px;
@@ -331,7 +331,7 @@ html, body {
 
 .daily-edition-note {
   margin-top: 14px;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--text-soft);
   letter-spacing: 0.04em;
 }
@@ -366,14 +366,14 @@ html, body {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--text-main);
   min-width: 0;
 }
 
 .brand-heart {
   color: var(--accent);
-  font-size: 16px;
+  font-size: 1rem;
   flex-shrink: 0;
 }
 
@@ -391,7 +391,7 @@ html, body {
   font-family: var(--font-body);
   padding: 7px 13px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
@@ -432,7 +432,7 @@ html, body {
 }
 
 .hero-date {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--accent);
@@ -445,7 +445,7 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 4px 12px;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 600;
 }
 
@@ -457,7 +457,7 @@ html, body {
 }
 
 .hero-subtitle {
-  font-size: 15.5px;
+  font-size: 0.9688rem;
   line-height: 1.6;
   color: var(--text-muted);
   max-width: 620px;
@@ -473,7 +473,7 @@ html, body {
 
 .wish-label {
   display: block;
-  font-size: 11px;
+  font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.11em;
   color: var(--accent-dark);
@@ -482,7 +482,7 @@ html, body {
 }
 
 .wish-text {
-  font-size: 16.5px;
+  font-size: 1.0312rem;
   line-height: 1.5;
   font-style: italic;
   color: var(--text-main);
@@ -500,7 +500,7 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 6px 14px;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
@@ -543,14 +543,14 @@ html, body {
 }
 
 .card-title {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 600;
   color: var(--text-main);
   line-height: 1.25;
 }
 
 .card-desc {
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--text-muted);
   margin-top: 4px;
   line-height: 1.45;
@@ -571,7 +571,7 @@ html, body {
   font-family: var(--font-body);
   padding: 9px 14px;
   border-radius: 999px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -595,14 +595,14 @@ html, body {
   border-radius: var(--radius-md);
   padding: 16px 18px;
   line-height: 1.58;
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   color: var(--text-main);
   transition: all 0.25s ease;
 }
 
 .mood-response-tip {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--accent-dark);
   font-weight: 500;
 }
@@ -623,7 +623,7 @@ html, body {
 }
 
 .smile-quote {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.48;
   color: var(--text-main);
   font-style: italic;
@@ -667,18 +667,18 @@ html, body {
 }
 
 .envelope-icon {
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1;
 }
 
 .envelope-label {
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   font-weight: 600;
   color: var(--text-main);
 }
 
 .envelope-sub {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-soft);
 }
 
@@ -686,7 +686,7 @@ html, body {
   position: absolute;
   top: 12px;
   right: 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* Self-Care Checklist */
@@ -724,7 +724,7 @@ html, body {
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-main);
 }
 
@@ -748,7 +748,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   background: #fff;
   color: #fff;
   transition: all 0.2s ease;
@@ -791,14 +791,14 @@ html, body {
 }
 
 .coupon-title {
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   font-weight: 600;
   color: var(--text-main);
   margin-bottom: 4px;
 }
 
 .coupon-sub {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-muted);
   line-height: 1.45;
 }
@@ -811,7 +811,7 @@ html, body {
   background: var(--accent-soft);
   color: var(--accent-dark);
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -848,7 +848,7 @@ html, body {
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   color: var(--text-main);
   box-shadow: 0 0 0 10px var(--accent-soft);
@@ -885,7 +885,7 @@ html, body {
   background: #fff;
   color: var(--text-main);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   outline: none;
 }
 
@@ -908,11 +908,11 @@ html, body {
   background: #fff;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .note-meta {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--text-soft);
   margin-top: 2px;
 }
@@ -924,7 +924,7 @@ html, body {
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .note-del:hover {
@@ -935,7 +935,7 @@ html, body {
 .empty-state {
   text-align: center;
   padding: 14px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--text-soft);
   font-style: italic;
 }
@@ -982,7 +982,7 @@ html, body {
   border: none;
   background: var(--accent-soft);
   color: var(--accent-dark);
-  font-size: 18px;
+  font-size: 1.125rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -990,18 +990,18 @@ html, body {
 }
 
 .modal-emoji {
-  font-size: 32px;
+  font-size: 2rem;
   margin-bottom: 10px;
 }
 
 .modal-title {
-  font-size: 23px;
+  font-size: 1.4375rem;
   color: var(--text-main);
   margin-bottom: 12px;
 }
 
 .modal-body {
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.7;
   color: var(--text-muted);
   margin-bottom: 20px;
@@ -1025,7 +1025,7 @@ html, body {
   color: #fff;
   padding: 10px 18px;
   border-radius: 999px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
   opacity: 0;
   pointer-events: none;
@@ -1042,7 +1042,7 @@ html, body {
 .footer {
   text-align: center;
   margin-top: 26px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-soft);
 }
 
@@ -1107,7 +1107,7 @@ html, body {
 .chat-badge {
   background: #fff;
   color: var(--accent-dark);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
@@ -1162,13 +1162,13 @@ html, body {
 }
 
 .chat-title {
-  font-size: 21px;
+  font-size: 1.3125rem;
   color: var(--text-main);
   font-weight: 600;
 }
 
 .chat-mode-pill {
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1186,7 +1186,7 @@ html, body {
 }
 
 .chat-subtitle {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 3px;
 }
@@ -1204,7 +1204,7 @@ html, body {
   border: 1px solid var(--border);
   background: rgba(255,255,255,0.9);
   color: var(--text-main);
-  font-size: 16px;
+  font-size: 1rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1227,13 +1227,13 @@ html, body {
 }
 
 .sync-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-main);
 }
 
 .sync-help {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -1242,7 +1242,7 @@ html, body {
   background: rgba(255,255,255,0.9);
   padding: 1px 4px;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: 0.6562rem;
 }
 
 .sync-row {
@@ -1261,7 +1261,7 @@ html, body {
   border-radius: 8px;
   border: 1px solid var(--border-strong);
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-main);
   background: #fff;
   outline: none;
@@ -1273,11 +1273,11 @@ html, body {
 
 .sync-save-btn {
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
 }
 
 .sync-status-text {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--text-soft);
 }
 
@@ -1286,7 +1286,7 @@ html, body {
   border: none;
   color: var(--accent-dark);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
   text-decoration: underline;
@@ -1302,7 +1302,7 @@ html, body {
 }
 
 .role-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-soft);
   font-weight: 500;
 }
@@ -1319,7 +1319,7 @@ html, body {
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 4px 12px;
   border-radius: 999px;
@@ -1351,7 +1351,7 @@ html, body {
   margin: auto;
   text-align: center;
   color: var(--text-soft);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   line-height: 1.5;
   padding: 20px;
 }
@@ -1373,7 +1373,7 @@ html, body {
 }
 
 .msg-sender {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--text-soft);
   margin-bottom: 3px;
@@ -1383,7 +1383,7 @@ html, body {
 .msg-bubble {
   padding: 10px 14px;
   border-radius: 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.48;
   word-wrap: break-word;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -1403,7 +1403,7 @@ html, body {
 }
 
 .msg-time {
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   color: var(--text-soft);
   margin-top: 3px;
   padding: 0 4px;
@@ -1424,7 +1424,7 @@ html, body {
   background: var(--surface-soft);
   color: var(--text-main);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 5px 10px;
   border-radius: 999px;
   cursor: pointer;
@@ -1450,7 +1450,7 @@ html, body {
   border-radius: 999px;
   border: 1.5px solid var(--border-strong);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-main);
   background: var(--surface-soft);
   outline: none;
@@ -1468,7 +1468,7 @@ html, body {
   background: linear-gradient(135deg, var(--btn-a) 0%, var(--btn-b) 100%);
   color: #fff;
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s ease, filter 0.2s ease;
@@ -1481,7 +1481,7 @@ html, body {
 
 .chat-direction-pill {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 600;
   color: var(--accent-dark);
   background: var(--accent-soft);
@@ -1492,7 +1492,7 @@ html, body {
 }
 
 .chat-identity-text {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-muted);
 }
 
@@ -1516,7 +1516,7 @@ html, body {
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   padding: 9px 10px;
   border-radius: 9px;
@@ -1544,7 +1544,7 @@ html, body {
   background: rgba(255, 255, 255, 0.94);
   color: var(--text-main);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   outline: none;
 }
@@ -1558,7 +1558,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-muted);
   margin-bottom: 12px;
   padding: 0 2px;
@@ -1571,13 +1571,13 @@ html, body {
   background: #fff;
   color: var(--text-main);
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 500;
 }
 
 .mobile-note {
   margin-top: 10px;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   line-height: 1.45;
   color: var(--text-soft);
 }
@@ -1588,7 +1588,7 @@ html, body {
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: 9px 12px;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -1597,7 +1597,7 @@ html, body {
   padding-right: 16px;
   text-align: center;
   letter-spacing: 0.28em;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   margin-bottom: 12px;
 }
@@ -1624,7 +1624,7 @@ html, body {
   background: #ffffff;
   color: #3c4043;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -1675,7 +1675,7 @@ html, body {
 }
 
 .msg-action-title {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   color: var(--text-main);
   margin-bottom: 10px;
@@ -1686,7 +1686,7 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 12px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--text-muted);
   line-height: 1.45;
   margin-bottom: 14px;
@@ -1713,7 +1713,7 @@ html, body {
   background: #fff0f2;
   color: #b4233c;
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
@@ -1836,7 +1836,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .song-info {
@@ -1845,14 +1845,14 @@ html, body {
 }
 
 .song-title {
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   font-weight: 600;
   color: var(--text-main);
   line-height: 1.25;
 }
 
 .song-meta {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 2px;
   line-height: 1.35;
@@ -1875,7 +1875,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   transition: transform 0.15s ease, background 0.2s ease;
 }
 
@@ -1890,7 +1890,7 @@ html, body {
   background: linear-gradient(135deg, var(--btn-a) 0%, var(--btn-b) 100%);
   color: #fff;
   text-decoration: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -1938,7 +1938,7 @@ html, body {
 }
 
 .song-player-title {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -1953,7 +1953,7 @@ html, body {
 }
 
 .song-player-yt {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: rgba(255, 255, 255, 0.9);
   text-decoration: none;
   padding: 4px 9px;
@@ -1974,7 +1974,7 @@ html, body {
   border: none;
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -2018,7 +2018,7 @@ html, body {
   background: linear-gradient(135deg, var(--btn-a) 0%, var(--btn-b) 100%);
   color: #fff;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -2039,7 +2039,7 @@ html, body {
 /* Shared MP3 Songs Form & Native Audio Player */
 .song-add-toggle {
   padding: 6px 11px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2054,7 +2054,7 @@ html, body {
 }
 
 .songs-add-title {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 700;
   color: var(--accent-dark);
   letter-spacing: 0.02em;
@@ -2073,27 +2073,27 @@ html, body {
 
 .songs-add-submit {
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .songs-add-tip {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-muted);
   margin: 0;
   line-height: 1.4;
 }
 
 .songs-add-tip code {
-  font-size: 11px;
+  font-size: 0.6875rem;
   background: rgba(0, 0, 0, 0.05);
   padding: 1px 4px;
   border-radius: 4px;
 }
 
 .songs-add-error {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #b42318;
   margin: 0;
   min-height: 0;
@@ -2117,7 +2117,7 @@ html, body {
 
 .song-player-status {
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: #ffd0dc;
   line-height: 1.35;
 }
@@ -2129,7 +2129,7 @@ html, body {
   border: none;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2145,7 +2145,7 @@ html, body {
   margin-top: 3px;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   background: var(--accent-soft);
   color: var(--accent-dark);
@@ -2156,7 +2156,7 @@ html, body {
   margin-left: 5px;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 9.5px;
+  font-size: 0.5938rem;
   font-weight: 700;
   background: #e8f7ee;
   color: #166534;
@@ -2173,7 +2173,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   transition: background 0.2s ease, color 0.2s ease;
 }
@@ -2214,12 +2214,12 @@ html, body {
 }
 
 .song-file-icon {
-  font-size: 16px;
+  font-size: 1rem;
   flex-shrink: 0;
 }
 
 .song-file-text {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 600;
   color: var(--accent-dark);
   overflow: hidden;
@@ -2239,7 +2239,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2306,7 +2306,7 @@ html, body {
 }
 
 .mini-bg-title {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -2315,7 +2315,7 @@ html, body {
 }
 
 .mini-bg-sub {
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   color: rgba(255, 255, 255, 0.78);
   white-space: nowrap;
   overflow: hidden;
@@ -2336,7 +2336,7 @@ html, body {
   border: none;
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -2351,7 +2351,7 @@ html, body {
 }
 
 .mini-bg-stop {
-  font-size: 17px;
+  font-size: 1.0625rem;
   background: rgba(255, 95, 130, 0.32);
 }
 
@@ -2367,7 +2367,7 @@ html, body {
 }
 
 .songs-header-tip {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   background: #fff;
   border: 1px dashed var(--border);
@@ -2380,7 +2380,7 @@ html, body {
   background: var(--accent-soft);
   color: var(--accent-dark);
   border: 1.5px solid var(--accent);
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   padding: 6px 11px;
 }
 
@@ -2433,7 +2433,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-main);
   cursor: pointer;
   padding: 5px 2px;
@@ -2460,7 +2460,7 @@ html, body {
   background: #fff;
   color: var(--text-main);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -2482,7 +2482,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 1rem;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.15s ease;
 }
@@ -2514,7 +2514,7 @@ html, body {
 }
 
 .msg-media-loading {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
   font-style: italic;
 }
@@ -2526,18 +2526,18 @@ html, body {
   text-decoration: none;
   color: inherit;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 0.8125rem;
   padding: 2px 0;
 }
 
 .msg-location-pin {
-  font-size: 18px;
+  font-size: 1.125rem;
   flex-shrink: 0;
 }
 
 .msg-location-sub {
   display: block;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 400;
   opacity: 0.86;
   text-decoration: underline;
@@ -2550,7 +2550,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -2604,7 +2604,7 @@ html, body {
 
 .msg-time-inside {
   align-self: flex-end;
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1;
   opacity: 0.72;
   margin-top: 1px;
@@ -2648,7 +2648,7 @@ html, body {
 .mini-bg-btn {
   width: 26px;
   height: 26px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .hero-card {
@@ -2722,7 +2722,7 @@ html, body {
   border-radius: 12px;
   padding: 9px 4px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
@@ -2756,7 +2756,7 @@ html, body {
 
 .fun-mini-btn {
   padding: 9px 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   border-radius: 999px;
 }
 
@@ -2789,7 +2789,7 @@ html, body {
 }
 
 .scratch-reveal-label {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--accent-dark);
@@ -2797,7 +2797,7 @@ html, body {
 }
 
 .scratch-reveal-text {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--text-main);
   margin: 0;
   line-height: 1.3;
@@ -2825,7 +2825,7 @@ html, body {
   top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 22px;
+  font-size: 1.375rem;
   color: var(--accent-dark);
   z-index: 4;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -2842,7 +2842,7 @@ html, body {
 .wheel-result {
   text-align: center;
   margin-top: 12px;
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   font-weight: 600;
   color: var(--accent-dark);
   min-height: 22px;
@@ -2858,7 +2858,7 @@ html, body {
 }
 
 .hearts-chip {
-  font-size: 12px;
+  font-size: 0.75rem;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -2883,7 +2883,7 @@ html, body {
 }
 
 .hearts-start-hint {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   text-align: center;
   padding: 0 20px;
@@ -2892,7 +2892,7 @@ html, body {
 
 .floating-target {
   position: absolute;
-  font-size: 30px;
+  font-size: 1.875rem;
   line-height: 1;
   background: transparent;
   border: none;
@@ -2914,7 +2914,7 @@ html, body {
 
 .heart-burst-pt {
   position: absolute;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--accent-dark);
   pointer-events: none;
@@ -2936,7 +2936,7 @@ html, body {
 }
 
 .quiz-progress {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2945,7 +2945,7 @@ html, body {
 }
 
 .quiz-question {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--text-main);
   margin-bottom: 12px;
   line-height: 1.35;
@@ -2970,7 +2970,7 @@ html, body {
   background: var(--surface-soft);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
@@ -2990,7 +2990,7 @@ html, body {
 
 .quiz-feedback {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--accent-dark);
   font-weight: 600;
   min-height: 18px;
@@ -3027,7 +3027,7 @@ html, body {
 }
 
 .fortune-cookie-btn {
-  font-size: 62px;
+  font-size: 3.875rem;
   line-height: 1;
   background: transparent;
   border: none;
@@ -3052,7 +3052,7 @@ html, body {
 }
 
 .fortune-label {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   color: #a16207;
@@ -3060,14 +3060,14 @@ html, body {
 }
 
 .fortune-text {
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: var(--text-main);
   margin: 0 0 6px;
   line-height: 1.35;
 }
 
 .fortune-lucky {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 600;
   color: var(--accent-dark);
 }
@@ -3088,7 +3088,7 @@ html, body {
 }
 
 .tod-badge {
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   color: #fff;
@@ -3098,7 +3098,7 @@ html, body {
 }
 
 .tod-text {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--text-main);
   margin: 0;
   line-height: 1.35;
@@ -3119,7 +3119,7 @@ html, body {
   border: 1.5px solid var(--border);
   background: linear-gradient(135deg, var(--btn-a) 0%, var(--btn-b) 100%);
   color: #fff;
-  font-size: 26px;
+  font-size: 1.625rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -5144,4 +5144,41 @@ body:not(.normal-user-mode) .nw-sponsor-pill-bar,
 }
 body.normal-user-mode #sp-riddle-card {
   display: none !important;
+}
+
+
+/* === Respect Visitor Device Font-Size Settings (v57) === */
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  font-size: 1rem;
+  overflow-wrap: break-word;
+}
+button, input, select, textarea {
+  font: inherit;
+}
+.topbar-actions,
+.chat-header,
+.song-card,
+.nw-hero-top,
+.nw-extra-head,
+.nw-extra-actions,
+.nw-spot-actions,
+.nw-story-footer {
+  flex-wrap: wrap;
+}
+.song-title,
+.nw-lead-title,
+.nw-col-title,
+.nw-news-title,
+.nw-dd-title,
+.nw-riddle-q,
+.nw-history-text,
+.nr-title,
+.nr-body {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
