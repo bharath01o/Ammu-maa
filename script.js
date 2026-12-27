@@ -2931,14 +2931,22 @@ async function fetchFirebaseSongs() {
       } catch (e) {}
     }
     if (!res.ok) {
-      lastSongsFetchError = (res.status === 401 || res.status === 403)
-        ? "Firebase blocked access to shared songs (401/403). In Firebase Realtime Database Rules, make sure ammu_songs and ammu_song_audio allow '.read': 'auth != null'."
-        : `Could not load shared songs (HTTP ${res.status}).`;
+      const noUser = !(firebaseAuthInstance && firebaseAuthInstance.currentUser);
+      if ((res.status === 401 || res.status === 403) && noUser) {
+        lastSongsFetchError = "Your Google sign-in session expired. Tap below to refresh your sign-in and load shared songs.";
+      } else if (res.status === 401 || res.status === 403) {
+        lastSongsFetchError = "Firebase blocked access to shared songs (401/403). Tap Retry or sign in again with Google.";
+      } else {
+        lastSongsFetchError = `Could not load shared songs (HTTP ${res.status}).`;
+      }
       const listEl = document.getElementById("songs-list");
       if (listEl && !getAllSongs().length) {
-        listEl.innerHTML = `<div class="songs-empty-note" style="padding:14px;text-align:center;color:#475569;font-size:0.86rem;">
-          <p style="margin:0 0 8px;">${lastSongsFetchError}</p>
-          <button type="button" class="pill-btn" onclick="fetchFirebaseSongs()">Retry ↻</button>
+        listEl.innerHTML = `<div class="songs-empty-note" style="padding:16px;text-align:center;color:#475569;font-size:0.86rem;">
+          <p style="margin:0 0 10px;">${lastSongsFetchError}</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            ${(res.status === 401 || res.status === 403) ? `<button type="button" class="pill-btn" onclick="showLock()">Sign in with Google</button>` : ""}
+            <button type="button" class="pill-btn" onclick="fetchFirebaseSongs()">Retry ↻</button>
+          </div>
         </div>`;
       }
       return;
