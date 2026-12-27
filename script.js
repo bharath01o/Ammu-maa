@@ -6684,6 +6684,7 @@ function injectAdsterraSlot(wrapId, innerId, cfg) {
   const wrap = document.getElementById(wrapId);
   const inner = document.getElementById(innerId);
   if (!wrap || !inner) return;
+  inner.innerHTML = "";
   wrap.classList.remove("hidden");
 
   if (cfg.type === "native" && cfg.containerId) {
@@ -6695,27 +6696,32 @@ function injectAdsterraSlot(wrapId, innerId, cfg) {
     s.dataset.cfasync = "false";
     s.setAttribute("fetchpriority", "high");
     s.src = cfg.scriptUrl;
+    s.onerror = () => wrap.classList.add("hidden");
     inner.appendChild(s);
     return;
   }
 
-  // Standard Adsterra display banner inside a sandboxed container
-  const iframe = document.createElement("iframe");
-  iframe.width = String(cfg.width || 320);
-  iframe.height = String(cfg.height || 50);
-  iframe.style.border = "0";
-  iframe.style.overflow = "hidden";
-  iframe.scrolling = "no";
-  iframe.title = "Advertisement";
-  const sOpen = "<scr" + "ipt>";
-  const sClose = "</scr" + "ipt>";
-  const safeKey = String(cfg.key || "").replace(/'/g, "");
-  const safeUrl = String(cfg.scriptUrl).replace(/"/g, "");
-  iframe.srcdoc = "<!DOCTYPE html><html><body style='margin:0;padding:0;display:flex;justify-content:center;align-items:center;overflow:hidden;'>"
-    + sOpen + "atOptions={'key':'" + safeKey + "','format':'iframe','height':" + Number(cfg.height || 50) + ",'width':" + Number(cfg.width || 320) + ",'params':{}};" + sClose
-    + "<scr" + "ipt src=\"" + safeUrl + "\">" + sClose
-    + "</body></html>";
-  inner.appendChild(iframe);
+  // Direct DOM injection (no srcdoc iframe) so Adsterra sees real origin bharath01o.github.io
+  window.atOptions = {
+    key: String(cfg.key || ""),
+    format: "iframe",
+    height: Number(cfg.height || 50),
+    width: Number(cfg.width || 320),
+    params: {}
+  };
+  const s = document.createElement("script");
+  s.dataset.cfasync = "false";
+  s.src = cfg.scriptUrl;
+  s.onerror = () => wrap.classList.add("hidden");
+  inner.appendChild(s);
+
+  // Auto-hide empty box if Adsterra hasn't filled yet or ad-blocker blocked it
+  setTimeout(() => {
+    const hasAd = inner.querySelector("iframe, img, ins, a, div > *");
+    if (!hasAd || inner.offsetHeight < 10) {
+      wrap.classList.add("hidden");
+    }
+  }, 5500);
 }
 
 function initNormalOnlyAds() {
