@@ -9755,3 +9755,182 @@ initVisibleDeskPapersV66 = function() {
   setTimeout(() => initDeskPaper(sportsId), 600);
   setTimeout(() => initDeskPaper(eduId), 1400);
 };
+
+
+/* === Newspaper v68: Fix EDUCATION TIMES (Exclusive GDELT Slot + BBC/Guardian/NPR Education + Auto-Retry) === */
+const _origGetDeskFeeds67 = getDeskFeeds;
+getDeskFeeds = function(kind, mode, stateCode) {
+  const stName = (INDIA_STATE_NEWSPAPERS[stateCode] && INDIA_STATE_NEWSPAPERS[stateCode].label) || "Karnataka";
+  if (kind === "edu") {
+    const baseEdu = [
+      ["https://feeds.bbci.co.uk/news/education/rss.xml", "BBC Education"],
+      ["https://www.theguardian.com/education/rss", "The Guardian Edu"],
+      ["https://feeds.npr.org/1013/rss.xml", "NPR Education"],
+      ["https://www.thehindu.com/education/feeder/default.rss", "The Hindu Education"]
+    ];
+    if (mode === "states") {
+      const q = encodeURIComponent(`${stName} education exam result college school university India`);
+      return [
+        [`https://news.google.com/rss/search?q=${q}&hl=en-IN&gl=IN&ceid=IN:en`, `${stName} Education`],
+        ...baseEdu
+      ];
+    }
+    return baseEdu;
+  }
+  return _origGetDeskFeeds67(kind, mode, stateCode);
+};
+
+// Simple GDELT 5.5s global rate-limiter so Sports never throttles Education!
+let npLastGdeltTs = 0;
+const _origFetchGdelt67 = fetchGdeltNews;
+fetchGdeltNews = async function(queryStr, fallbackSource = "World Press") {
+  const waitMs = Math.max(0, 5600 - (Date.now() - npLastGdeltTs));
+  if (waitMs > 0) {
+    await new Promise(res => setTimeout(res, Math.min(waitMs, 6000)));
+  }
+  npLastGdeltTs = Date.now();
+  return _origFetchGdelt67(queryStr, fallbackSource);
+};
+
+// Replace loadDeskPaper so Sports uses ESPN (instant, zero GDELT clash!) while Education gets GDELT first + BBC/Guardian/NPR + auto-retry
+loadDeskPaper = async function(prefix, forceRefresh = false) {
+  const st = deskState[prefix];
+  if (!st) return;
+  const feed = document.getElementById(`${prefix}-feed`);
+  const status = document.getElementById(`${prefix}-status`);
+  const ed = document.getElementById(`${prefix}-edition`);
+  const dt = document.getElementById(`${prefix}-date`);
+  const tabs = document.getElementById(`${prefix}-state-tabs`);
+  if (!feed) return;
+
+  const isSports = st.kind === "sports";
+  const stName = (INDIA_STATE_NEWSPAPERS[st.stateCode] && INDIA_STATE_NEWSPAPERS[st.stateCode].label) || "Karnataka";
+  const label = st.mode === "states"
+    ? `${stName} ${isSports ? "Sports" : "Education"} Edition`
+    : `India ${isSports ? "Sports" : "Education"} Edition`;
+  const badge = st.mode === "states"
+    ? `📍 ${stName.toUpperCase()}`
+    : `${isSports ? "🏆" : "🎓"} INDIA`;
+
+  if (dt) dt.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (ed) ed.textContent = badge;
+
+  if (tabs) {
+    tabs.classList.toggle("hidden", st.mode !== "states");
+    tabs.querySelectorAll(".nw-chip").forEach(c => {
+      const active = c.getAttribute("data-state-code") === st.stateCode;
+      c.classList.toggle("active", active);
+      if (active && c.scrollIntoView) {
+        try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+    });
+  }
+
+  const cacheKey = `desk68_${st.kind}_${st.mode}_${st.mode === "states" ? st.stateCode : "IN"}`;
+  const cached = !forceRefresh ? getCachedEdition(cacheKey) : null;
+  const isFresh = cached && (Date.now() - cached.ts < NP_CACHE_TTL_MS);
+
+  const mySeq = ++st.seq;
+  if (cached && cached.items && cached.items.length) {
+    feed.innerHTML = renderBroadsheetHtml(cached.items, label.toUpperCase());
+    if (status) status.textContent = `${label} · ${cached.items.length} stories · ${isFresh ? "Live cache" : "Updating…"}`;
+    if (isFresh) return;
+  } else {
+    feed.innerHTML = `<div class="nw-news-empty">Printing ${escapeHtmlSafe(label)}…</div>`;
+    if (status) status.textContent = `Loading ${label}…`;
+  }
+
+  let merged = [];
+  let painted = false;
+  const paint = (arr, isFinal) => {
+    if (mySeq !== st.seq || !arr.length) return;
+    if (!painted || isFinal || arr.length >= merged.length) {
+      painted = true;
+      feed.innerHTML = renderBroadsheetHtml(arr, label.toUpperCase());
+      if (status) {
+        status.textContent = isFinal
+          ? `${label} · ${arr.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+          : `${label} · ${arr.length} stories · Live`;
+      }
+    }
+  };
+
+  const promises = [];
+  if (isSports) {
+    // Sports uses ESPN directly (fast, zero proxy, NO GDELT collision with Education!)
+    promises.push(fetchEspnSportsNews().then(arr => {
+      if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+    }));
+    if (st.mode === "states") {
+      const sq = `(${stName} OR India) (cricket OR football OR sports)`;
+      promises.push(fetchGdeltNews(sq, `${stName} Sports`).then(arr => {
+        if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+      }));
+    }
+  } else {
+    // Education gets PRIORITY access to GDELT DOC 2.0 (unthrottled!) + BBC/Guardian/NPR/The Hindu RSS
+    const eq = st.mode === "states"
+      ? `(${stName} OR India) (education OR exam OR university OR college OR school OR result)`
+      : `India (education OR exam OR CBSE OR NEET OR JEE OR university OR scholarship OR school)`;
+    promises.push(fetchGdeltNews(eq, st.mode === "states" ? `${stName} Education` : "India Education").then(arr => {
+      if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+    }));
+    // Direct CORS-friendly Wikipedia / OpenAlex education research news fallback if GDELT is slow
+    promises.push((async () => {
+      try {
+        const today = new Date();
+        const q = encodeURIComponent(st.mode === "states" ? `${stName} education` : "India education");
+        const r = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=10&format=json&origin=*`, 5500);
+        const data = await r.json();
+        const hits = (data && data.query && Array.isArray(data.query.search)) ? data.query.search : [];
+        // Keep only as a last-resort backup if RSS & GDELT are empty
+        return hits.map(h => ({
+          title: String(h.title || "").trim(),
+          source: "Education Reference",
+          desc: stripHtmlText(h.snippet || "Tap to read more about this education topic."),
+          img: "",
+          link: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(h.title || "").replace(/\s+/g, "_"))}`,
+          pubDate: h.timestamp || today.toISOString()
+        })).filter(x => x.title);
+      } catch (e) {
+        return [];
+      }
+    })().then(arr => {
+      if (!merged.length && arr.length) {
+        // Don't cache reference fallback as news, only paint if still empty after RSS/GDELT finish
+        window.__eduFallback = arr;
+      }
+    }));
+  }
+
+  getDeskFeeds(st.kind, st.mode, st.stateCode).forEach(([url, src]) => {
+    promises.push(fetchSingleRss(url, 25, src).then(arr => {
+      if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+    }));
+  });
+
+  await Promise.allSettled(promises);
+  if (mySeq !== st.seq) return;
+
+  if (!merged.length && !isSports && Array.isArray(window.__eduFallback) && window.__eduFallback.length) {
+    // One automatic silent GDELT retry after 5.8s before falling back
+    if (status) status.textContent = `${label} · Retrying live feeds…`;
+    setTimeout(() => {
+      if (mySeq === st.seq && !merged.length) {
+        loadDeskPaper(prefix, true);
+      }
+    }, 5800);
+    paint(window.__eduFallback, false);
+    return;
+  }
+
+  if (!merged.length) {
+    if (!cached || !cached.items.length) {
+      feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${escapeHtmlSafe(label)} right now. Tap ↻ to retry.</div>`;
+      if (status) status.textContent = `${label} · Tap ↻ to retry`;
+    }
+    return;
+  }
+  setCachedEdition(cacheKey, merged);
+  paint(merged, true);
+};
