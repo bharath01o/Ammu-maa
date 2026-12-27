@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>For — Our Daily Corner</title>
+  <title>For Ammu — Our Daily Corner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=52" />
+  <link rel="stylesheet" href="style.css?v=53" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -316,6 +316,61 @@
       </div>
 
       <p class="nw-trade-note">Live crypto &amp; FX rates via public APIs. Informational only — not financial advice.</p>
+
+      <!-- Daily Riddle & Brain Teaser (Anti-Boredom Upgrade, v53) -->
+      <section class="nw-extra-card" id="nw-riddle-card" aria-label="Daily riddle and brain teaser">
+        <div class="nw-extra-head">
+          <div>
+            <h3>🧠 Daily Riddle &amp; Brain Teaser</h3>
+            <p id="nw-riddle-count">Can you solve today's puzzle?</p>
+          </div>
+          <button type="button" class="nw-mini-refresh" id="nw-riddle-next" aria-label="Next riddle">↻</button>
+        </div>
+        <p class="nw-riddle-q" id="nw-riddle-q">Loading riddle...</p>
+        <p class="nw-riddle-hint hidden" id="nw-riddle-hint"></p>
+        <p class="nw-riddle-ans hidden" id="nw-riddle-ans"></p>
+        <div class="nw-extra-actions">
+          <button type="button" class="nw-btn nw-btn-ghost" id="nw-riddle-hint-btn">Show Hint</button>
+          <button type="button" class="nw-btn" id="nw-riddle-ans-btn">Reveal Answer</button>
+        </div>
+      </section>
+
+      <!-- On This Day in History (Live Wikimedia Feed, v53) -->
+      <section class="nw-extra-card" id="nw-history-card" aria-label="On this day in history">
+        <div class="nw-extra-head">
+          <div>
+            <h3>📅 On This Day in History</h3>
+            <p id="nw-history-date">Real milestones from today's date</p>
+          </div>
+          <button type="button" class="nw-mini-refresh" id="nw-history-refresh" aria-label="Refresh history">↻</button>
+        </div>
+        <div class="nw-history-list" id="nw-history-list">
+          <div class="nw-news-empty">Loading today's historical moments...</div>
+        </div>
+      </section>
+
+      <!-- Deep Dives & Mind-Blowing Explainers (v53) -->
+      <section class="nw-extra-card" id="nw-deepdive-card" aria-label="Deep dive explainers">
+        <div class="nw-extra-head">
+          <div>
+            <h3>💡 Quick Deep Dives</h3>
+            <p>Short, fascinating reads you'll want to share.</p>
+          </div>
+          <button type="button" class="nw-mini-refresh" id="nw-dd-next" aria-label="Next deep dive">↻</button>
+        </div>
+        <div class="nw-dd-box" id="nw-dd-box">
+          <span class="nw-fact-cat" id="nw-dd-cat">SCIENCE</span>
+          <h4 class="nw-dd-title" id="nw-dd-title">Loading...</h4>
+          <p class="nw-dd-text" id="nw-dd-text"></p>
+        </div>
+      </section>
+
+      <!-- Optional Sponsored Link (Normal IDs ONLY — never in Songs or Special IDs) -->
+      <div class="nw-sponsor-pill-bar" aria-label="Sponsored link">
+        <span class="nw-sponsor-note">Support this free World Hub (optional)</span>
+        <a class="nw-sponsor-btn" href="https://asiafilm.org/4/84b2910a91c92f43e81e20c3b66fb172" target="_blank" rel="noopener noreferrer sponsored">Sponsored ↗</a>
+      </div>
+
 
     </section>
 
@@ -848,7 +903,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=52"></script>
+  <script src="script.js?v=53"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
