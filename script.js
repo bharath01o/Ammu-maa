@@ -9529,3 +9529,229 @@ if (document.readyState === "loading") {
 } else {
   watchModeForDeskPapersV66();
 }
+
+
+/* === Newspaper v67: Direct Live JSON APIs (ESPN Sports + GDELT Education/State) + No corsproxy.io + Staggered Queue === */
+
+// Remove broken corsproxy.io (returns 401); race only healthy proxies with clean timeout
+raceFirstGoodFeed = function(rssUrl, limit, defaultSource) {
+  const enc = encodeURIComponent(rssUrl);
+
+  const tryRss2Json = (async () => {
+    const r = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${enc}`, 6500);
+    const data = await r.json();
+    if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("empty rss2json");
+    const feedTitle = (data.feed && data.feed.title ? String(data.feed.title).split("|")[0].split("-")[0].trim() : "") || defaultSource || "World Press";
+    return data.items.slice(0, limit).map(it => {
+      const title = String(it.title || "").trim() || "News Story";
+      const source = (it.author && String(it.author).trim()) || feedTitle;
+      let desc = stripHtmlText(it.content || it.description || "");
+      if (desc.toLowerCase().startsWith(title.toLowerCase())) {
+        desc = desc.slice(title.length).replace(/^[\s\-–—:]+/, "").trim();
+      }
+      return {
+        title,
+        source: source.replace(/\s+/g, " ").trim().slice(0, 38),
+        desc: desc || "Tap to read the full story right here.",
+        img: extractRssImage(it),
+        link: it.link || "#",
+        pubDate: it.pubDate || ""
+      };
+    });
+  })();
+
+  const tryAllOrigins = (async () => {
+    const r = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}`, 6500);
+    const txt = await r.text();
+    const out = parseRssXml(txt, limit, defaultSource);
+    if (!out.length) throw new Error("empty allorigins");
+    return out;
+  })();
+
+  const tryCodeTabs = (async () => {
+    const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, 6500);
+    const txt = await r.text();
+    const out = parseRssXml(txt, limit, defaultSource);
+    if (!out.length) throw new Error("empty codetabs");
+    return out;
+  })();
+
+  if (typeof Promise.any === "function") {
+    return Promise.any([tryRss2Json, tryAllOrigins, tryCodeTabs]).catch(() => []);
+  }
+  return tryRss2Json.catch(() => tryAllOrigins).catch(() => tryCodeTabs).catch(() => []);
+};
+
+// Direct CORS-open JSON API #1: ESPN Live Sports News (NO proxy needed!)
+async function fetchEspnSportsNews() {
+  const endpoints = [
+    ["https://site.api.espn.com/apis/site/v2/sports/cricket/8032/news?limit=15", "ESPN Cricket"],
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=15", "ESPN Football"],
+    ["https://site.api.espn.com/apis/site/v2/sports/tennis/atp/news?limit=10", "ESPN Tennis"]
+  ];
+  const results = await Promise.allSettled(
+    endpoints.map(async ([url, src]) => {
+      const r = await fetchWithTimeout(url, 6000);
+      const data = await r.json();
+      const articles = (data && Array.isArray(data.articles)) ? data.articles : [];
+      return articles.map(a => {
+        const img = (a.images && a.images[0] && a.images[0].url) ? a.images[0].url : "";
+        const link = (a.links && a.links.web && a.links.web.href) ? a.links.web.href : "#";
+        return {
+          title: String(a.headline || "").trim(),
+          source: src,
+          desc: String(a.description || "Tap to read the full sports report.").trim(),
+          img,
+          link,
+          pubDate: a.published || ""
+        };
+      }).filter(x => x.title);
+    })
+  );
+  let out = [];
+  results.forEach(r => {
+    if (r.status === "fulfilled" && Array.isArray(r.value)) out = mergeUniqueStories(out, r.value, 45);
+  });
+  return out;
+}
+
+// Direct CORS-open JSON API #2: GDELT DOC 2.0 Live News (NO proxy, NO API key!)
+async function fetchGdeltNews(queryStr, fallbackSource = "World Press") {
+  try {
+    const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(queryStr + " sourcelang:english")}&mode=artlist&maxrecords=30&format=json&timespan=7d&sort=datedesc`;
+    const r = await fetchWithTimeout(url, 7000);
+    const txt = await r.text();
+    if (!txt || txt.trim()[0] !== "{") return []; // Gracefully skip GDELT 5s throttle notice
+    const data = JSON.parse(txt);
+    const arts = (data && Array.isArray(data.articles)) ? data.articles : [];
+    return arts.map(a => {
+      const title = String(a.title || "").trim();
+      if (!title) return null;
+      let pubDate = "";
+      if (a.seendate && /^\d{8}T\d{6}Z$/.test(a.seendate)) {
+        const s = a.seendate;
+        pubDate = `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}T${s.slice(9,11)}:${s.slice(11,13)}:${s.slice(13,15)}Z`;
+      }
+      const dom = String(a.domain || fallbackSource).replace(/^www\./i, "");
+      return {
+        title,
+        source: dom.slice(0, 32),
+        desc: `Latest report from ${dom}. Tap to read the full story right here.`,
+        img: (a.socialimage && /^https?:\/\//i.test(a.socialimage)) ? a.socialimage : "",
+        link: a.url || "#",
+        pubDate
+      };
+    }).filter(Boolean);
+  } catch (e) {
+    return [];
+  }
+}
+
+// Upgraded Sports Gazette & Education Times loader: direct JSON APIs + RSS feeds merged progressively!
+loadDeskPaper = async function(prefix, forceRefresh = false) {
+  const st = deskState[prefix];
+  if (!st) return;
+  const feed = document.getElementById(`${prefix}-feed`);
+  const status = document.getElementById(`${prefix}-status`);
+  const ed = document.getElementById(`${prefix}-edition`);
+  const dt = document.getElementById(`${prefix}-date`);
+  const tabs = document.getElementById(`${prefix}-state-tabs`);
+  if (!feed) return;
+
+  const isSports = st.kind === "sports";
+  const stName = (INDIA_STATE_NEWSPAPERS[st.stateCode] && INDIA_STATE_NEWSPAPERS[st.stateCode].label) || "Karnataka";
+  const label = st.mode === "states"
+    ? `${stName} ${isSports ? "Sports" : "Education"} Edition`
+    : `India ${isSports ? "Sports" : "Education"} Edition`;
+  const badge = st.mode === "states"
+    ? `📍 ${stName.toUpperCase()}`
+    : `${isSports ? "🏆" : "🎓"} INDIA`;
+
+  if (dt) dt.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (ed) ed.textContent = badge;
+
+  if (tabs) {
+    tabs.classList.toggle("hidden", st.mode !== "states");
+    tabs.querySelectorAll(".nw-chip").forEach(c => {
+      const active = c.getAttribute("data-state-code") === st.stateCode;
+      c.classList.toggle("active", active);
+      if (active && c.scrollIntoView) {
+        try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+    });
+  }
+
+  const cacheKey = `desk67_${st.kind}_${st.mode}_${st.mode === "states" ? st.stateCode : "IN"}`;
+  const cached = !forceRefresh ? getCachedEdition(cacheKey) : null;
+  const isFresh = cached && (Date.now() - cached.ts < NP_CACHE_TTL_MS);
+
+  const mySeq = ++st.seq;
+  if (cached && cached.items && cached.items.length) {
+    feed.innerHTML = renderBroadsheetHtml(cached.items, label.toUpperCase());
+    if (status) status.textContent = `${label} · ${cached.items.length} stories · ${isFresh ? "Live cache" : "Updating…"}`;
+    if (isFresh) return;
+  } else {
+    feed.innerHTML = `<div class="nw-news-empty">Printing ${escapeHtmlSafe(label)}…</div>`;
+    if (status) status.textContent = `Loading ${label}…`;
+  }
+
+  let merged = [];
+  let painted = false;
+  const paint = (arr, isFinal) => {
+    if (mySeq !== st.seq || !arr.length) return;
+    if (!painted || isFinal || arr.length >= merged.length) {
+      painted = true;
+      feed.innerHTML = renderBroadsheetHtml(arr, label.toUpperCase());
+      if (status) {
+        status.textContent = isFinal
+          ? `${label} · ${arr.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+          : `${label} · ${arr.length} stories · Live`;
+      }
+    }
+  };
+
+  const gdeltQuery = isSports
+    ? (st.mode === "states" ? `(${stName} OR India) (cricket OR football OR sports OR tournament)` : `India (cricket OR IPL OR football OR badminton OR sports)`)
+    : (st.mode === "states" ? `(${stName} OR India) (education OR exam OR university OR college OR school OR result)` : `India (education OR exam OR CBSE OR NEET OR JEE OR university OR scholarship)`);
+
+  const promises = [];
+  // 1. Direct CORS-open JSON APIs (no proxy!)
+  if (isSports) {
+    promises.push(fetchEspnSportsNews().then(arr => {
+      if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+    }));
+  }
+  promises.push(fetchGdeltNews(gdeltQuery, isSports ? "India Sports" : "India Education").then(arr => {
+    if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+  }));
+
+  // 2. RSS feeds via healthy proxy race
+  const rssDefs = getDeskFeeds(st.kind, st.mode, st.stateCode);
+  rssDefs.forEach(([url, src]) => {
+    promises.push(fetchSingleRss(url, 25, src).then(arr => {
+      if (arr.length) { merged = mergeUniqueStories(merged, arr, 45); paint(merged, false); }
+    }));
+  });
+
+  await Promise.allSettled(promises);
+  if (mySeq !== st.seq) return;
+
+  if (!merged.length) {
+    if (!cached || !cached.items.length) {
+      feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${escapeHtmlSafe(label)} right now. Tap ↻ to retry.</div>`;
+      if (status) status.textContent = `${label} · Tap ↻ to retry`;
+    }
+    return;
+  }
+  setCachedEdition(cacheKey, merged);
+  paint(merged, true);
+};
+
+// Stagger initialization so we NEVER flood RSS proxies at t=0ms!
+initVisibleDeskPapersV66 = function() {
+  const isNormal = document.body.classList.contains("normal-user-mode");
+  const sportsId = isNormal ? "nw-sports" : "sp-sports";
+  const eduId = isNormal ? "nw-edu" : "sp-edu";
+  setTimeout(() => initDeskPaper(sportsId), 600);
+  setTimeout(() => initDeskPaper(eduId), 1400);
+};
