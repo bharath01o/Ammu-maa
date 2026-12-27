@@ -7229,11 +7229,11 @@ function initNewspaperModesForScope(scope) {
         const mode = btn.getAttribute("data-np-mode") || "world";
         npState[scope].mode = mode;
         bar.querySelectorAll(".np-mode-btn").forEach(b => b.classList.toggle("active", b === btn));
-        if (cTabs) cTabs.classList.toggle("hidden", mode === "states");
+        if (cTabs) cTabs.classList.toggle("hidden", mode !== "world");
         if (sTabs) sTabs.classList.toggle("hidden", mode !== "states");
         if (mode === "states") {
           loadStateNewspaper(scope, npState[scope].stateCode);
-        } else {
+        } else if (mode === "world") {
           if (scope === "sp") loadSpecialDailyWorld(spNewsCat);
           else loadLiveNews(nwNewsCat);
         }
@@ -7560,3 +7560,238 @@ loadStateNewspaper = async function(scope, stateCode) {
     feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} news right now. Tap ↻ to retry.</div>`;
   }
 };
+
+
+/* === Topic Desks & Classic Real Newspaper Edition (v61) === */
+const TOPIC_NEWSPAPERS = {
+  TOP: {
+    label: "Top News",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"],
+      ["https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu"],
+      ["https://www.theguardian.com/world/rss", "The Guardian"]
+    ]
+  },
+  NAT: {
+    label: "National",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", "BBC India"],
+      ["https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu"],
+      ["https://indianexpress.com/section/india/feed/", "Indian Express"]
+    ]
+  },
+  WLD: {
+    label: "World",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"],
+      ["https://www.aljazeera.com/xml/rss/all.xml", "Al Jazeera"],
+      ["https://www.theguardian.com/world/rss", "The Guardian"]
+    ]
+  },
+  BIZ: {
+    label: "Business",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/business/rss.xml", "BBC Business"],
+      ["https://www.thehindu.com/business/feeder/default.rss", "The Hindu Business"],
+      ["https://timesofindia.indiatimes.com/rssfeeds/1898055.cms", "TOI Business"]
+    ]
+  },
+  SPT: {
+    label: "Sports",
+    feeds: [
+      ["https://feeds.bbci.co.uk/sport/rss.xml", "BBC Sport"],
+      ["https://www.thehindu.com/sport/feeder/default.rss", "The Hindu Sport"],
+      ["https://timesofindia.indiatimes.com/rssfeeds/4719148.cms", "TOI Sports"]
+    ]
+  },
+  TEC: {
+    label: "Tech",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC Tech"],
+      ["https://timesofindia.indiatimes.com/rssfeeds/66949542.cms", "TOI Tech"],
+      ["https://www.theguardian.com/uk/technology/rss", "The Guardian Tech"]
+    ]
+  },
+  SCI: {
+    label: "Science",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "BBC Science"],
+      ["https://www.theguardian.com/science/rss", "The Guardian Science"],
+      ["https://feeds.npr.org/1007/rss.xml", "NPR Science"]
+    ]
+  },
+  ENT: {
+    label: "Entertainment",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml", "BBC Entertainment"],
+      ["https://www.thehindu.com/entertainment/feeder/default.rss", "The Hindu"],
+      ["https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms", "TOI Entertainment"]
+    ]
+  },
+  HLT: {
+    label: "Health",
+    feeds: [
+      ["https://feeds.bbci.co.uk/news/health/rss.xml", "BBC Health"],
+      ["https://feeds.npr.org/1128/rss.xml", "NPR Health"],
+      ["https://www.theguardian.com/society/health/rss", "The Guardian Health"]
+    ]
+  },
+  LIF: {
+    label: "Lifestyle",
+    feeds: [
+      ["https://www.theguardian.com/uk/lifeandstyle/rss", "The Guardian"],
+      ["https://timesofindia.indiatimes.com/rssfeeds/2886704.cms", "TOI Lifestyle"],
+      ["https://www.thehindu.com/life-and-style/feeder/default.rss", "The Hindu"]
+    ]
+  }
+};
+
+npState.nw.topicCode = npState.nw.topicCode || "TOP";
+npState.sp.topicCode = npState.sp.topicCode || "TOP";
+
+function buildTopicTabs(scope) {
+  const wrap = document.getElementById(scope === "sp" ? "sp-topic-news-tabs" : "nw-topic-news-tabs");
+  if (!wrap || wrap.dataset.built) return;
+  wrap.dataset.built = "1";
+  const cur = npState[scope].topicCode || "TOP";
+  wrap.innerHTML = Object.entries(TOPIC_NEWSPAPERS).map(([code, cfg]) =>
+    `<button type="button" class="nw-chip${code === cur ? " active" : ""}" data-topic-code="${code}">${cfg.label}</button>`
+  ).join("");
+  wrap.querySelectorAll(".nw-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const code = btn.getAttribute("data-topic-code") || "TOP";
+      loadTopicNewspaper(scope, code);
+    });
+  });
+}
+
+async function loadTopicNewspaper(scope, topicCode) {
+  const code = TOPIC_NEWSPAPERS[topicCode] ? topicCode : "TOP";
+  npState[scope].mode = "topics";
+  npState[scope].topicCode = code;
+  const cfg = TOPIC_NEWSPAPERS[code];
+
+  const feed = document.getElementById(scope === "sp" ? "sp-paper-feed" : "nw-live-news");
+  const status = document.getElementById(scope === "sp" ? "sp-paper-status" : "nw-live-news-status");
+  const ed = document.getElementById(scope === "sp" ? "sp-paper-edition" : "nw-paper-edition");
+  const dt = document.getElementById(scope === "sp" ? "sp-paper-date" : "nw-paper-date");
+  const tabs = document.getElementById(scope === "sp" ? "sp-topic-news-tabs" : "nw-topic-news-tabs");
+  if (!feed) return;
+
+  if (tabs) {
+    tabs.querySelectorAll(".nw-chip").forEach(c => {
+      const active = c.getAttribute("data-topic-code") === code;
+      c.classList.toggle("active", active);
+      if (active && c.scrollIntoView) {
+        try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+    });
+  }
+
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (dt) dt.textContent = todayStr;
+  if (ed) ed.textContent = "📰 " + cfg.label.toUpperCase();
+  feed.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} desk (40+ stories)...</div>`;
+
+  try {
+    const items = await fetchExpandedEditionStories(cfg.feeds, 45);
+    if (!items.length) throw new Error("Empty");
+    feed.innerHTML = renderBroadsheetHtml(items, cfg.label.toUpperCase() + " DESK");
+    if (status) status.textContent = `${cfg.label} Desk · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} stories right now. Tap ↻ to retry.</div>`;
+  }
+}
+
+stepNewspaperEdition = function(scope, dir) {
+  const mode = npState[scope].mode;
+  if (mode === "topics") {
+    const keys = Object.keys(TOPIC_NEWSPAPERS);
+    const idx = Math.max(0, keys.indexOf(npState[scope].topicCode || "TOP"));
+    const nextCode = keys[(idx + dir + keys.length) % keys.length];
+    loadTopicNewspaper(scope, nextCode);
+  } else if (mode === "states") {
+    const keys = Object.keys(INDIA_STATE_NEWSPAPERS);
+    const idx = Math.max(0, keys.indexOf(npState[scope].stateCode));
+    const nextCode = keys[(idx + dir + keys.length) % keys.length];
+    loadStateNewspaper(scope, nextCode);
+  } else {
+    const keys = Object.keys(COUNTRY_NEWSPAPERS);
+    const cur = scope === "sp" ? spNewsCat : nwNewsCat;
+    const idx = Math.max(0, keys.indexOf(cur));
+    const nextCode = keys[(idx + dir + keys.length) % keys.length];
+    const tabWrap = document.getElementById(scope === "sp" ? "sp-country-news-tabs" : "nw-country-news-tabs");
+    if (tabWrap) {
+      const attr = scope === "sp" ? "data-sp-country" : "data-news-country";
+      tabWrap.querySelectorAll(".nw-chip").forEach(c => {
+        const active = c.getAttribute(attr) === nextCode;
+        c.classList.toggle("active", active);
+        if (active && c.scrollIntoView) {
+          try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+        }
+      });
+    }
+    if (scope === "sp") loadSpecialDailyWorld(nextCode);
+    else loadLiveNews(nextCode);
+  }
+};
+
+function bindTopicModeV61(scope) {
+  buildTopicTabs(scope);
+  const bar = document.getElementById(scope === "sp" ? "sp-paper-mode-bar" : "nw-paper-mode-bar");
+  const cTabs = document.getElementById(scope === "sp" ? "sp-country-news-tabs" : "nw-country-news-tabs");
+  const sTabs = document.getElementById(scope === "sp" ? "sp-state-news-tabs" : "nw-state-news-tabs");
+  const tTabs = document.getElementById(scope === "sp" ? "sp-topic-news-tabs" : "nw-topic-news-tabs");
+  const rBtn = document.getElementById(scope === "sp" ? "sp-paper-refresh" : "nw-lnews-refresh");
+
+  if (bar && !bar.dataset.v61Bound) {
+    bar.dataset.v61Bound = "1";
+    bar.querySelectorAll(".np-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-np-mode") || "world";
+        npState[scope].mode = mode;
+        bar.querySelectorAll(".np-mode-btn").forEach(b => b.classList.toggle("active", b === btn));
+        if (cTabs) cTabs.classList.toggle("hidden", mode !== "world");
+        if (sTabs) sTabs.classList.toggle("hidden", mode !== "states");
+        if (tTabs) tTabs.classList.toggle("hidden", mode !== "topics");
+        if (mode === "topics") {
+          loadTopicNewspaper(scope, npState[scope].topicCode || "TOP");
+        }
+      });
+    });
+  }
+
+  if (rBtn && !rBtn.dataset.topicRefreshBound) {
+    rBtn.dataset.topicRefreshBound = "1";
+    rBtn.addEventListener("click", () => {
+      if (npState[scope].mode === "topics") {
+        loadTopicNewspaper(scope, npState[scope].topicCode || "TOP");
+      }
+    });
+  }
+}
+
+function initTopicsV61() {
+  bindTopicModeV61("nw");
+  bindTopicModeV61("sp");
+  if (npAutoRefreshTimer) {
+    clearInterval(npAutoRefreshTimer);
+  }
+  npAutoRefreshTimer = setInterval(() => {
+    if (document.body.classList.contains("normal-user-mode")) {
+      if (npState.nw.mode === "topics") loadTopicNewspaper("nw", npState.nw.topicCode);
+      else if (npState.nw.mode === "states") loadStateNewspaper("nw", npState.nw.stateCode);
+      else loadLiveNews(nwNewsCat);
+    } else {
+      if (npState.sp.mode === "topics") loadTopicNewspaper("sp", npState.sp.topicCode);
+      else if (npState.sp.mode === "states") loadStateNewspaper("sp", npState.sp.stateCode);
+      else loadSpecialDailyWorld(spNewsCat);
+    }
+  }, 5 * 60 * 1000);
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initTopicsV61);
+} else {
+  initTopicsV61();
+}
