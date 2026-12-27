@@ -5063,7 +5063,7 @@ function renderNormalWorldHub() {
   renderNwFactsGrid();
   renderNwGamesGrid();
   if (typeof initNormalNewsAndTrading === "function") initNormalNewsAndTrading();
-  if (typeof initNormalOnlyAds === "function") initNormalOnlyAds();
+  // banner ads removed (v58)
   if (typeof initNormalDiscoveryUpgrade === "function") initNormalDiscoveryUpgrade();
 
   const modalClose = document.getElementById("nw-game-close");
@@ -6462,7 +6462,7 @@ if (document.readyState === "loading") {
 
 
 
-/* === Special ID "THE DAILY WORLD" Newspaper (v44) === */
+/* === Special ID "THE NEWSPAPER" Newspaper (v44) === */
 let spNewsCat = "IN";
 let spNewsLoadedKey = "";
 
@@ -6562,7 +6562,7 @@ function registerNewsStory(story, editionLabel) {
     desc: story.desc || "",
     link: story.link || "#",
     pubDate: story.pubDate || "",
-    edition: editionLabel || "THE DAILY WORLD"
+    edition: editionLabel || "THE NEWSPAPER"
   };
   return id;
 }
@@ -6695,8 +6695,8 @@ if (document.readyState === "loading") {
 /* Paste your Adsterra details below and set enabled: true to turn ads ON for Normal IDs ONLY.
    Special IDs (Ammu & Me) NEVER load or display any ad script. */
 const NORMAL_ADS_CONFIG = {
-  enabled: true,
-  // Slot 1: Display Banner 320x50 (below THE DAILY WORLD)
+  enabled: false,
+  // Slot 1: Display Banner 320x50 (below THE NEWSPAPER)
   slot1: {
     type: "banner",
     key: "ed8736a11c84a927b99cce497b840a87",
@@ -7034,4 +7034,229 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initAllIdsRiddles);
 } else {
   initAllIdsRiddles();
+}
+
+
+
+/* === THE NEWSPAPER: State-wise Real-Time Editions + Swipe Left/Right (ALL IDs, v59) === */
+const INDIA_STATE_NEWSPAPERS = {
+  KA: { label: "Karnataka", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128833038.cms", fallback: "https://news.google.com/rss/search?q=Karnataka+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Karnataka Press" },
+  MH: { label: "Maharashtra", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128838597.cms", fallback: "https://news.google.com/rss/search?q=Maharashtra+Mumbai+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Maharashtra Press" },
+  TN: { label: "Tamil Nadu", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms", fallback: "https://news.google.com/rss/search?q=Tamil+Nadu+Chennai+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Tamil Nadu Press" },
+  TS: { label: "Telangana", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms", fallback: "https://news.google.com/rss/search?q=Telangana+Hyderabad+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Telangana Press" },
+  AP: { label: "Andhra Pradesh", source: "Andhra News", url: "https://news.google.com/rss/search?q=Andhra+Pradesh+news&hl=en-IN&gl=IN&ceid=IN:en", fallback: "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms", fallbackSource: "TOI South" },
+  KL: { label: "Kerala", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/878156304.cms", fallback: "https://news.google.com/rss/search?q=Kerala+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Kerala Press" },
+  DL: { label: "Delhi NCR", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128839596.cms", fallback: "https://news.google.com/rss/search?q=Delhi+NCR+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Delhi Press" },
+  GJ: { label: "Gujarat", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128821153.cms", fallback: "https://news.google.com/rss/search?q=Gujarat+Ahmedabad+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Gujarat Press" },
+  RJ: { label: "Rajasthan", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/3012544.cms", fallback: "https://news.google.com/rss/search?q=Rajasthan+Jaipur+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Rajasthan Press" },
+  UP: { label: "Uttar Pradesh", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128819658.cms", fallback: "https://news.google.com/rss/search?q=Uttar+Pradesh+Lucknow+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "UP Press" },
+  WB: { label: "West Bengal", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128830821.cms", fallback: "https://news.google.com/rss/search?q=West+Bengal+Kolkata+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Bengal Press" },
+  PB: { label: "Punjab", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/1945062111.cms", fallback: "https://news.google.com/rss/search?q=Punjab+Chandigarh+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Punjab Press" },
+  MP: { label: "Madhya Pradesh", source: "MP News", url: "https://news.google.com/rss/search?q=Madhya+Pradesh+Bhopal+news&hl=en-IN&gl=IN&ceid=IN:en", fallback: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms", fallbackSource: "TOI India" },
+  BR: { label: "Bihar", source: "Times of India", url: "https://timesofindia.indiatimes.com/rssfeeds/-2128817995.cms", fallback: "https://news.google.com/rss/search?q=Bihar+Patna+news&hl=en-IN&gl=IN&ceid=IN:en", fallbackSource: "Bihar Press" },
+  OR: { label: "Odisha", source: "Odisha News", url: "https://news.google.com/rss/search?q=Odisha+Bhubaneswar+news&hl=en-IN&gl=IN&ceid=IN:en", fallback: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms", fallbackSource: "TOI India" },
+  AS: { label: "Assam", source: "Assam News", url: "https://news.google.com/rss/search?q=Assam+Guwahati+news&hl=en-IN&gl=IN&ceid=IN:en", fallback: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms", fallbackSource: "TOI India" }
+};
+
+const npState = {
+  nw: { mode: "world", stateCode: "KA" },
+  sp: { mode: "world", stateCode: "KA" }
+};
+let npAutoRefreshTimer = null;
+
+function buildStateTabs(scope) {
+  const wrap = document.getElementById(scope === "sp" ? "sp-state-news-tabs" : "nw-state-news-tabs");
+  if (!wrap || wrap.dataset.built) return;
+  wrap.dataset.built = "1";
+  const cur = npState[scope].stateCode;
+  wrap.innerHTML = Object.entries(INDIA_STATE_NEWSPAPERS).map(([code, cfg]) =>
+    `<button type="button" class="nw-chip${code === cur ? " active" : ""}" data-state-code="${code}">${cfg.label}</button>`
+  ).join("");
+  wrap.querySelectorAll(".nw-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const code = btn.getAttribute("data-state-code") || "KA";
+      loadStateNewspaper(scope, code);
+    });
+  });
+}
+
+async function loadStateNewspaper(scope, stateCode) {
+  const code = INDIA_STATE_NEWSPAPERS[stateCode] ? stateCode : "KA";
+  npState[scope].mode = "states";
+  npState[scope].stateCode = code;
+  const cfg = INDIA_STATE_NEWSPAPERS[code];
+
+  const feed = document.getElementById(scope === "sp" ? "sp-paper-feed" : "nw-live-news");
+  const status = document.getElementById(scope === "sp" ? "sp-paper-status" : "nw-live-news-status");
+  const ed = document.getElementById(scope === "sp" ? "sp-paper-edition" : "nw-paper-edition");
+  const dt = document.getElementById(scope === "sp" ? "sp-paper-date" : "nw-paper-date");
+  const tabs = document.getElementById(scope === "sp" ? "sp-state-news-tabs" : "nw-state-news-tabs");
+  if (!feed) return;
+
+  if (tabs) {
+    tabs.querySelectorAll(".nw-chip").forEach(c => {
+      const active = c.getAttribute("data-state-code") === code;
+      c.classList.toggle("active", active);
+      if (active && c.scrollIntoView) {
+        try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+    });
+  }
+
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (dt) dt.textContent = todayStr;
+  if (ed) ed.textContent = "📍 " + cfg.label.toUpperCase();
+  feed.innerHTML = `<div class="nw-news-empty">Loading ${cfg.label} live news...</div>`;
+
+  try {
+    const items = await fetchRssHeadlines(cfg.url, 10, cfg.fallback, cfg.source, cfg.fallbackSource);
+    if (!items.length) throw new Error("Empty");
+    const fmtTime = (pd) => {
+      if (!pd) return todayStr;
+      const d = new Date(pd);
+      return isNaN(d.getTime()) ? todayStr : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    };
+    const lead = items[0];
+    const rest = items.slice(1, 7);
+    const leadId = registerNewsStory(lead, cfg.label.toUpperCase() + " STATE EDITION");
+    const leadHtml = `
+      <article class="nw-lead-story">
+        <div class="nw-lead-kicker">FRONT PAGE · ${escapeHtmlSafe(lead.source)}</div>
+        <h3 class="nw-lead-title">${escapeHtmlSafe(lead.title)}</h3>
+        <p class="nw-lead-excerpt">${escapeHtmlSafe(lead.desc.slice(0, 240))}${lead.desc.length > 240 ? "…" : ""}</p>
+        <div class="nw-story-footer">
+          <span>${fmtTime(lead.pubDate)}</span>
+          <button type="button" class="nw-read-link" data-nr-id="${leadId}">Read full story →</button>
+        </div>
+      </article>
+    `;
+    const colsHtml = `<div class="nw-paper-cols">` + rest.map(it => {
+      const cid = registerNewsStory(it, cfg.label.toUpperCase() + " STATE EDITION");
+      return `
+        <article class="nw-col-story">
+          <div>
+            <h4 class="nw-col-title">${escapeHtmlSafe(it.title)}</h4>
+            <p class="nw-col-excerpt">${escapeHtmlSafe(it.desc.slice(0, 140))}${it.desc.length > 140 ? "…" : ""}</p>
+          </div>
+          <div class="nw-story-footer">
+            <span>${escapeHtmlSafe(it.source)}</span>
+            <button type="button" class="nw-read-link" data-nr-id="${cid}">Read →</button>
+          </div>
+        </article>
+      `;
+    }).join("") + `</div>`;
+    feed.innerHTML = leadHtml + colsHtml;
+    if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} news right now. Tap ↻ to retry.</div>`;
+  }
+}
+
+function stepNewspaperEdition(scope, dir) {
+  if (npState[scope].mode === "states") {
+    const keys = Object.keys(INDIA_STATE_NEWSPAPERS);
+    const idx = Math.max(0, keys.indexOf(npState[scope].stateCode));
+    const nextCode = keys[(idx + dir + keys.length) % keys.length];
+    loadStateNewspaper(scope, nextCode);
+  } else {
+    const keys = Object.keys(COUNTRY_NEWSPAPERS);
+    const cur = scope === "sp" ? spNewsCat : nwNewsCat;
+    const idx = Math.max(0, keys.indexOf(cur));
+    const nextCode = keys[(idx + dir + keys.length) % keys.length];
+    const tabWrap = document.getElementById(scope === "sp" ? "sp-country-news-tabs" : "nw-country-news-tabs");
+    if (tabWrap) {
+      const attr = scope === "sp" ? "data-sp-country" : "data-news-country";
+      tabWrap.querySelectorAll(".nw-chip").forEach(c => {
+        const active = c.getAttribute(attr) === nextCode;
+        c.classList.toggle("active", active);
+        if (active && c.scrollIntoView) {
+          try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+        }
+      });
+    }
+    if (scope === "sp") loadSpecialDailyWorld(nextCode);
+    else loadLiveNews(nextCode);
+  }
+}
+
+function attachSwipeToNewspaper(scope) {
+  const feed = document.getElementById(scope === "sp" ? "sp-paper-feed" : "nw-live-news");
+  if (!feed || feed.dataset.swipeBound) return;
+  feed.dataset.swipeBound = "1";
+  let startX = 0, startY = 0;
+  feed.addEventListener("touchstart", e => {
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    startX = t.clientX;
+    startY = t.clientY;
+  }, { passive: true });
+  feed.addEventListener("touchend", e => {
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      stepNewspaperEdition(scope, dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+}
+
+function initNewspaperModesForScope(scope) {
+  buildStateTabs(scope);
+  attachSwipeToNewspaper(scope);
+
+  const bar = document.getElementById(scope === "sp" ? "sp-paper-mode-bar" : "nw-paper-mode-bar");
+  const cTabs = document.getElementById(scope === "sp" ? "sp-country-news-tabs" : "nw-country-news-tabs");
+  const sTabs = document.getElementById(scope === "sp" ? "sp-state-news-tabs" : "nw-state-news-tabs");
+  const rBtn = document.getElementById(scope === "sp" ? "sp-paper-refresh" : "nw-lnews-refresh");
+
+  if (bar && !bar.dataset.bound) {
+    bar.dataset.bound = "1";
+    bar.querySelectorAll(".np-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-np-mode") || "world";
+        npState[scope].mode = mode;
+        bar.querySelectorAll(".np-mode-btn").forEach(b => b.classList.toggle("active", b === btn));
+        if (cTabs) cTabs.classList.toggle("hidden", mode === "states");
+        if (sTabs) sTabs.classList.toggle("hidden", mode !== "states");
+        if (mode === "states") {
+          loadStateNewspaper(scope, npState[scope].stateCode);
+        } else {
+          if (scope === "sp") loadSpecialDailyWorld(spNewsCat);
+          else loadLiveNews(nwNewsCat);
+        }
+      });
+    });
+  }
+
+  if (rBtn && !rBtn.dataset.stateRefreshBound) {
+    rBtn.dataset.stateRefreshBound = "1";
+    rBtn.addEventListener("click", () => {
+      if (npState[scope].mode === "states") {
+        loadStateNewspaper(scope, npState[scope].stateCode);
+      }
+    });
+  }
+}
+
+function initAllNewspapersV59() {
+  initNewspaperModesForScope("nw");
+  initNewspaperModesForScope("sp");
+  if (!npAutoRefreshTimer) {
+    npAutoRefreshTimer = setInterval(() => {
+      if (document.body.classList.contains("normal-user-mode")) {
+        if (npState.nw.mode === "states") loadStateNewspaper("nw", npState.nw.stateCode);
+        else loadLiveNews(nwNewsCat);
+      } else {
+        if (npState.sp.mode === "states") loadStateNewspaper("sp", npState.sp.stateCode);
+        else loadSpecialDailyWorld(spNewsCat);
+      }
+    }, 5 * 60 * 1000);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAllNewspapersV59);
+} else {
+  initAllNewspapersV59();
 }
