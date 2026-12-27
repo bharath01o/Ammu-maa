@@ -5112,3 +5112,36 @@ body:not(.normal-user-mode) .nw-sponsor-pill-bar,
 #songs-drawer .nw-sponsor-pill-bar {
   display: none !important;
 }
+
+
+/* === Special ID Unlimited Riddle Card (matches daily theme, v54) === */
+.special-riddle-card {
+  background: var(--card, rgba(255, 255, 255, 0.94)) !important;
+  border: 1px solid var(--border, rgba(190, 120, 130, 0.22)) !important;
+  border-radius: 22px;
+  margin: 14px 0;
+  padding: 16px;
+}
+.special-riddle-card .nw-extra-head h3,
+.special-riddle-card .nw-riddle-q {
+  color: var(--text, #3a232b);
+}
+.special-riddle-card .nw-extra-head p {
+  color: var(--muted, #7a5c66);
+}
+.special-riddle-card .nw-mini-refresh {
+  background: var(--accent-soft, #fde8ee);
+  border-color: var(--border-strong, rgba(190, 100, 120, 0.36));
+  color: var(--accent-dark, #b3425f);
+}
+.special-riddle-card .nw-btn {
+  background: var(--accent, #d45d79);
+  color: #ffffff;
+}
+.special-riddle-card .nw-btn-ghost {
+  background: var(--accent-soft, #fde8ee) !important;
+  color: var(--accent-dark, #b3425f) !important;
+}
+body.normal-user-mode #sp-riddle-card {
+  display: none !important;
+}
