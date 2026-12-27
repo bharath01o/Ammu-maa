@@ -5394,3 +5394,228 @@ html, body {
   display: block;
   background: #e2e8f0;
 }
+
+
+/* === Classic Real Print Newspaper Theme + Topic Desks (v61) === */
+.nw-paper,
+.special-daily-world {
+  background: #faf7f0 !important;
+  color: #141210 !important;
+  border: 1px solid #d6cebe !important;
+  border-top: 4px double #141210 !important;
+  border-bottom: 3px solid #141210 !important;
+  border-radius: 4px !important;
+  box-shadow: 0 8px 24px rgba(20, 18, 16, 0.08) !important;
+  background-image:
+    linear-gradient(rgba(20, 18, 16, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 18, 16, 0.012) 1px, transparent 1px) !important;
+  background-size: 100% 24px, 24px 100% !important;
+}
+
+.nw-paper-masthead {
+  border-bottom: 2px solid #141210 !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 10px !important;
+}
+
+.nw-paper-meta-top {
+  color: #4a453c !important;
+  border-bottom: 1px solid #c9c1af !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.09em !important;
+}
+
+.nw-paper-brand {
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.07em !important;
+  color: #111111 !important;
+  text-transform: uppercase !important;
+}
+
+.nw-paper-tag {
+  color: #575146 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic !important;
+}
+
+.nw-mini-refresh,
+.sp-paper-refresh {
+  background: #f1ece0 !important;
+  color: #141210 !important;
+  border: 1px solid #b8af9c !important;
+  border-radius: 2px !important;
+}
+
+/* 3-way broadsheet mode bar (Countries | India States | Topics) */
+.np-mode-bar,
+.sp-mode-bar {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 4px !important;
+  background: #efeae0 !important;
+  border: 1px solid #c9c1af !important;
+  border-radius: 2px !important;
+  padding: 3px !important;
+}
+
+.np-mode-btn {
+  background: transparent !important;
+  color: #3a352d !important;
+  border: 1px solid transparent !important;
+  border-radius: 2px !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  padding: 7px 4px !important;
+  white-space: nowrap !important;
+}
+
+.np-mode-btn.active {
+  background: #141210 !important;
+  color: #faf7f0 !important;
+  border-color: #141210 !important;
+  box-shadow: none !important;
+}
+
+/* Print-style desk tabs */
+.nw-paper .nw-chip,
+.special-daily-world .nw-chip {
+  background: #f3eee2 !important;
+  color: #26221d !important;
+  border: 1px solid #c9c1af !important;
+  border-radius: 2px !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 700 !important;
+  font-size: 0.74rem !important;
+}
+
+.nw-paper .nw-chip.active,
+.special-daily-world .nw-chip.active {
+  background: #141210 !important;
+  color: #faf7f0 !important;
+  border-color: #141210 !important;
+}
+
+.np-swipe-hint,
+.special-daily-world .np-swipe-hint {
+  color: #6b6356 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic !important;
+  font-size: 0.7rem !important;
+}
+
+/* Front page, Top Stories, and Wire print styling */
+.nw-paper .nw-lead-story,
+.special-daily-world .nw-lead-story {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #cfc7b4 !important;
+  border-radius: 0 !important;
+  padding: 8px 0 14px !important;
+  box-shadow: none !important;
+}
+
+.nw-paper .nw-lead-kicker,
+.special-daily-world .nw-lead-kicker {
+  color: #8b1e1e !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.1em !important;
+  font-size: 0.68rem !important;
+}
+
+.nw-paper .nw-lead-title,
+.special-daily-world .nw-lead-title {
+  font-family: Georgia, "Times New Roman", serif !important;
+  color: #111111 !important;
+  font-weight: 900 !important;
+  line-height: 1.18 !important;
+}
+
+.nw-paper .nw-lead-excerpt,
+.special-daily-world .nw-lead-excerpt {
+  font-family: Georgia, "Times New Roman", serif !important;
+  color: #2d2923 !important;
+  line-height: 1.48 !important;
+}
+
+.nw-paper .nw-lead-excerpt::first-letter,
+.special-daily-world .nw-lead-excerpt::first-letter {
+  color: #8b1e1e !important;
+}
+
+.nw-lead-img-wrap,
+.nw-col-img-wrap,
+.nw-wire-thumb {
+  border-radius: 2px !important;
+  border: 1px solid #cfc7b4 !important;
+  background: #ebe4d6 !important;
+}
+
+.nw-paper .nw-col-story,
+.special-daily-world .nw-col-story {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #cfc7b4 !important;
+  border-radius: 0 !important;
+  padding: 6px 6px 10px 0 !important;
+  box-shadow: none !important;
+}
+
+.nw-paper .nw-col-story:nth-child(odd),
+.special-daily-world .nw-col-story:nth-child(odd) {
+  border-right: 1px solid #d9d1c0 !important;
+  padding-right: 8px !important;
+}
+
+.nw-paper .nw-col-title,
+.special-daily-world .nw-col-title {
+  font-family: Georgia, "Times New Roman", serif !important;
+  color: #111111 !important;
+  font-weight: 800 !important;
+  line-height: 1.24 !important;
+}
+
+.nw-paper .nw-col-excerpt,
+.special-daily-world .nw-col-excerpt {
+  font-family: Georgia, "Times New Roman", serif !important;
+  color: #3f3a32 !important;
+}
+
+.nw-paper .nw-paper-section-rule,
+.special-daily-world .nw-paper-section-rule {
+  border-top: 2px solid #141210 !important;
+  border-bottom: 1px solid #c9c1af !important;
+  color: #141210 !important;
+}
+
+.nw-wire-item {
+  border-bottom: 1px solid #d8d0bf !important;
+}
+
+.nw-wire-title {
+  font-family: Georgia, "Times New Roman", serif !important;
+  color: #141210 !important;
+}
+
+.nw-paper .nw-read-link,
+.special-daily-world .nw-read-link {
+  color: #8b1e1e !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 800 !important;
+}
+
+.nw-paper .nw-story-footer,
+.special-daily-world .nw-story-footer {
+  color: #6b6356 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.nw-paper .nw-news-empty,
+.special-daily-world .nw-news-empty {
+  color: #575146 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic !important;
+}
