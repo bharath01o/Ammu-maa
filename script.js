@@ -6656,24 +6656,24 @@ if (document.readyState === "loading") {
 /* Paste your Adsterra details below and set enabled: true to turn ads ON for Normal IDs ONLY.
    Special IDs (Ammu & Me) NEVER load or display any ad script. */
 const NORMAL_ADS_CONFIG = {
-  enabled: false,
-  // Slot 1: placed below THE DAILY WORLD (320x50 or 300x250 banner)
+  enabled: true,
+  // Slot 1: Display Banner 320x50 (below THE DAILY WORLD)
   slot1: {
-    type: "banner", // "banner" (atOptions + invoke.js) or "native" (container div + script)
-    key: "",        // e.g. "YOUR_ADSTERRA_KEY"
+    type: "banner",
+    key: "ed8736a11c84a927b99cce497b840a87",
     width: 320,
     height: 50,
-    scriptUrl: "",  // e.g. "https://www.highperformanceformat.com/YOUR_KEY/invoke.js"
-    containerId: "" // only for native banner, e.g. "container-xxxxx"
+    scriptUrl: "https://bauval.org/22/ed8736a11c84a927b99cce497b840a87",
+    containerId: ""
   },
-  // Slot 2: placed above Live Trading & Markets
+  // Slot 2: Native Banner (above Live Trading & Markets)
   slot2: {
     type: "native",
     key: "",
     width: 320,
     height: 50,
-    scriptUrl: "",
-    containerId: ""
+    scriptUrl: "https://bauval.org/21/1b507e6d97be67efbe9fbb18be17843e",
+    containerId: "container-1b507e6d97be67efbe9fbb18be17843e"
   }
 };
 
@@ -6693,6 +6693,7 @@ function injectAdsterraSlot(wrapId, innerId, cfg) {
     const s = document.createElement("script");
     s.async = true;
     s.dataset.cfasync = "false";
+    s.setAttribute("fetchpriority", "high");
     s.src = cfg.scriptUrl;
     inner.appendChild(s);
     return;
