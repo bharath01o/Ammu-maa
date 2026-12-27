@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=53" />
+  <link rel="stylesheet" href="style.css?v=54" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -321,8 +321,8 @@
       <section class="nw-extra-card" id="nw-riddle-card" aria-label="Daily riddle and brain teaser">
         <div class="nw-extra-head">
           <div>
-            <h3>🧠 Daily Riddle &amp; Brain Teaser</h3>
-            <p id="nw-riddle-count">Can you solve today's puzzle?</p>
+            <h3>🧠 Unlimited Riddles &amp; Brain Teasers</h3>
+            <p id="nw-riddle-count">Endless puzzles · fresh every tap</p>
           </div>
           <button type="button" class="nw-mini-refresh" id="nw-riddle-next" aria-label="Next riddle">↻</button>
         </div>
@@ -332,6 +332,7 @@
         <div class="nw-extra-actions">
           <button type="button" class="nw-btn nw-btn-ghost" id="nw-riddle-hint-btn">Show Hint</button>
           <button type="button" class="nw-btn" id="nw-riddle-ans-btn">Reveal Answer</button>
+          <button type="button" class="nw-btn nw-btn-ghost" id="nw-riddle-next-btn">Next Riddle →</button>
         </div>
       </section>
 
@@ -443,6 +444,26 @@
         <div class="nw-news-empty">Printing today's newspaper edition...</div>
       </div>
     </section>
+
+    <!-- Unlimited Daily Riddle & Brain Teaser (Special IDs, matches daily theme, v54) -->
+    <section class="card nw-extra-card special-riddle-card" id="sp-riddle-card" aria-label="Unlimited riddle and brain teaser">
+      <div class="nw-extra-head">
+        <div>
+          <h3>🧠 Unlimited Riddles &amp; Brain Teasers</h3>
+          <p id="sp-riddle-count">Endless puzzles · fresh every tap</p>
+        </div>
+        <button type="button" class="nw-mini-refresh" id="sp-riddle-next" aria-label="Next riddle">↻</button>
+      </div>
+      <p class="nw-riddle-q" id="sp-riddle-q">Loading riddle...</p>
+      <p class="nw-riddle-hint hidden" id="sp-riddle-hint"></p>
+      <p class="nw-riddle-ans hidden" id="sp-riddle-ans"></p>
+      <div class="nw-extra-actions">
+        <button type="button" class="nw-btn nw-btn-ghost" id="sp-riddle-hint-btn">Show Hint</button>
+        <button type="button" class="nw-btn" id="sp-riddle-ans-btn">Reveal Answer</button>
+        <button type="button" class="nw-btn nw-btn-ghost" id="sp-riddle-next-btn">Next Riddle →</button>
+      </div>
+    </section>
+
 
 
 
@@ -903,7 +924,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=53"></script>
+  <script src="script.js?v=54"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
