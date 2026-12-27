@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=61" />
+  <link rel="stylesheet" href="style.css?v=62" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -212,6 +212,22 @@
 
         <div class="nw-filter-row hidden" id="nw-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
         <div class="nw-filter-row hidden" id="nw-topic-news-tabs" role="tablist" aria-label="Select newspaper topic"></div>
+        <div class="np-ticker-bar hidden" id="nw-ticker-bar" aria-label="Breaking news ticker">
+        <span class="np-ticker-label">BREAKING</span>
+        <div class="np-ticker-viewport"><div class="np-ticker-track" id="nw-ticker-track"></div></div>
+      </div>
+      <div class="np-filter-bar" id="nw-filter-bar">
+        <div class="np-filter-row-top">
+          <input type="search" class="np-search-input" id="nw-news-search" placeholder="Search headlines or sources..." aria-label="Search newspaper stories" />
+          <select class="np-source-select" id="nw-source-filter" aria-label="Filter by source"><option value="">All Sources</option></select>
+        </div>
+        <div class="np-filter-chips" id="nw-filter-chips">
+          <button type="button" class="np-fchip active" data-np-filter="all">All</button>
+          <button type="button" class="np-fchip" data-np-filter="photos">With Photos</button>
+          <button type="button" class="np-fchip" data-np-filter="today">Today</button>
+          <button type="button" class="np-fchip" data-np-filter="saved">★ Saved</button>
+        </div>
+      </div>
         <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
         <div id="nw-live-news" class="nw-paper-body">
           <div class="nw-news-empty">Printing today's newspaper edition...</div>
@@ -443,6 +459,22 @@
 
       <div class="nw-filter-row sp-paper-tabs hidden" id="sp-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
       <div class="nw-filter-row sp-paper-tabs hidden" id="sp-topic-news-tabs" role="tablist" aria-label="Select newspaper topic"></div>
+      <div class="np-ticker-bar hidden" id="sp-ticker-bar" aria-label="Breaking news ticker">
+        <span class="np-ticker-label">BREAKING</span>
+        <div class="np-ticker-viewport"><div class="np-ticker-track" id="sp-ticker-track"></div></div>
+      </div>
+      <div class="np-filter-bar" id="sp-filter-bar">
+        <div class="np-filter-row-top">
+          <input type="search" class="np-search-input" id="sp-news-search" placeholder="Search headlines or sources..." aria-label="Search newspaper stories" />
+          <select class="np-source-select" id="sp-source-filter" aria-label="Filter by source"><option value="">All Sources</option></select>
+        </div>
+        <div class="np-filter-chips" id="sp-filter-chips">
+          <button type="button" class="np-fchip active" data-np-filter="all">All</button>
+          <button type="button" class="np-fchip" data-np-filter="photos">With Photos</button>
+          <button type="button" class="np-fchip" data-np-filter="today">Today</button>
+          <button type="button" class="np-fchip" data-np-filter="saved">★ Saved</button>
+        </div>
+      </div>
       <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
       <div class="nw-paper-feed" id="sp-paper-feed">
         <div class="nw-news-empty">Printing today's newspaper edition...</div>
@@ -928,7 +960,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=61"></script>
+  <script src="script.js?v=62"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
