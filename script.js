@@ -5025,6 +5025,7 @@ function renderNormalWorldHub() {
   renderNwFactsGrid();
   renderNwGamesGrid();
   if (typeof initNormalNewsAndTrading === "function") initNormalNewsAndTrading();
+  if (typeof initNormalOnlyAds === "function") initNormalOnlyAds();
 
   const modalClose = document.getElementById("nw-game-close");
   if (modalClose && !modalClose.dataset.bound) {
@@ -6647,4 +6648,81 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initNewsReaderModal);
 } else {
   initNewsReaderModal();
+}
+
+
+
+/* === Normal-ID-Only Ad Loader (Adsterra Banner / Native Banner, v50) === */
+/* Paste your Adsterra details below and set enabled: true to turn ads ON for Normal IDs ONLY.
+   Special IDs (Ammu & Me) NEVER load or display any ad script. */
+const NORMAL_ADS_CONFIG = {
+  enabled: false,
+  // Slot 1: placed below THE DAILY WORLD (320x50 or 300x250 banner)
+  slot1: {
+    type: "banner", // "banner" (atOptions + invoke.js) or "native" (container div + script)
+    key: "",        // e.g. "YOUR_ADSTERRA_KEY"
+    width: 320,
+    height: 50,
+    scriptUrl: "",  // e.g. "https://www.highperformanceformat.com/YOUR_KEY/invoke.js"
+    containerId: "" // only for native banner, e.g. "container-xxxxx"
+  },
+  // Slot 2: placed above Live Trading & Markets
+  slot2: {
+    type: "native",
+    key: "",
+    width: 320,
+    height: 50,
+    scriptUrl: "",
+    containerId: ""
+  }
+};
+
+let nwAdsInjected = false;
+
+function injectAdsterraSlot(wrapId, innerId, cfg) {
+  if (!cfg || !cfg.scriptUrl) return;
+  const wrap = document.getElementById(wrapId);
+  const inner = document.getElementById(innerId);
+  if (!wrap || !inner) return;
+  wrap.classList.remove("hidden");
+
+  if (cfg.type === "native" && cfg.containerId) {
+    const c = document.createElement("div");
+    c.id = cfg.containerId;
+    inner.appendChild(c);
+    const s = document.createElement("script");
+    s.async = true;
+    s.dataset.cfasync = "false";
+    s.src = cfg.scriptUrl;
+    inner.appendChild(s);
+    return;
+  }
+
+  // Standard Adsterra display banner inside a sandboxed container
+  const iframe = document.createElement("iframe");
+  iframe.width = String(cfg.width || 320);
+  iframe.height = String(cfg.height || 50);
+  iframe.style.border = "0";
+  iframe.style.overflow = "hidden";
+  iframe.scrolling = "no";
+  iframe.title = "Advertisement";
+  const sOpen = "<scr" + "ipt>";
+  const sClose = "</scr" + "ipt>";
+  const safeKey = String(cfg.key || "").replace(/'/g, "");
+  const safeUrl = String(cfg.scriptUrl).replace(/"/g, "");
+  iframe.srcdoc = "<!DOCTYPE html><html><body style='margin:0;padding:0;display:flex;justify-content:center;align-items:center;overflow:hidden;'>"
+    + sOpen + "atOptions={'key':'" + safeKey + "','format':'iframe','height':" + Number(cfg.height || 50) + ",'width':" + Number(cfg.width || 320) + ",'params':{}};" + sClose
+    + "<scr" + "ipt src=\"" + safeUrl + "\">" + sClose
+    + "</body></html>";
+  inner.appendChild(iframe);
+}
+
+function initNormalOnlyAds() {
+  // Hard safety guard: strictly Normal IDs only
+  if (!document.body.classList.contains("normal-user-mode")) return;
+  if (typeof isSpecialChatUser === "function" && isSpecialChatUser()) return;
+  if (!NORMAL_ADS_CONFIG.enabled || nwAdsInjected) return;
+  nwAdsInjected = true;
+  injectAdsterraSlot("nw-ad-slot-1", "nw-ad-slot-1-inner", NORMAL_ADS_CONFIG.slot1);
+  injectAdsterraSlot("nw-ad-slot-2", "nw-ad-slot-2-inner", NORMAL_ADS_CONFIG.slot2);
 }
