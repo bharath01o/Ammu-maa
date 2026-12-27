@@ -5026,6 +5026,7 @@ function renderNormalWorldHub() {
   renderNwGamesGrid();
   if (typeof initNormalNewsAndTrading === "function") initNormalNewsAndTrading();
   if (typeof initNormalOnlyAds === "function") initNormalOnlyAds();
+  if (typeof initNormalDiscoveryUpgrade === "function") initNormalDiscoveryUpgrade();
 
   const modalClose = document.getElementById("nw-game-close");
   if (modalClose && !modalClose.dataset.bound) {
@@ -6732,4 +6733,159 @@ function initNormalOnlyAds() {
   nwAdsInjected = true;
   injectAdsterraSlot("nw-ad-slot-1", "nw-ad-slot-1-inner", NORMAL_ADS_CONFIG.slot1);
   injectAdsterraSlot("nw-ad-slot-2", "nw-ad-slot-2-inner", NORMAL_ADS_CONFIG.slot2);
+}
+
+
+
+/* === Normal ID Anti-Boredom Discovery Upgrade (v53) === */
+const NW_RIDDLES = [
+  { q: "What has keys that open no locks, space but no room, and you can enter but never go outside?", hint: "You're probably using one right now.", a: "A keyboard." },
+  { q: "The more of this there is, the less you see. What is it?", hint: "It appears every night.", a: "Darkness." },
+  { q: "What speaks without a mouth and hears without ears? It has no body, but it comes alive with wind.", hint: "Shout in a canyon.", a: "An echo." },
+  { q: "I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?", hint: "Travelers use me.", a: "A map." },
+  { q: "What gets wet while drying?", hint: "Found in every bathroom.", a: "A towel." },
+  { q: "What can travel around the world while staying in a corner?", hint: "Found on letters.", a: "A postage stamp." },
+  { q: "What has hands, but can't clap?", hint: "Check the wall.", a: "A clock." },
+  { q: "What has one eye, but can't see?", hint: "Used for sewing.", a: "A needle." },
+  { q: "I'm tall when I'm young, and short when I'm old. What am I?", hint: "Lights up the dark.", a: "A candle." },
+  { q: "What goes up but never comes down?", hint: "Changes every birthday.", a: "Your age." },
+  { q: "What breaks the moment you say its name?", hint: "Very quiet.", a: "Silence." },
+  { q: "What has many teeth, but cannot bite?", hint: "Used on your hair.", a: "A comb." },
+  { q: "What is full of holes but still holds water?", hint: "Used in the kitchen.", a: "A sponge." },
+  { q: "What belongs to you, but other people use it more than you do?", hint: "People call you by it.", a: "Your name." },
+  { q: "What runs all around a backyard, yet never moves?", hint: "Marks the boundary.", a: "A fence." },
+  { q: "What month of the year has 28 days?", hint: "Think carefully — it's a trick!", a: "All 12 months have at least 28 days." },
+  { q: "What has a neck, but no head?", hint: "Holds water or juice.", a: "A bottle." },
+  { q: "Forward I am heavy, backward I am not. What am I?", hint: "Spell it backwards.", a: "The word 'TON'." }
+];
+
+const NW_DEEP_DIVES = [
+  { cat: "SPACE", title: "A Day on Venus Is Longer Than Its Year", text: "Venus rotates backward so slowly that one full spin takes 243 Earth days — while orbiting the Sun only takes 225 Earth days." },
+  { cat: "SCIENCE", title: "Hot Water Can Freeze Faster (Mpemba Effect)", text: "Under specific conditions like evaporation, convection, and dissolved gases, warm water can occasionally crystallize faster than cold water." },
+  { cat: "PSYCHOLOGY", title: "Why Songs Get Stuck in Your Head", text: "Earworms hijack your brain's auditory loop. Scientists found that chewing gum or solving an anagram can interrupt the loop and clear it faster." },
+  { cat: "NATURE", title: "Trees Talk Underground", text: "Forest trees connect through vast underground fungal networks (mycorrhizae), sharing carbon, nutrients, and chemical warning signals about pests." },
+  { cat: "TECH", title: "GPS Relies on Einstein's Relativity", text: "Satellites orbit so fast and high that their atomic clocks tick about 38 microseconds faster per day than Earth clocks. Without correcting for relativity, GPS would drift over 10 km daily." },
+  { cat: "GEOGRAPHY", title: "Earth's Longest Mountain Range Is Underwater", text: "The Mid-Ocean Ridge stretches roughly 65,000 km beneath the world's oceans — more than nine times longer than the Andes." },
+  { cat: "HISTORY", title: "Cleopatra Lived Closer to the iPhone Than the Pyramids", text: "The Great Pyramid of Giza was built around 2560 BCE. Cleopatra lived around 30 BCE — over 2,500 years later, and just ~2,100 years before today." },
+  { cat: "HUMAN BODY", title: "Your Stomach Replaces Its Lining Every Few Days", text: "Stomach acid is strong enough to dissolve metal. To protect itself, your stomach regenerates a fresh mucus-lined inner layer roughly every 3–5 days." },
+  { cat: "OCEAN", title: "Octopuses Have Three Hearts and Blue Blood", text: "Two hearts pump blood to the gills, one pumps to the body (and pauses while swimming), and copper-based hemocyanin makes their blood blue." },
+  { cat: "PHYSICS", title: "Diamonds Rain on Neptune and Uranus", text: "Extreme pressure deep inside those ice giants compresses methane gas into carbon crystals that sink toward the core like sparkling rain." },
+  { cat: "SPACE", title: "Footprints on the Moon Last Millions of Years", text: "With no wind, rain, or flowing water to erode them, the Apollo astronauts' bootprints could remain visible for millions of years." },
+  { cat: "MIND", title: "The Zeigarnik Effect", text: "Your brain remembers unfinished tasks much better than completed ones — which is why writing down a quick to-do list helps your mind finally relax." }
+];
+
+const NW_HISTORY_FALLBACK = [
+  { year: "1903", text: "The Wright brothers ushered in powered aviation, transforming global travel forever." },
+  { year: "1969", text: "Apollo 11 landed the first humans on the Moon, watched by hundreds of millions worldwide." },
+  { year: "1989", text: "Tim Berners-Lee proposed the World Wide Web, laying the foundation for the modern internet." },
+  { year: "1947", text: "India gained independence, beginning the world's largest democratic republic." }
+];
+
+let nwRiddleIdx = 0;
+let nwDdIdx = 0;
+let nwHistoryLoadedKey = "";
+
+function renderNwRiddle() {
+  const qEl = document.getElementById("nw-riddle-q");
+  const hEl = document.getElementById("nw-riddle-hint");
+  const aEl = document.getElementById("nw-riddle-ans");
+  const cEl = document.getElementById("nw-riddle-count");
+  if (!qEl) return;
+  const r = NW_RIDDLES[nwRiddleIdx % NW_RIDDLES.length];
+  qEl.textContent = r.q;
+  if (hEl) { hEl.textContent = "Hint: " + r.hint; hEl.classList.add("hidden"); }
+  if (aEl) { aEl.textContent = "Answer: " + r.a; aEl.classList.add("hidden"); }
+  if (cEl) cEl.textContent = `Riddle ${(nwRiddleIdx % NW_RIDDLES.length) + 1} of ${NW_RIDDLES.length}`;
+}
+
+function renderNwDeepDive() {
+  const cEl = document.getElementById("nw-dd-cat");
+  const tEl = document.getElementById("nw-dd-title");
+  const pEl = document.getElementById("nw-dd-text");
+  if (!tEl) return;
+  const d = NW_DEEP_DIVES[nwDdIdx % NW_DEEP_DIVES.length];
+  if (cEl) cEl.textContent = d.cat;
+  tEl.textContent = d.title;
+  if (pEl) pEl.textContent = d.text;
+}
+
+async function loadOnThisDayHistory() {
+  const list = document.getElementById("nw-history-list");
+  const sub = document.getElementById("nw-history-date");
+  if (!list) return;
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const label = now.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  if (sub) sub.textContent = `${label} · real historical milestones`;
+
+  try {
+    const res = await fetch(`https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/selected/${mm}/${dd}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const events = Array.isArray(data.selected) ? data.selected.slice(0, 5) : [];
+    if (!events.length) throw new Error("Empty");
+    list.innerHTML = events.map(ev => `
+      <div class="nw-history-item">
+        <span class="nw-history-year">${ev.year || ""}</span>
+        <p class="nw-history-text">${escapeHtmlSafe(ev.text || "")}</p>
+      </div>
+    `).join("");
+  } catch (e) {
+    list.innerHTML = NW_HISTORY_FALLBACK.map(ev => `
+      <div class="nw-history-item">
+        <span class="nw-history-year">${ev.year}</span>
+        <p class="nw-history-text">${escapeHtmlSafe(ev.text)}</p>
+      </div>
+    `).join("");
+  }
+}
+
+function initNormalDiscoveryUpgrade() {
+  if (!document.body.classList.contains("normal-user-mode")) return;
+  const seed = getDailySeed();
+  if (!window.__nwDiscoveryReady) {
+    window.__nwDiscoveryReady = true;
+    nwRiddleIdx = Math.abs(seed) % NW_RIDDLES.length;
+    nwDdIdx = Math.abs(seed) % NW_DEEP_DIVES.length;
+  }
+  renderNwRiddle();
+  renderNwDeepDive();
+
+  const hBtn = document.getElementById("nw-riddle-hint-btn");
+  const aBtn = document.getElementById("nw-riddle-ans-btn");
+  const nBtn = document.getElementById("nw-riddle-next");
+  if (hBtn && !hBtn.dataset.bound) {
+    hBtn.dataset.bound = "1";
+    hBtn.addEventListener("click", () => {
+      const hEl = document.getElementById("nw-riddle-hint");
+      if (hEl) hEl.classList.toggle("hidden");
+    });
+  }
+  if (aBtn && !aBtn.dataset.bound) {
+    aBtn.dataset.bound = "1";
+    aBtn.addEventListener("click", () => {
+      const aEl = document.getElementById("nw-riddle-ans");
+      if (aEl) aEl.classList.toggle("hidden");
+    });
+  }
+  if (nBtn && !nBtn.dataset.bound) {
+    nBtn.dataset.bound = "1";
+    nBtn.addEventListener("click", () => { nwRiddleIdx++; renderNwRiddle(); });
+  }
+  const ddBtn = document.getElementById("nw-dd-next");
+  if (ddBtn && !ddBtn.dataset.bound) {
+    ddBtn.dataset.bound = "1";
+    ddBtn.addEventListener("click", () => { nwDdIdx++; renderNwDeepDive(); });
+  }
+  const histBtn = document.getElementById("nw-history-refresh");
+  if (histBtn && !histBtn.dataset.bound) {
+    histBtn.dataset.bound = "1";
+    histBtn.addEventListener("click", loadOnThisDayHistory);
+  }
+  const dayKey = new Date().toISOString().slice(0, 10);
+  if (nwHistoryLoadedKey !== dayKey) {
+    nwHistoryLoadedKey = dayKey;
+    loadOnThisDayHistory();
+  }
 }
