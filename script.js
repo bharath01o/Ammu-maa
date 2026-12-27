@@ -5860,7 +5860,18 @@ function getYesterdayDateStr() {
   return d;
 }
 
-async function fetchSingleRss(rssUrl, limit = 11, defaultSource = "") {
+function extractRssImage(it) {
+  if (it.thumbnail && /^https?:\/\//i.test(it.thumbnail)) return it.thumbnail;
+  if (it.enclosure && it.enclosure.link && /^https?:\/\//i.test(it.enclosure.link) && (!it.enclosure.type || /image/i.test(it.enclosure.type))) {
+    return it.enclosure.link;
+  }
+  const raw = String(it.content || it.description || "");
+  const m = raw.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+  if (m && m[1]) return m[1];
+  return "";
+}
+
+async function fetchSingleRss(rssUrl, limit = 25, defaultSource = "") {
   const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
   const res = await fetch(api);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -5880,6 +5891,7 @@ async function fetchSingleRss(rssUrl, limit = 11, defaultSource = "") {
       title,
       source: source.replace(/\s+/g, " ").trim(),
       desc: desc || "Tap to read the full story right here.",
+      img: extractRssImage(it),
       link: it.link || "#",
       pubDate: it.pubDate || ""
     };
@@ -7260,3 +7272,291 @@ if (document.readyState === "loading") {
 } else {
   initAllNewspapersV59();
 }
+
+
+
+/* === Multi-Feed Broadsheet Aggregator & 40+ Stories Renderer (v60) === */
+const EXTRA_COUNTRY_FEEDS = {
+  IN: [
+    ["https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu"],
+    ["https://indianexpress.com/section/india/feed/", "Indian Express"],
+    ["https://feeds.bbci.co.uk/news/world/asia/rss.xml", "BBC Asia"]
+  ],
+  WORLD: [
+    ["https://www.theguardian.com/world/rss", "The Guardian"],
+    ["https://feeds.npr.org/1004/rss.xml", "NPR World"],
+    ["https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC Tech"]
+  ],
+  US: [
+    ["https://www.theguardian.com/us-news/rss", "The Guardian US"],
+    ["https://rss.nytimes.com/services/xml/rss/nyt/US.xml", "NY Times"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  GB: [
+    ["https://feeds.bbci.co.uk/news/business/rss.xml", "BBC Business"],
+    ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "BBC Science"],
+    ["https://www.theguardian.com/uk/rss", "The Guardian UK"]
+  ],
+  JP: [
+    ["https://feeds.bbci.co.uk/news/world/asia/rss.xml", "BBC Asia"],
+    ["https://www.aljazeera.com/xml/rss/all.xml", "Al Jazeera"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  AU: [
+    ["https://www.theguardian.com/australia-news/rss", "The Guardian AU"],
+    ["https://feeds.bbci.co.uk/news/world/asia/rss.xml", "BBC Asia"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  CA: [
+    ["https://www.theguardian.com/world/americas/rss", "The Guardian"],
+    ["https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", "BBC North America"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  DE: [
+    ["https://www.theguardian.com/world/germany/rss", "The Guardian DE"],
+    ["https://feeds.bbci.co.uk/news/world/europe/rss.xml", "BBC Europe"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  FR: [
+    ["https://www.theguardian.com/world/france/rss", "The Guardian FR"],
+    ["https://feeds.bbci.co.uk/news/world/europe/rss.xml", "BBC Europe"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  AE: [
+    ["https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", "BBC Middle East"],
+    ["https://www.theguardian.com/world/middleeast/rss", "The Guardian"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ],
+  SG: [
+    ["https://feeds.bbci.co.uk/news/world/asia/rss.xml", "BBC Asia"],
+    ["https://www.theguardian.com/world/asia/rss", "The Guardian Asia"],
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"]
+  ]
+};
+
+async function fetchExpandedEditionStories(feedDefs, target = 44) {
+  const results = await Promise.allSettled(
+    feedDefs.map(([url, src]) => fetchSingleRss(url, 25, src))
+  );
+  const seen = new Set();
+  const merged = [];
+  results.forEach(r => {
+    if (r.status !== "fulfilled" || !Array.isArray(r.value)) return;
+    r.value.forEach(item => {
+      const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 64);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      merged.push(item);
+    });
+  });
+  merged.sort((a, b) => {
+    const da = a.pubDate ? new Date(a.pubDate).getTime() : 0;
+    const db = b.pubDate ? new Date(b.pubDate).getTime() : 0;
+    return (isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da);
+  });
+  return merged.slice(0, target);
+}
+
+function renderBroadsheetHtml(items, editionLabel) {
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  const fmtTime = (pd) => {
+    if (!pd) return todayStr;
+    const d = new Date(pd);
+    return isNaN(d.getTime()) ? todayStr : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  };
+
+  // Prefer a lead story that actually has an image!
+  let leadIdx = items.findIndex(x => Boolean(x.img));
+  if (leadIdx < 0) leadIdx = 0;
+  const lead = items[leadIdx];
+  const others = items.filter((_, i) => i !== leadIdx);
+  const topSix = others.slice(0, 6);
+  const wire = others.slice(6);
+
+  const leadId = registerNewsStory(lead, editionLabel);
+  const leadImgHtml = lead.img
+    ? `<div class="nw-lead-img-wrap"><img class="nw-lead-img" src="${escapeHtmlSafe(lead.img)}" alt="" loading="lazy" onerror="this.parentNode.remove()" /></div>`
+    : "";
+
+  const leadHtml = `
+    <article class="nw-lead-story">
+      <div class="nw-lead-kicker">FRONT PAGE · ${escapeHtmlSafe(lead.source)}</div>
+      ${leadImgHtml}
+      <h3 class="nw-lead-title">${escapeHtmlSafe(lead.title)}</h3>
+      <p class="nw-lead-excerpt">${escapeHtmlSafe(lead.desc.slice(0, 280))}${lead.desc.length > 280 ? "…" : ""}</p>
+      <div class="nw-story-footer">
+        <span>${fmtTime(lead.pubDate)}</span>
+        <button type="button" class="nw-read-link" data-nr-id="${leadId}">Read full story →</button>
+      </div>
+    </article>
+  `;
+
+  const colsHtml = `<div class="nw-paper-section-rule"><span>Top Stories</span><span>${topSix.length} Featured</span></div><div class="nw-paper-cols">` + topSix.map(it => {
+    const cid = registerNewsStory(it, editionLabel);
+    const imgHtml = it.img
+      ? `<div class="nw-col-img-wrap"><img class="nw-col-img" src="${escapeHtmlSafe(it.img)}" alt="" loading="lazy" onerror="this.parentNode.remove()" /></div>`
+      : "";
+    return `
+      <article class="nw-col-story">
+        <div>
+          ${imgHtml}
+          <h4 class="nw-col-title">${escapeHtmlSafe(it.title)}</h4>
+          <p class="nw-col-excerpt">${escapeHtmlSafe(it.desc.slice(0, 145))}${it.desc.length > 145 ? "…" : ""}</p>
+        </div>
+        <div class="nw-story-footer">
+          <span>${escapeHtmlSafe(it.source)}</span>
+          <button type="button" class="nw-read-link" data-nr-id="${cid}">Read →</button>
+        </div>
+      </article>
+    `;
+  }).join("") + `</div>`;
+
+  const wireHtml = wire.length
+    ? `<div class="nw-paper-section-rule"><span>Full Edition · More Headlines</span><span>${wire.length} Stories</span></div><div class="nw-wire-list">` + wire.map(it => {
+        const wid = registerNewsStory(it, editionLabel);
+        const thumb = it.img
+          ? `<img class="nw-wire-thumb" src="${escapeHtmlSafe(it.img)}" alt="" loading="lazy" onerror="this.remove()" />`
+          : "";
+        return `
+          <article class="nw-wire-item">
+            ${thumb}
+            <div class="nw-wire-body">
+              <h5 class="nw-wire-title">${escapeHtmlSafe(it.title)}</h5>
+              <div class="nw-wire-meta">
+                <span>${escapeHtmlSafe(it.source)} · ${fmtTime(it.pubDate)}</span>
+                <button type="button" class="nw-read-link" data-nr-id="${wid}">Read →</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("") + `</div>`
+    : "";
+
+  return leadHtml + colsHtml + wireHtml;
+}
+
+// Upgrade registerNewsStory & openNewsReader to carry hero image URL
+const _origRegisterNewsStory = registerNewsStory;
+registerNewsStory = function(story, editionLabel) {
+  const id = _origRegisterNewsStory(story, editionLabel);
+  if (NR_STORE[id]) NR_STORE[id].img = story.img || "";
+  return id;
+};
+
+const _origOpenNewsReader = openNewsReader;
+openNewsReader = async function(storyId) {
+  const st = NR_STORE[storyId];
+  const imgEl = document.getElementById("nr-hero-img");
+  if (imgEl) {
+    if (st && st.img) {
+      imgEl.src = st.img;
+      imgEl.classList.remove("hidden");
+      imgEl.onerror = () => imgEl.classList.add("hidden");
+    } else {
+      imgEl.src = "";
+      imgEl.classList.add("hidden");
+    }
+  }
+  return _origOpenNewsReader(storyId);
+};
+
+// Override Normal ID, Special ID, and State newspaper loaders to serve 40+ stories with real images!
+loadLiveNews = async function(countryCode) {
+  const code = (countryCode && COUNTRY_NEWSPAPERS[countryCode]) ? countryCode : nwNewsCat;
+  nwNewsCat = COUNTRY_NEWSPAPERS[code] ? code : "IN";
+  const cfg = COUNTRY_NEWSPAPERS[nwNewsCat];
+  const box = document.getElementById("nw-live-news");
+  const status = document.getElementById("nw-live-news-status");
+  const edLabel = document.getElementById("nw-paper-edition");
+  const dateLabel = document.getElementById("nw-paper-date");
+  if (!box) return;
+
+  if (edLabel) edLabel.textContent = cfg.label;
+  if (dateLabel) dateLabel.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  box.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} broadsheet (40+ stories)...</div>`;
+
+  try {
+    const defs = [[cfg.url, cfg.source]];
+    if (cfg.fallback) defs.push([cfg.fallback, cfg.fallbackSource || cfg.source]);
+    (EXTRA_COUNTRY_FEEDS[nwNewsCat] || []).forEach(d => defs.push(d));
+    const items = await fetchExpandedEditionStories(defs, 45);
+    if (!items.length) throw new Error("Empty");
+    box.innerHTML = renderBroadsheetHtml(items, cfg.label + " EDITION");
+    if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    box.innerHTML = `<div class="nw-news-empty">Couldn't print ${cfg.label} edition right now. Tap ↻ to retry.</div>`;
+  }
+};
+
+loadSpecialDailyWorld = async function(countryCode) {
+  const code = (countryCode && COUNTRY_NEWSPAPERS[countryCode]) ? countryCode : spNewsCat;
+  spNewsCat = COUNTRY_NEWSPAPERS[code] ? code : "IN";
+  const cfg = COUNTRY_NEWSPAPERS[spNewsCat];
+  const feed = document.getElementById("sp-paper-feed");
+  const status = document.getElementById("sp-paper-status");
+  const pDate = document.getElementById("sp-paper-date");
+  const pEd = document.getElementById("sp-paper-edition");
+  if (!feed) return;
+
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (pDate) pDate.textContent = todayStr;
+  if (pEd) pEd.textContent = cfg.label;
+  feed.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} broadsheet (40+ stories)...</div>`;
+
+  try {
+    const defs = [[cfg.url, cfg.source]];
+    if (cfg.fallback) defs.push([cfg.fallback, cfg.fallbackSource || cfg.source]);
+    (EXTRA_COUNTRY_FEEDS[spNewsCat] || []).forEach(d => defs.push(d));
+    const items = await fetchExpandedEditionStories(defs, 45);
+    if (!items.length) throw new Error("Empty");
+    feed.innerHTML = renderBroadsheetHtml(items, cfg.label + " EDITION");
+    if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} edition right now. Tap ↻ to retry.</div>`;
+  }
+};
+
+loadStateNewspaper = async function(scope, stateCode) {
+  const code = INDIA_STATE_NEWSPAPERS[stateCode] ? stateCode : "KA";
+  npState[scope].mode = "states";
+  npState[scope].stateCode = code;
+  const cfg = INDIA_STATE_NEWSPAPERS[code];
+
+  const feed = document.getElementById(scope === "sp" ? "sp-paper-feed" : "nw-live-news");
+  const status = document.getElementById(scope === "sp" ? "sp-paper-status" : "nw-live-news-status");
+  const ed = document.getElementById(scope === "sp" ? "sp-paper-edition" : "nw-paper-edition");
+  const dt = document.getElementById(scope === "sp" ? "sp-paper-date" : "nw-paper-date");
+  const tabs = document.getElementById(scope === "sp" ? "sp-state-news-tabs" : "nw-state-news-tabs");
+  if (!feed) return;
+
+  if (tabs) {
+    tabs.querySelectorAll(".nw-chip").forEach(c => {
+      const active = c.getAttribute("data-state-code") === code;
+      c.classList.toggle("active", active);
+      if (active && c.scrollIntoView) {
+        try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+    });
+  }
+
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (dt) dt.textContent = todayStr;
+  if (ed) ed.textContent = "📍 " + cfg.label.toUpperCase();
+  feed.innerHTML = `<div class="nw-news-empty">Printing ${cfg.label} broadsheet (40+ stories)...</div>`;
+
+  try {
+    const defs = [
+      [cfg.url, cfg.source],
+      [cfg.fallback, cfg.fallbackSource || cfg.source],
+      ["https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", "BBC India"],
+      ["https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu"],
+      ["https://indianexpress.com/section/india/feed/", "Indian Express"]
+    ];
+    const items = await fetchExpandedEditionStories(defs, 45);
+    if (!items.length) throw new Error("Empty");
+    feed.innerHTML = renderBroadsheetHtml(items, cfg.label.toUpperCase() + " STATE EDITION");
+    if (status) status.textContent = `${cfg.label} Edition · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  } catch (e) {
+    feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${cfg.label} news right now. Tap ↻ to retry.</div>`;
+  }
+};
