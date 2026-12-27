@@ -1146,6 +1146,7 @@ function applyChatVisibility() {
 
 function showApp() {
   setTimeout(() => { if (typeof initSpecialDailyWorld === "function") initSpecialDailyWorld(); }, 80);
+  setTimeout(() => { if (typeof fetchFirebaseSongs === "function") fetchFirebaseSongs(); }, 200);
   applyChatVisibility();
   document.getElementById("lock-screen").classList.add("hidden");
   const idScreen = document.getElementById("identity-screen");
@@ -1628,6 +1629,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Also restore persisted Firebase session automatically on this device
   if (firebaseAuthInstance) {
     firebaseAuthInstance.onAuthStateChanged((user) => {
+      if (user && typeof fetchFirebaseSongs === "function") setTimeout(fetchFirebaseSongs, 150);
       if (!user) {
         signedInEmail = "";
         applyChatVisibility();
@@ -2911,11 +2913,37 @@ function updateSongsModePill() {
   pill.classList.toggle("live", Boolean(firebaseDbUrl));
 }
 
+let lastSongsFetchError = "";
+
 async function fetchFirebaseSongs() {
   if (!firebaseDbUrl) return;
   try {
-    const res = await fetch(await buildFirebaseUrl("/ammu_songs.json"), { cache: "no-store" });
-    if (!res.ok) return;
+    const url = await buildFirebaseUrl("/ammu_songs.json");
+    let res = await fetch(url, { cache: "no-store" });
+    // If initial request returned 401/403 without token, try refreshing the Firebase ID token once
+    if ((res.status === 401 || res.status === 403) && firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+      try {
+        const freshToken = await firebaseAuthInstance.currentUser.getIdToken(true);
+        if (freshToken) {
+          const retryUrl = `${firebaseDbUrl}/ammu_songs.json?auth=${encodeURIComponent(freshToken)}`;
+          res = await fetch(retryUrl, { cache: "no-store" });
+        }
+      } catch (e) {}
+    }
+    if (!res.ok) {
+      lastSongsFetchError = (res.status === 401 || res.status === 403)
+        ? "Firebase blocked access to shared songs (401/403). In Firebase Realtime Database Rules, make sure ammu_songs and ammu_song_audio allow '.read': 'auth != null'."
+        : `Could not load shared songs (HTTP ${res.status}).`;
+      const listEl = document.getElementById("songs-list");
+      if (listEl && !getAllSongs().length) {
+        listEl.innerHTML = `<div class="songs-empty-note" style="padding:14px;text-align:center;color:#475569;font-size:0.86rem;">
+          <p style="margin:0 0 8px;">${lastSongsFetchError}</p>
+          <button type="button" class="pill-btn" onclick="fetchFirebaseSongs()">Retry ↻</button>
+        </div>`;
+      }
+      return;
+    }
+    lastSongsFetchError = "";
     const data = await res.json();
     const list = data
       ? Object.entries(data)
@@ -2927,7 +2955,9 @@ async function fetchFirebaseSongs() {
     writeStore(STORAGE_KEYS.sharedSongs, sharedSongs);
     const searchEl = document.getElementById("songs-search-input");
     renderSongsList(searchEl ? searchEl.value : "");
-  } catch (e) {}
+  } catch (e) {
+    lastSongsFetchError = "Network error while loading shared songs.";
+  }
 }
 
 function startSongsPolling() {
