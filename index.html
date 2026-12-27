@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=49" />
+  <link rel="stylesheet" href="style.css?v=50" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -178,6 +178,12 @@
       </div>
 
       <!-- Full Country-Wise Digital Newspaper -->
+      
+      <!-- Ad Slot 2 (Normal IDs ONLY — hidden until Adsterra config is enabled) -->
+      <div class="nw-ad-wrap hidden" id="nw-ad-slot-2" aria-label="Advertisement">
+        <span class="nw-ad-label">Sponsored</span>
+        <div class="nw-ad-inner" id="nw-ad-slot-2-inner"></div>
+      </div>
       <section class="nw-paper" id="nw-paper" aria-label="Country-wise daily newspaper">
         <div class="nw-paper-masthead">
           <div class="nw-paper-meta-top">
@@ -210,6 +216,11 @@
         </div>
       </section>
 
+      <!-- Ad Slot 1 (Normal IDs ONLY — hidden until Adsterra config is enabled) -->
+      <div class="nw-ad-wrap hidden" id="nw-ad-slot-1" aria-label="Advertisement">
+        <span class="nw-ad-label">Sponsored</span>
+        <div class="nw-ad-inner" id="nw-ad-slot-1-inner"></div>
+      </div>
       <div class="nw-filter-row" id="nw-fact-filters" role="tablist" aria-label="Fact categories">
         <button type="button" class="nw-chip active" data-fact-cat="All">All</button>
         <button type="button" class="nw-chip" data-fact-cat="Space">Space</button>
@@ -837,7 +848,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=49"></script>
+  <script src="script.js?v=50"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
