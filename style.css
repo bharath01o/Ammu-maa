@@ -4938,3 +4938,39 @@ a.nw-news-item {
   overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch !important;
 }
+
+
+/* === Normal-ID-Only Ad Slots (Adsterra-ready, v50) === */
+.nw-ad-wrap {
+  margin: 14px 0;
+  padding: 8px 10px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px dashed #cbd5e1;
+  text-align: center;
+  overflow: hidden;
+}
+.nw-ad-wrap.hidden {
+  display: none !important;
+}
+.nw-ad-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+.nw-ad-inner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 50px;
+  width: 100%;
+  overflow-x: auto;
+}
+/* Extra hard guarantee: never show ads on Special IDs */
+body:not(.normal-user-mode) .nw-ad-wrap {
+  display: none !important;
+}
