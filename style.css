@@ -5786,3 +5786,42 @@ html, body {
   align-items: center;
   gap: 4px;
 }
+
+
+/* === Newspaper v63: Unified Countries & States + Inline Topic Filter === */
+.np-mode-bar,
+.sp-mode-bar {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 5px !important;
+}
+
+.np-filter-row-top {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 6px !important;
+}
+.np-filter-row-top .np-search-input {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+.np-filter-row-top .np-source-select {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+.np-topic-badge {
+  display: inline-block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b1e1e;
+  border: 1px solid #d4b8b8;
+  background: #fdf6f6;
+  padding: 1px 5px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
