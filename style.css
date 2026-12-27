@@ -4974,3 +4974,141 @@ a.nw-news-item {
 body:not(.normal-user-mode) .nw-ad-wrap {
   display: none !important;
 }
+
+
+/* === Normal ID Discovery Upgrade & Optional Sponsored Pill (v53) === */
+.nw-extra-card {
+  margin-top: 14px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+.nw-extra-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.nw-extra-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #0f172a;
+}
+.nw-extra-head p {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.nw-riddle-q {
+  margin: 0 0 10px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f172a;
+}
+.nw-riddle-hint {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fef9c3;
+  color: #854d0e;
+  font-size: 0.82rem;
+}
+.nw-riddle-ans {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.nw-extra-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nw-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nw-history-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.nw-history-year {
+  flex: 0 0 auto;
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0f4c81;
+}
+.nw-history-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: #334155;
+}
+.nw-dd-box {
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+  border: 1px solid #bae6fd;
+  border-radius: 14px;
+  padding: 12px;
+}
+.nw-dd-title {
+  margin: 6px 0;
+  font-size: 1rem;
+  color: #0f4c81;
+}
+.nw-dd-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #334155;
+}
+.nw-sponsor-pill-bar {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nw-sponsor-note {
+  font-size: 0.76rem;
+  color: #475569;
+  font-weight: 600;
+}
+.nw-sponsor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #0f4c81;
+  color: #ffffff !important;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+/* Hard guarantee: zero ads on Special IDs and inside Songs drawer */
+body:not(.normal-user-mode) .nw-sponsor-pill-bar,
+#songs-drawer .nw-ad-wrap,
+#songs-drawer .nw-sponsor-pill-bar {
+  display: none !important;
+}
