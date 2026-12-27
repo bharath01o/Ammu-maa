@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=64" />
+  <link rel="stylesheet" href="style.css?v=65" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -217,7 +217,6 @@
       <div class="np-filter-bar" id="nw-filter-bar">
         <div class="np-filter-row-top">
           <input type="search" class="np-search-input" id="nw-news-search" placeholder="Search headlines or sources..." aria-label="Search newspaper stories" />
-          <select class="np-source-select" id="nw-topic-filter" aria-label="Filter by topic"><option value="">All Topics</option><option value="National">National</option><option value="World">World</option><option value="Business">Business</option><option value="Sports">Sports</option><option value="Tech">Tech</option><option value="Science">Science</option><option value="Entertainment">Entertainment</option><option value="Health">Health</option><option value="Lifestyle">Lifestyle</option></select>
           <select class="np-source-select" id="nw-source-filter" aria-label="Filter by source"><option value="">All Sources</option></select>
         </div>
         <div class="np-filter-chips" id="nw-filter-chips">
@@ -230,6 +229,50 @@
         <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
         <div id="nw-live-news" class="nw-paper-body">
           <div class="nw-news-empty">Printing today's newspaper edition...</div>
+        </div>
+      </section>
+      <section class="nw-paper np-desk-paper " id="nw-sports-paper" aria-label="THE SPORTS GAZETTE">
+        <div class="nw-paper-masthead">
+          <div class="nw-paper-meta-top">
+            <span id="nw-sports-date">DAILY EDITION</span>
+            <span id="nw-sports-edition">🏆 INDIA</span>
+          </div>
+          <div class="nw-paper-brand-row">
+            <h2 class="nw-paper-brand">THE SPORTS GAZETTE</h2>
+            <button type="button" class="nw-mini-refresh" id="nw-sports-refresh" aria-label="Refresh THE SPORTS GAZETTE">↻</button>
+          </div>
+          <p class="nw-paper-tag" id="nw-sports-status">Cricket, football, tennis & Indian state sports · Live</p>
+        </div>
+        <div class="np-mode-bar np-desk-mode-bar" id="nw-sports-mode-bar">
+          <button type="button" class="np-mode-btn active" data-desk-id="nw-sports" data-desk-mode="india">🇮🇳 India</button>
+          <button type="button" class="np-mode-btn" data-desk-id="nw-sports" data-desk-mode="states">📍 India States</button>
+        </div>
+        <div class="nw-filter-row hidden" id="nw-sports-state-tabs" role="tablist" aria-label="Select India state"></div>
+        <p class="np-swipe-hint">← Swipe left or right to switch state →</p>
+        <div class="nw-paper-feed" id="nw-sports-feed">
+          <div class="nw-news-empty">Printing THE SPORTS GAZETTE...</div>
+        </div>
+      </section>
+      <section class="nw-paper np-desk-paper " id="nw-edu-paper" aria-label="EDUCATION TIMES">
+        <div class="nw-paper-masthead">
+          <div class="nw-paper-meta-top">
+            <span id="nw-edu-date">DAILY EDITION</span>
+            <span id="nw-edu-edition">🎓 INDIA</span>
+          </div>
+          <div class="nw-paper-brand-row">
+            <h2 class="nw-paper-brand">EDUCATION TIMES</h2>
+            <button type="button" class="nw-mini-refresh" id="nw-edu-refresh" aria-label="Refresh EDUCATION TIMES">↻</button>
+          </div>
+          <p class="nw-paper-tag" id="nw-edu-status">Exams, results, admissions, scholarships & state updates · Live</p>
+        </div>
+        <div class="np-mode-bar np-desk-mode-bar" id="nw-edu-mode-bar">
+          <button type="button" class="np-mode-btn active" data-desk-id="nw-edu" data-desk-mode="india">🇮🇳 India</button>
+          <button type="button" class="np-mode-btn" data-desk-id="nw-edu" data-desk-mode="states">📍 India States</button>
+        </div>
+        <div class="nw-filter-row hidden" id="nw-edu-state-tabs" role="tablist" aria-label="Select India state"></div>
+        <p class="np-swipe-hint">← Swipe left or right to switch state →</p>
+        <div class="nw-paper-feed" id="nw-edu-feed">
+          <div class="nw-news-empty">Printing EDUCATION TIMES...</div>
         </div>
       </section>
       <div class="nw-filter-row" id="nw-fact-filters" role="tablist" aria-label="Fact categories">
@@ -463,7 +506,6 @@
       <div class="np-filter-bar" id="sp-filter-bar">
         <div class="np-filter-row-top">
           <input type="search" class="np-search-input" id="sp-news-search" placeholder="Search headlines or sources..." aria-label="Search newspaper stories" />
-          <select class="np-source-select" id="sp-topic-filter" aria-label="Filter by topic"><option value="">All Topics</option><option value="National">National</option><option value="World">World</option><option value="Business">Business</option><option value="Sports">Sports</option><option value="Tech">Tech</option><option value="Science">Science</option><option value="Entertainment">Entertainment</option><option value="Health">Health</option><option value="Lifestyle">Lifestyle</option></select>
           <select class="np-source-select" id="sp-source-filter" aria-label="Filter by source"><option value="">All Sources</option></select>
         </div>
         <div class="np-filter-chips" id="sp-filter-chips">
@@ -478,6 +520,50 @@
         <div class="nw-news-empty">Printing today's newspaper edition...</div>
       </div>
     </section>
+      <section class="nw-paper np-desk-paper special-daily-world" id="sp-sports-paper" aria-label="THE SPORTS GAZETTE">
+        <div class="nw-paper-masthead">
+          <div class="nw-paper-meta-top">
+            <span id="sp-sports-date">DAILY EDITION</span>
+            <span id="sp-sports-edition">🏆 INDIA</span>
+          </div>
+          <div class="nw-paper-brand-row">
+            <h2 class="nw-paper-brand">THE SPORTS GAZETTE</h2>
+            <button type="button" class="nw-mini-refresh" id="sp-sports-refresh" aria-label="Refresh THE SPORTS GAZETTE">↻</button>
+          </div>
+          <p class="nw-paper-tag" id="sp-sports-status">Cricket, football, tennis & Indian state sports · Live</p>
+        </div>
+        <div class="np-mode-bar np-desk-mode-bar" id="sp-sports-mode-bar">
+          <button type="button" class="np-mode-btn active" data-desk-id="sp-sports" data-desk-mode="india">🇮🇳 India</button>
+          <button type="button" class="np-mode-btn" data-desk-id="sp-sports" data-desk-mode="states">📍 India States</button>
+        </div>
+        <div class="nw-filter-row hidden" id="sp-sports-state-tabs" role="tablist" aria-label="Select India state"></div>
+        <p class="np-swipe-hint">← Swipe left or right to switch state →</p>
+        <div class="nw-paper-feed" id="sp-sports-feed">
+          <div class="nw-news-empty">Printing THE SPORTS GAZETTE...</div>
+        </div>
+      </section>
+      <section class="nw-paper np-desk-paper special-daily-world" id="sp-edu-paper" aria-label="EDUCATION TIMES">
+        <div class="nw-paper-masthead">
+          <div class="nw-paper-meta-top">
+            <span id="sp-edu-date">DAILY EDITION</span>
+            <span id="sp-edu-edition">🎓 INDIA</span>
+          </div>
+          <div class="nw-paper-brand-row">
+            <h2 class="nw-paper-brand">EDUCATION TIMES</h2>
+            <button type="button" class="nw-mini-refresh" id="sp-edu-refresh" aria-label="Refresh EDUCATION TIMES">↻</button>
+          </div>
+          <p class="nw-paper-tag" id="sp-edu-status">Exams, results, admissions, scholarships & state updates · Live</p>
+        </div>
+        <div class="np-mode-bar np-desk-mode-bar" id="sp-edu-mode-bar">
+          <button type="button" class="np-mode-btn active" data-desk-id="sp-edu" data-desk-mode="india">🇮🇳 India</button>
+          <button type="button" class="np-mode-btn" data-desk-id="sp-edu" data-desk-mode="states">📍 India States</button>
+        </div>
+        <div class="nw-filter-row hidden" id="sp-edu-state-tabs" role="tablist" aria-label="Select India state"></div>
+        <p class="np-swipe-hint">← Swipe left or right to switch state →</p>
+        <div class="nw-paper-feed" id="sp-edu-feed">
+          <div class="nw-news-empty">Printing EDUCATION TIMES...</div>
+        </div>
+      </section>
 
     <!-- Unlimited Daily Riddle & Brain Teaser (Special IDs, matches daily theme, v54) -->
     <section class="card nw-extra-card special-riddle-card" id="sp-riddle-card" aria-label="Unlimited riddle and brain teaser">
@@ -958,7 +1044,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=64"></script>
+  <script src="script.js?v=65"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
