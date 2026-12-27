@@ -5825,3 +5825,54 @@ html, body {
   margin-right: 5px;
   vertical-align: middle;
 }
+
+
+/* === Newspaper v65: Separate Sports Gazette & Education Times + Clean Main Filter === */
+.np-filter-row-top {
+  display: flex !important;
+  grid-template-columns: none !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+.np-filter-row-top .np-search-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.np-filter-row-top .np-source-select {
+  flex: 0 0 auto !important;
+  max-width: 44% !important;
+  width: auto !important;
+}
+
+.np-desk-paper {
+  margin-top: 14px !important;
+}
+#nw-sports-paper,
+#sp-sports-paper {
+  border-top: 4px double #14532d !important;
+}
+#nw-sports-paper .nw-lead-kicker,
+#sp-sports-paper .nw-lead-kicker,
+#nw-sports-paper .nw-read-link,
+#sp-sports-paper .nw-read-link,
+#nw-sports-paper .nw-lead-excerpt::first-letter,
+#sp-sports-paper .nw-lead-excerpt::first-letter {
+  color: #14532d !important;
+}
+
+#nw-edu-paper,
+#sp-edu-paper {
+  border-top: 4px double #1e3a8a !important;
+}
+#nw-edu-paper .nw-lead-kicker,
+#sp-edu-paper .nw-lead-kicker,
+#nw-edu-paper .nw-read-link,
+#sp-edu-paper .nw-read-link,
+#nw-edu-paper .nw-lead-excerpt::first-letter,
+#sp-edu-paper .nw-lead-excerpt::first-letter {
+  color: #1e3a8a !important;
+}
+.np-desk-paper .nw-paper-feed {
+  touch-action: pan-y;
+}
