@@ -8668,3 +8668,143 @@ if (document.readyState === "loading") {
 } else {
   initV63();
 }
+
+
+/* === Newspaper v64: 80-90+ Stories per Edition + Auto-Fill Topic Feeds === */
+const NP_TOPIC_FEED_MAP = {
+  National: [
+    ["https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", "BBC India"],
+    ["https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu"],
+    ["https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", "TOI India"]
+  ],
+  World: [
+    ["https://feeds.bbci.co.uk/news/world/rss.xml", "BBC World"],
+    ["https://www.aljazeera.com/xml/rss/all.xml", "Al Jazeera"],
+    ["https://www.theguardian.com/world/rss", "The Guardian"]
+  ],
+  Business: [
+    ["https://feeds.bbci.co.uk/news/business/rss.xml", "BBC Business"],
+    ["https://timesofindia.indiatimes.com/rssfeeds/1898055.cms", "TOI Business"],
+    ["https://www.thehindu.com/business/feeder/default.rss", "The Hindu Business"]
+  ],
+  Sports: [
+    ["https://feeds.bbci.co.uk/sport/rss.xml", "BBC Sport"],
+    ["https://timesofindia.indiatimes.com/rssfeeds/4719148.cms", "TOI Sports"],
+    ["https://www.thehindu.com/sport/feeder/default.rss", "The Hindu Sport"]
+  ],
+  Tech: [
+    ["https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC Tech"],
+    ["https://timesofindia.indiatimes.com/rssfeeds/66949542.cms", "TOI Tech"],
+    ["https://www.theguardian.com/uk/technology/rss", "The Guardian Tech"]
+  ],
+  Science: [
+    ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", "BBC Science"],
+    ["https://www.theguardian.com/science/rss", "The Guardian Science"],
+    ["https://feeds.npr.org/1007/rss.xml", "NPR Science"]
+  ],
+  Entertainment: [
+    ["https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml", "BBC Entertainment"],
+    ["https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms", "TOI Entertainment"],
+    ["https://www.thehindu.com/entertainment/feeder/default.rss", "The Hindu"]
+  ],
+  Health: [
+    ["https://feeds.bbci.co.uk/news/health/rss.xml", "BBC Health"],
+    ["https://feeds.npr.org/1128/rss.xml", "NPR Health"],
+    ["https://www.theguardian.com/society/health/rss", "The Guardian Health"]
+  ],
+  Lifestyle: [
+    ["https://timesofindia.indiatimes.com/rssfeeds/2886704.cms", "TOI Lifestyle"],
+    ["https://www.theguardian.com/uk/lifeandstyle/rss", "The Guardian"],
+    ["https://www.thehindu.com/life-and-style/feeder/default.rss", "The Hindu"]
+  ]
+};
+
+// Raise merge cap so editions hold up to 90 stories instead of slicing at 45
+fetchExpandedEditionStories = async function(feedDefs, target = 90) {
+  const results = await Promise.allSettled(
+    feedDefs.map(([url, src]) => fetchSingleRss(url, 35, src))
+  );
+  const seen = new Set();
+  const merged = [];
+  results.forEach(r => {
+    if (r.status !== "fulfilled" || !Array.isArray(r.value)) return;
+    r.value.forEach(item => {
+      const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 64);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      merged.push(item);
+    });
+  });
+  merged.sort((a, b) => {
+    const da = a.pubDate ? new Date(a.pubDate).getTime() : 0;
+    const db = b.pubDate ? new Date(b.pubDate).getTime() : 0;
+    return (isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da);
+  });
+  return merged.slice(0, Math.max(target, 90));
+};
+
+// Also fetch dedicated topic feed automatically when a user selects a topic with < 10 stories
+async function ensureTopicDepth(scope, topicName) {
+  if (!topicName || !NP_TOPIC_FEED_MAP[topicName]) return;
+  const raw = npEditionRaw[scope];
+  const existing = (raw.items || []).filter(it => classifyStoryTopic(it) === topicName);
+  if (existing.length >= 10) return;
+
+  const status = document.getElementById(scope === "sp" ? "sp-paper-status" : "nw-live-news-status");
+  if (status) status.textContent = `Loading more ${topicName} stories…`;
+
+  const cacheKey = `topicfill64_${topicName}`;
+  const cached = getCachedEdition(cacheKey);
+  let extraItems = [];
+  if (cached && cached.items && cached.items.length && (Date.now() - cached.ts < NP_CACHE_TTL_MS)) {
+    extraItems = cached.items;
+  } else {
+    try {
+      extraItems = await fetchExpandedEditionStories(NP_TOPIC_FEED_MAP[topicName], 35);
+      if (extraItems.length) setCachedEdition(cacheKey, extraItems);
+    } catch (e) {}
+  }
+  if (!extraItems.length) return;
+
+  // Tag fetched stories with the requested topic and merge without duplicates
+  const seen = new Set((raw.items || []).map(it => it.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 64)));
+  const added = [];
+  extraItems.forEach(it => {
+    const key = it.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 64);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    it._topic = topicName;
+    added.push(it);
+  });
+  if (added.length) {
+    raw.items = (raw.items || []).concat(added);
+    populateSourceFilter(scope, raw.items);
+    if (npFilterState[scope].topic === topicName) {
+      applyNewspaperFilters(scope);
+    } else {
+      populateTopicFilter(scope, raw.items);
+    }
+    const countNow = raw.items.filter(it => classifyStoryTopic(it) === topicName).length;
+    if (status) status.textContent = `${topicName} · ${countNow} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  }
+}
+
+function bindTopicAutoFillV64(scope) {
+  const tSel = document.getElementById(scope + "-topic-filter");
+  if (!tSel || tSel.dataset.v64) return;
+  tSel.dataset.v64 = "1";
+  tSel.addEventListener("change", () => {
+    const topic = tSel.value;
+    if (topic) ensureTopicDepth(scope, topic);
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    bindTopicAutoFillV64("nw");
+    bindTopicAutoFillV64("sp");
+  });
+} else {
+  bindTopicAutoFillV64("nw");
+  bindTopicAutoFillV64("sp");
+}
