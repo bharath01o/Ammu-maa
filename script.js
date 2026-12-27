@@ -9232,7 +9232,7 @@ if (_origLoadYesterday) {
 }
 
 function initAllDeskPapersV65() {
-  ["nw-sports", "nw-edu", "sp-sports", "sp-edu"].forEach(initDeskPaper);
+  // Managed lazily by initAllDeskPapersV66 for visible ID only
   if (typeof loadYesterdayNews === "function") loadYesterdayNews();
 }
 
@@ -9240,4 +9240,292 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initAllDeskPapersV65);
 } else {
   initAllDeskPapersV65();
+}
+
+
+/* === Newspaper v66: Ultra-Fast Parallel Proxy Racing, Per-Feed Dedup Cache & Visible-ID Loading === */
+const NP_FEED_MEM_CACHE = new Map();
+const NP_FEED_INFLIGHT = new Map();
+const NP_FEED_TTL_MS = 5 * 60 * 1000;
+
+function raceFirstGoodFeed(rssUrl, limit, defaultSource) {
+  const enc = encodeURIComponent(rssUrl);
+
+  const tryAllOrigins = (async () => {
+    const r = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}`, 5500);
+    const txt = await r.text();
+    const out = parseRssXml(txt, limit, defaultSource);
+    if (!out.length) throw new Error("empty allorigins");
+    return out;
+  })();
+
+  const tryRss2Json = (async () => {
+    const r = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${enc}`, 5500);
+    const data = await r.json();
+    if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("empty rss2json");
+    const feedTitle = (data.feed && data.feed.title ? String(data.feed.title).split("|")[0].split("-")[0].trim() : "") || defaultSource || "World Press";
+    return data.items.slice(0, limit).map(it => {
+      const title = String(it.title || "").trim() || "News Story";
+      const source = (it.author && String(it.author).trim()) || feedTitle;
+      let desc = stripHtmlText(it.content || it.description || "");
+      if (desc.toLowerCase().startsWith(title.toLowerCase())) {
+        desc = desc.slice(title.length).replace(/^[\s\-–—:]+/, "").trim();
+      }
+      return {
+        title,
+        source: source.replace(/\s+/g, " ").trim().slice(0, 38),
+        desc: desc || "Tap to read the full story right here.",
+        img: extractRssImage(it),
+        link: it.link || "#",
+        pubDate: it.pubDate || ""
+      };
+    });
+  })();
+
+  const tryCodeTabs = (async () => {
+    const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, 5500);
+    const txt = await r.text();
+    const out = parseRssXml(txt, limit, defaultSource);
+    if (!out.length) throw new Error("empty codetabs");
+    return out;
+  })();
+
+  const tryCorsProxy = (async () => {
+    const r = await fetchWithTimeout(`https://corsproxy.io/?url=${enc}`, 5500);
+    const txt = await r.text();
+    const out = parseRssXml(txt, limit, defaultSource);
+    if (!out.length) throw new Error("empty corsproxy");
+    return out;
+  })();
+
+  if (typeof Promise.any === "function") {
+    return Promise.any([tryRss2Json, tryAllOrigins, tryCodeTabs, tryCorsProxy]).catch(() => []);
+  }
+  return tryRss2Json.catch(() => tryAllOrigins).catch(() => tryCodeTabs).catch(() => tryCorsProxy).catch(() => []);
+}
+
+// Fast deduplicated + cached per-feed fetcher
+fetchSingleRss = async function(rssUrl, limit = 30, defaultSource = "") {
+  const c = NP_FEED_MEM_CACHE.get(rssUrl);
+  if (c && (Date.now() - c.ts < NP_FEED_TTL_MS) && c.items.length) {
+    return c.items.slice(0, limit);
+  }
+  if (NP_FEED_INFLIGHT.has(rssUrl)) {
+    const items = await NP_FEED_INFLIGHT.get(rssUrl);
+    return items.slice(0, limit);
+  }
+  const p = raceFirstGoodFeed(rssUrl, Math.max(limit, 30), defaultSource).then(items => {
+    if (items && items.length) {
+      NP_FEED_MEM_CACHE.set(rssUrl, { ts: Date.now(), items });
+    }
+    NP_FEED_INFLIGHT.delete(rssUrl);
+    return items || [];
+  }).catch(() => {
+    NP_FEED_INFLIGHT.delete(rssUrl);
+    return [];
+  });
+  NP_FEED_INFLIGHT.set(rssUrl, p);
+  const res = await p;
+  return res.slice(0, limit);
+};
+
+// Progressive merger: calls onPartial as soon as the FIRST feed completes so news shows FAST!
+function mergeUniqueStories(baseArr, incomingArr, limit = 90) {
+  const seen = new Set();
+  const out = [];
+  for (const list of [baseArr, incomingArr]) {
+    for (const item of (list || [])) {
+      if (!item || !item.title) continue;
+      const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 64);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  out.sort((a, b) => {
+    const da = a.pubDate ? new Date(a.pubDate).getTime() : 0;
+    const db = b.pubDate ? new Date(b.pubDate).getTime() : 0;
+    return (isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da);
+  });
+  return out.slice(0, limit);
+}
+
+async function fetchProgressiveEdition(feedDefs, target, onPartial) {
+  let merged = [];
+  const tasks = feedDefs.map(([url, src]) =>
+    fetchSingleRss(url, 30, src).then(items => {
+      if (items && items.length) {
+        merged = mergeUniqueStories(merged, items, target);
+        if (typeof onPartial === "function") onPartial(merged);
+      }
+      return items;
+    }).catch(() => [])
+  );
+  await Promise.allSettled(tasks);
+  return merged;
+}
+
+// Upgrade desk papers (Sports Gazette & Education Times) to render FAST on first feed & update status cleanly
+loadDeskPaper = async function(prefix, forceRefresh = false) {
+  const st = deskState[prefix];
+  if (!st) return;
+  const feed = document.getElementById(`${prefix}-feed`);
+  const status = document.getElementById(`${prefix}-status`);
+  const ed = document.getElementById(`${prefix}-edition`);
+  const dt = document.getElementById(`${prefix}-date`);
+  const tabs = document.getElementById(`${prefix}-state-tabs`);
+  if (!feed) return;
+
+  const isSports = st.kind === "sports";
+  const stName = (INDIA_STATE_NEWSPAPERS[st.stateCode] && INDIA_STATE_NEWSPAPERS[st.stateCode].label) || "Karnataka";
+  const label = st.mode === "states"
+    ? `${stName} ${isSports ? "Sports" : "Education"} Edition`
+    : `India ${isSports ? "Sports" : "Education"} Edition`;
+  const badge = st.mode === "states"
+    ? `📍 ${stName.toUpperCase()}`
+    : `${isSports ? "🏆" : "🎓"} INDIA`;
+
+  if (dt) dt.textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (ed) ed.textContent = badge;
+
+  if (tabs) {
+    tabs.classList.toggle("hidden", st.mode !== "states");
+    tabs.querySelectorAll(".nw-chip").forEach(c => {
+      const active = c.getAttribute("data-state-code") === st.stateCode;
+      c.classList.toggle("active", active);
+      if (active && c.scrollIntoView) {
+        try { c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+    });
+  }
+
+  const cacheKey = `desk66_${st.kind}_${st.mode}_${st.mode === "states" ? st.stateCode : "IN"}`;
+  const cached = !forceRefresh ? getCachedEdition(cacheKey) : null;
+  const isFresh = cached && (Date.now() - cached.ts < NP_CACHE_TTL_MS);
+
+  const mySeq = ++st.seq;
+  if (cached && cached.items && cached.items.length) {
+    feed.innerHTML = renderBroadsheetHtml(cached.items, label.toUpperCase());
+    if (status) status.textContent = `${label} · ${cached.items.length} stories · ${isFresh ? "Live cache" : "Updating…"}`;
+    if (isFresh) return;
+  } else {
+    feed.innerHTML = `<div class="nw-news-empty">Printing ${escapeHtmlSafe(label)}…</div>`;
+    if (status) status.textContent = `Loading ${label}…`;
+  }
+
+  let paintedPartial = false;
+  const items = await fetchProgressiveEdition(
+    getDeskFeeds(st.kind, st.mode, st.stateCode),
+    45,
+    partial => {
+      if (mySeq !== st.seq || !partial.length) return;
+      if (!paintedPartial || partial.length % 5 === 0) {
+        paintedPartial = true;
+        feed.innerHTML = renderBroadsheetHtml(partial, label.toUpperCase());
+        if (status) status.textContent = `${label} · ${partial.length} stories · Live`;
+      }
+    }
+  );
+  if (mySeq !== st.seq) return;
+
+  if (!items.length) {
+    if (!cached || !cached.items.length) {
+      feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${escapeHtmlSafe(label)} right now. Tap ↻ to retry.</div>`;
+      if (status) status.textContent = `${label} · Tap ↻ to retry`;
+    }
+    return;
+  }
+  setCachedEdition(cacheKey, items);
+  feed.innerHTML = renderBroadsheetHtml(items, label.toUpperCase());
+  if (status) status.textContent = `${label} · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+};
+
+// Also upgrade main edition loader to paint progressively as the first feed returns
+renderEditionWithCache = async function(scope, cacheKey, label, feedDefs, editionBadge) {
+  const mySeq = ++npReqSeq[scope];
+  const feed = document.getElementById(scope === "sp" ? "sp-paper-feed" : "nw-live-news");
+  const status = document.getElementById(scope === "sp" ? "sp-paper-status" : "nw-live-news-status");
+  const ed = document.getElementById(scope === "sp" ? "sp-paper-edition" : "nw-paper-edition");
+  const dt = document.getElementById(scope === "sp" ? "sp-paper-date" : "nw-paper-date");
+  if (!feed) return;
+
+  const todayStr = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+  if (dt) dt.textContent = todayStr;
+  if (ed) ed.textContent = editionBadge;
+
+  const cached = getCachedEdition(cacheKey);
+  const isFresh = cached && (Date.now() - cached.ts < NP_CACHE_TTL_MS);
+
+  if (cached && cached.items.length) {
+    npEditionRaw[scope] = { items: cached.items, label };
+    populateSourceFilter(scope, cached.items);
+    updateTicker(scope, cached.items, label);
+    applyNewspaperFilters(scope);
+    if (status) status.textContent = `${label} · ${cached.items.length} stories · ${isFresh ? "Live cache" : "Updating…"}`;
+    if (isFresh) return;
+  } else {
+    feed.innerHTML = `<div class="nw-news-empty">Printing ${escapeHtmlSafe(label)}…</div>`;
+    if (status) status.textContent = `Loading ${label}…`;
+  }
+
+  let paintedPartial = false;
+  const items = await fetchProgressiveEdition(feedDefs, 90, partial => {
+    if (mySeq !== npReqSeq[scope] || !partial.length) return;
+    if (!paintedPartial) {
+      paintedPartial = true;
+      npEditionRaw[scope] = { items: partial, label };
+      populateSourceFilter(scope, partial);
+      updateTicker(scope, partial, label);
+      applyNewspaperFilters(scope);
+      if (status) status.textContent = `${label} · ${partial.length} stories · Loading more…`;
+    }
+  });
+  if (mySeq !== npReqSeq[scope]) return;
+
+  if (!items.length) {
+    if (!cached || !cached.items.length) {
+      feed.innerHTML = `<div class="nw-news-empty">Couldn't load ${escapeHtmlSafe(label)} right now. Tap ↻ to retry.</div>`;
+      if (status) status.textContent = `${label} · Tap ↻ to retry`;
+    }
+    return;
+  }
+  setCachedEdition(cacheKey, items);
+  npEditionRaw[scope] = { items, label };
+  populateSourceFilter(scope, items);
+  updateTicker(scope, items, label);
+  applyNewspaperFilters(scope);
+  if (status) status.textContent = `${label} · ${items.length} stories · Updated ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+};
+
+// Only initialize the desk papers belonging to the ACTIVE/VISIBLE mode (cuts initial requests in HALF!)
+function initVisibleDeskPapersV66() {
+  const isNormal = document.body.classList.contains("normal-user-mode");
+  if (isNormal) {
+    initDeskPaper("nw-sports");
+    initDeskPaper("nw-edu");
+  } else {
+    initDeskPaper("sp-sports");
+    initDeskPaper("sp-edu");
+  }
+}
+
+function watchModeForDeskPapersV66() {
+  initVisibleDeskPapersV66();
+  if (typeof MutationObserver !== "undefined") {
+    let lastNormal = document.body.classList.contains("normal-user-mode");
+    const obs = new MutationObserver(() => {
+      const nowNormal = document.body.classList.contains("normal-user-mode");
+      if (nowNormal !== lastNormal) {
+        lastNormal = nowNormal;
+        initVisibleDeskPapersV66();
+      }
+    });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", watchModeForDeskPapersV66);
+} else {
+  watchModeForDeskPapersV66();
 }
