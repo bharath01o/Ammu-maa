@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=62" />
+  <link rel="stylesheet" href="style.css?v=63" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -194,7 +194,6 @@
         <div class="np-mode-bar" id="nw-paper-mode-bar">
           <button type="button" class="np-mode-btn active" data-np-scope="nw" data-np-mode="world">🌍 Countries</button>
           <button type="button" class="np-mode-btn" data-np-scope="nw" data-np-mode="states">🇮🇳 India States</button>
-          <button type="button" class="np-mode-btn" data-np-scope="nw" data-np-mode="topics">📰 Topics</button>
         </div>
         <div class="nw-filter-row" id="nw-country-news-tabs" role="tablist" aria-label="Select country newspaper">
           <button type="button" class="nw-chip active" data-news-country="IN">🇮🇳 India</button>
@@ -211,7 +210,6 @@
         </div>
 
         <div class="nw-filter-row hidden" id="nw-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
-        <div class="nw-filter-row hidden" id="nw-topic-news-tabs" role="tablist" aria-label="Select newspaper topic"></div>
         <div class="np-ticker-bar hidden" id="nw-ticker-bar" aria-label="Breaking news ticker">
         <span class="np-ticker-label">BREAKING</span>
         <div class="np-ticker-viewport"><div class="np-ticker-track" id="nw-ticker-track"></div></div>
@@ -219,6 +217,7 @@
       <div class="np-filter-bar" id="nw-filter-bar">
         <div class="np-filter-row-top">
           <input type="search" class="np-search-input" id="nw-news-search" placeholder="Search headlines or sources..." aria-label="Search newspaper stories" />
+          <select class="np-source-select" id="nw-topic-filter" aria-label="Filter by topic"><option value="">All Topics</option><option value="National">National</option><option value="World">World</option><option value="Business">Business</option><option value="Sports">Sports</option><option value="Tech">Tech</option><option value="Science">Science</option><option value="Entertainment">Entertainment</option><option value="Health">Health</option><option value="Lifestyle">Lifestyle</option></select>
           <select class="np-source-select" id="nw-source-filter" aria-label="Filter by source"><option value="">All Sources</option></select>
         </div>
         <div class="np-filter-chips" id="nw-filter-chips">
@@ -441,7 +440,6 @@
       <div class="np-mode-bar sp-mode-bar" id="sp-paper-mode-bar">
         <button type="button" class="np-mode-btn active" data-np-scope="sp" data-np-mode="world">🌍 Countries</button>
         <button type="button" class="np-mode-btn" data-np-scope="sp" data-np-mode="states">🇮🇳 India States</button>
-        <button type="button" class="np-mode-btn" data-np-scope="sp" data-np-mode="topics">📰 Topics</button>
       </div>
       <div class="nw-filter-row sp-paper-tabs" id="sp-country-news-tabs" role="tablist" aria-label="Select country newspaper">
         <button type="button" class="nw-chip active" data-sp-country="IN">🇮🇳 India</button>
@@ -458,7 +456,6 @@
       </div>
 
       <div class="nw-filter-row sp-paper-tabs hidden" id="sp-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
-      <div class="nw-filter-row sp-paper-tabs hidden" id="sp-topic-news-tabs" role="tablist" aria-label="Select newspaper topic"></div>
       <div class="np-ticker-bar hidden" id="sp-ticker-bar" aria-label="Breaking news ticker">
         <span class="np-ticker-label">BREAKING</span>
         <div class="np-ticker-viewport"><div class="np-ticker-track" id="sp-ticker-track"></div></div>
@@ -466,6 +463,7 @@
       <div class="np-filter-bar" id="sp-filter-bar">
         <div class="np-filter-row-top">
           <input type="search" class="np-search-input" id="sp-news-search" placeholder="Search headlines or sources..." aria-label="Search newspaper stories" />
+          <select class="np-source-select" id="sp-topic-filter" aria-label="Filter by topic"><option value="">All Topics</option><option value="National">National</option><option value="World">World</option><option value="Business">Business</option><option value="Sports">Sports</option><option value="Tech">Tech</option><option value="Science">Science</option><option value="Entertainment">Entertainment</option><option value="Health">Health</option><option value="Lifestyle">Lifestyle</option></select>
           <select class="np-source-select" id="sp-source-filter" aria-label="Filter by source"><option value="">All Sources</option></select>
         </div>
         <div class="np-filter-chips" id="sp-filter-chips">
@@ -960,7 +958,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=62"></script>
+  <script src="script.js?v=63"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
