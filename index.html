@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=60" />
+  <link rel="stylesheet" href="style.css?v=61" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -188,12 +188,13 @@
             <h2 class="nw-paper-brand">THE NEWSPAPER</h2>
             <button type="button" class="nw-mini-refresh" id="nw-lnews-refresh" aria-label="Refresh newspaper">↻</button>
           </div>
-          <p class="nw-paper-tag" id="nw-live-news-status">Full country-wise news stories · updated daily</p>
+          <p class="nw-paper-tag" id="nw-live-news-status">Broadsheet Edition · Countries, States & Topics · Live</p>
         </div>
 
         <div class="np-mode-bar" id="nw-paper-mode-bar">
           <button type="button" class="np-mode-btn active" data-np-scope="nw" data-np-mode="world">🌍 Countries</button>
           <button type="button" class="np-mode-btn" data-np-scope="nw" data-np-mode="states">🇮🇳 India States</button>
+          <button type="button" class="np-mode-btn" data-np-scope="nw" data-np-mode="topics">📰 Topics</button>
         </div>
         <div class="nw-filter-row" id="nw-country-news-tabs" role="tablist" aria-label="Select country newspaper">
           <button type="button" class="nw-chip active" data-news-country="IN">🇮🇳 India</button>
@@ -210,6 +211,7 @@
         </div>
 
         <div class="nw-filter-row hidden" id="nw-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
+        <div class="nw-filter-row hidden" id="nw-topic-news-tabs" role="tablist" aria-label="Select newspaper topic"></div>
         <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
         <div id="nw-live-news" class="nw-paper-body">
           <div class="nw-news-empty">Printing today's newspaper edition...</div>
@@ -417,12 +419,13 @@
           <h2 class="nw-paper-brand">THE NEWSPAPER</h2>
           <button type="button" class="nw-mini-refresh sp-paper-refresh" id="sp-paper-refresh" aria-label="Refresh newspaper">↻</button>
         </div>
-        <p class="nw-paper-tag" id="sp-paper-status">Full country-wise news stories · updated daily</p>
+        <p class="nw-paper-tag" id="sp-paper-status">Broadsheet Edition · Countries, States & Topics · Live</p>
       </div>
 
       <div class="np-mode-bar sp-mode-bar" id="sp-paper-mode-bar">
         <button type="button" class="np-mode-btn active" data-np-scope="sp" data-np-mode="world">🌍 Countries</button>
         <button type="button" class="np-mode-btn" data-np-scope="sp" data-np-mode="states">🇮🇳 India States</button>
+        <button type="button" class="np-mode-btn" data-np-scope="sp" data-np-mode="topics">📰 Topics</button>
       </div>
       <div class="nw-filter-row sp-paper-tabs" id="sp-country-news-tabs" role="tablist" aria-label="Select country newspaper">
         <button type="button" class="nw-chip active" data-sp-country="IN">🇮🇳 India</button>
@@ -439,6 +442,7 @@
       </div>
 
       <div class="nw-filter-row sp-paper-tabs hidden" id="sp-state-news-tabs" role="tablist" aria-label="Select state newspaper"></div>
+      <div class="nw-filter-row sp-paper-tabs hidden" id="sp-topic-news-tabs" role="tablist" aria-label="Select newspaper topic"></div>
       <p class="np-swipe-hint">← Swipe left or right to switch edition →</p>
       <div class="nw-paper-feed" id="sp-paper-feed">
         <div class="nw-news-empty">Printing today's newspaper edition...</div>
@@ -924,7 +928,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=60"></script>
+  <script src="script.js?v=61"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
