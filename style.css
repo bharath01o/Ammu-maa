@@ -5619,3 +5619,170 @@ html, body {
   font-family: Georgia, "Times New Roman", serif !important;
   font-style: italic !important;
 }
+
+
+/* === Newspaper v62: Breaking Ticker, Filter Bar, Bookmarks & Error Box Fix === */
+.nw-paper .nw-news-empty,
+.special-daily-world .nw-news-empty {
+  background: #f3eee2 !important;
+  border: 1px dashed #b8af9c !important;
+  color: #3f3a32 !important;
+  border-radius: 3px !important;
+  padding: 16px 12px !important;
+  text-align: center !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic !important;
+}
+
+.np-ticker-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #141210;
+  color: #faf7f0;
+  border-radius: 2px;
+  padding: 5px 8px;
+  margin: 8px 0 6px;
+  overflow: hidden;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.72rem;
+}
+.np-ticker-bar.hidden {
+  display: none !important;
+}
+.np-ticker-label {
+  flex: 0 0 auto;
+  background: #991b1b;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+.np-ticker-viewport {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+}
+.np-ticker-track {
+  display: inline-block;
+  white-space: nowrap;
+  animation: npTickerScroll 34s linear infinite;
+}
+.np-ticker-bar:hover .np-ticker-track,
+.np-ticker-bar:active .np-ticker-track {
+  animation-play-state: paused;
+}
+@keyframes npTickerScroll {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+.np-ticker-item {
+  background: none;
+  border: none;
+  color: #faf7f0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.72rem;
+  cursor: pointer;
+  padding: 0 18px 0 0;
+  white-space: nowrap;
+}
+.np-ticker-item:hover {
+  text-decoration: underline;
+}
+
+.np-filter-bar {
+  margin: 8px 0 6px;
+  padding: 8px;
+  background: #f2ede2;
+  border: 1px solid #cfc7b4;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.np-filter-row-top {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.np-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 0.76rem;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #141210;
+  background: #faf7f0;
+  border: 1px solid #b8af9c;
+  border-radius: 2px;
+  outline: none;
+}
+.np-search-input:focus {
+  border-color: #141210;
+}
+.np-source-select {
+  flex: 0 0 auto;
+  max-width: 42%;
+  padding: 6px 6px;
+  font-size: 0.72rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  color: #141210;
+  background: #faf7f0;
+  border: 1px solid #b8af9c;
+  border-radius: 2px;
+}
+.np-filter-chips {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.np-fchip {
+  background: #faf7f0;
+  color: #2d2923;
+  border: 1px solid #c2b9a7;
+  border-radius: 2px;
+  padding: 4px 9px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.np-fchip.active {
+  background: #8b1e1e;
+  color: #faf7f0;
+  border-color: #8b1e1e;
+}
+
+.nw-save-btn {
+  background: none;
+  border: 1px solid #c9c1af;
+  border-radius: 2px;
+  color: #575146;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  cursor: pointer;
+  margin-left: 6px;
+}
+.nw-save-btn.saved {
+  background: #141210;
+  color: #faf7f0;
+  border-color: #141210;
+}
+.nw-readtime-badge {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #6b6356;
+  letter-spacing: 0.04em;
+}
+.nw-story-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
