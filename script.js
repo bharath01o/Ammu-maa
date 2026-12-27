@@ -9880,18 +9880,24 @@ loadDeskPaper = async function(prefix, forceRefresh = false) {
       try {
         const today = new Date();
         const q = encodeURIComponent(st.mode === "states" ? `${stName} education` : "India education");
-        const r = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=10&format=json&origin=*`, 5500);
+        const r = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrlimit=12&prop=pageimages|extracts&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`, 6000);
         const data = await r.json();
-        const hits = (data && data.query && Array.isArray(data.query.search)) ? data.query.search : [];
-        // Keep only as a last-resort backup if RSS & GDELT are empty
-        return hits.map(h => ({
-          title: String(h.title || "").trim(),
-          source: "Education Reference",
-          desc: stripHtmlText(h.snippet || "Tap to read more about this education topic."),
-          img: "",
-          link: `https://en.wikipedia.org/wiki/${encodeURIComponent(String(h.title || "").replace(/\s+/g, "_"))}`,
-          pubDate: h.timestamp || today.toISOString()
-        })).filter(x => x.title);
+        const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+        pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+        return pages.map(p => {
+          const title = String(p.title || "").trim();
+          const img = (p.thumbnail && p.thumbnail.source) ? p.thumbnail.source : "";
+          const desc = String(p.extract || "").replace(/\s+/g, " ").trim() || "Tap to read the full article right here.";
+          return {
+            title,
+            source: "Education Reference",
+            desc,
+            img,
+            link: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, "_"))}`,
+            pubDate: today.toISOString(),
+            _isWiki: true
+          };
+        }).filter(x => x.title);
       } catch (e) {
         return [];
       }
@@ -9933,4 +9939,111 @@ loadDeskPaper = async function(prefix, forceRefresh = false) {
   }
   setCachedEdition(cacheKey, merged);
   paint(merged, true);
+};
+
+
+/* === Newspaper v69: Full In-Page Article Reader (Wikipedia API + r.jina.ai + HTML <article>/<p> Extractor) === */
+async function fetchWikiFullArticle(wikiUrl) {
+  try {
+    const m = String(wikiUrl || "").match(/wikipedia\.org\/wiki\/([^#?]+)/i);
+    if (!m || !m[1]) return null;
+    const rawTitle = decodeURIComponent(m[1]).replace(/_/g, " ");
+    const api = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages&explaintext=1&pithumbsize=900&redirects=1&titles=${encodeURIComponent(rawTitle)}&format=json&origin=*`;
+    const r = await fetchWithTimeout(api, 7000);
+    const data = await r.json();
+    const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+    const p = pages[0];
+    if (!p || p.missing) return null;
+    const text = String(p.extract || "").trim();
+    const img = (p.thumbnail && p.thumbnail.source) ? p.thumbnail.source : "";
+    const paras = text
+      .split(/\n{2,}/)
+      .map(s => s.replace(/^=+\s*(.*?)\s*=+$/gm, "### $1").trim())
+      .filter(s => s.length > 25);
+    return { paras, img };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchHtmlArticleParagraphs(pageUrl) {
+  try {
+    const r = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(pageUrl)}`, 7500);
+    const html = await r.text();
+    if (!html || html.length < 300 || typeof DOMParser === "undefined") return [];
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script,style,noscript,nav,header,footer,aside,form,iframe").forEach(el => el.remove());
+    const root = doc.querySelector("article, main, [role='main']") || doc.body;
+    const ps = Array.from(root.querySelectorAll("p"))
+      .map(p => p.textContent.replace(/\s+/g, " ").trim())
+      .filter(t => t.length >= 55 && !/cookie|subscribe|sign up|privacy policy|all rights reserved|advertisement/i.test(t));
+    return ps.slice(0, 18);
+  } catch (e) {
+    return [];
+  }
+}
+
+const _prevOpenReader69 = openNewsReader;
+openNewsReader = async function(storyId) {
+  const st = (typeof NR_STORE !== "undefined") ? NR_STORE[storyId] : null;
+  if (!st) return _prevOpenReader69(storyId);
+
+  const modal = document.getElementById("news-reader-modal");
+  const titleEl = document.getElementById("nr-title");
+  const metaEl = document.getElementById("nr-meta");
+  const edEl = document.getElementById("nr-edition");
+  const bodyEl = document.getElementById("nr-body");
+  const srcLink = document.getElementById("nr-source-link");
+  const imgEl = document.getElementById("nr-hero-img");
+
+  if (!modal || !bodyEl) return _prevOpenReader69(storyId);
+
+  // If it's a Wikipedia Education Reference article, load full clean text + hero photo natively!
+  if (/wikipedia\.org\/wiki\//i.test(st.link || "")) {
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    if (edEl) edEl.textContent = st.edition || "EDUCATION TIMES";
+    if (titleEl) titleEl.textContent = st.title || "Article";
+    if (metaEl) metaEl.textContent = `${st.source || "Education Reference"} · Full Article`;
+    if (srcLink) {
+      srcLink.href = st.link || "#";
+      srcLink.classList.toggle("hidden", !st.link || st.link === "#");
+    }
+    if (imgEl) {
+      if (st.img) {
+        imgEl.src = st.img;
+        imgEl.classList.remove("hidden");
+      } else {
+        imgEl.classList.add("hidden");
+      }
+    }
+    bodyEl.innerHTML = `<p class="nr-loading">Loading full article text…</p>`;
+    const wiki = await fetchWikiFullArticle(st.link);
+    if (wiki && wiki.img && imgEl) {
+      imgEl.src = wiki.img;
+      imgEl.classList.remove("hidden");
+    }
+    if (wiki && wiki.paras && wiki.paras.length) {
+      bodyEl.innerHTML = wiki.paras.map(p => {
+        if (p.startsWith("### ")) {
+          return `<h4 style="font-family:Georgia,serif;margin:14px 0 6px;color:#111;">${escapeHtmlSafe(p.slice(4))}</h4>`;
+        }
+        return `<p>${escapeHtmlSafe(p)}</p>`;
+      }).join("");
+    } else {
+      bodyEl.innerHTML = `<p>${escapeHtmlSafe(st.desc || "Tap below to open the full article.")}</p>`;
+    }
+    return;
+  }
+
+  // Otherwise run normal reader (which uses r.jina.ai) first
+  await _prevOpenReader69(storyId);
+
+  // If the publisher blocked r.jina.ai and showed the fallback message, try our HTML <article>/<p> extractor!
+  if (st.link && st.link !== "#" && /isn't mirrored by this publisher/i.test(bodyEl.textContent || "")) {
+    const paras = await fetchHtmlArticleParagraphs(st.link);
+    if (paras.length >= 2) {
+      bodyEl.innerHTML = paras.map(p => `<p>${escapeHtmlSafe(p)}</p>`).join("");
+    }
+  }
 };
