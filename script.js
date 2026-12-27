@@ -6756,7 +6756,32 @@ const NW_RIDDLES = [
   { q: "What runs all around a backyard, yet never moves?", hint: "Marks the boundary.", a: "A fence." },
   { q: "What month of the year has 28 days?", hint: "Think carefully — it's a trick!", a: "All 12 months have at least 28 days." },
   { q: "What has a neck, but no head?", hint: "Holds water or juice.", a: "A bottle." },
-  { q: "Forward I am heavy, backward I am not. What am I?", hint: "Spell it backwards.", a: "The word 'TON'." }
+  { q: "Forward I am heavy, backward I am not. What am I?", hint: "Spell it backwards.", a: "The word 'TON'." },
+
+  { q: "What has to be broken before you can use it?", hint: "Breakfast favorite.", a: "An egg." },
+  { q: "What is always in front of you but can't be seen?", hint: "Hasn't happened yet.", a: "The future." },
+  { q: "What goes through cities and fields, but never moves?", hint: "Cars drive on it.", a: "A road." },
+  { q: "What can you catch, but not throw?", hint: "Bring a tissue.", a: "A cold." },
+  { q: "What has words, but never speaks?", hint: "Found in libraries.", a: "A book." },
+  { q: "What has a thumb and four fingers, but isn't alive?", hint: "Keeps hands warm.", a: "A glove." },
+  { q: "What has legs, but doesn't walk?", hint: "You sit or eat on it.", a: "A table or chair." },
+  { q: "What has an ear, but cannot hear?", hint: "Grows on a farm.", a: "Corn." },
+  { q: "What has keys that can't open locks, yet makes beautiful sound?", hint: "Musical instrument.", a: "A piano." },
+  { q: "The more you take, the more you leave behind. What are they?", hint: "Walk on sand.", a: "Footsteps." },
+  { q: "What can fill a room but takes up no space?", hint: "Flip a switch.", a: "Light." },
+  { q: "Where does today come before yesterday?", hint: "Alphabetical order.", a: "In a dictionary." },
+  { q: "What goes up and down but never moves?", hint: "Inside buildings.", a: "Stairs." },
+  { q: "If you drop me I'm sure to crack, but give me a smile and I'll always smile back. What am I?", hint: "On the bathroom wall.", a: "A mirror." },
+  { q: "What has a bark, but no bite?", hint: "Tall and leafy.", a: "A tree." },
+  { q: "What has a head and a tail, but no body?", hint: "In your pocket.", a: "A coin." },
+  { q: "What begins with T, ends with T, and has T in it?", hint: "Hot drink.", a: "A teapot." },
+  { q: "What gets bigger the more you take away?", hint: "Dig in the ground.", a: "A hole." },
+  { q: "What can run, but never walks; has a mouth, but never talks?", hint: "Flows to the sea.", a: "A river." },
+  { q: "What tastes better than it smells?", hint: "Inside your mouth.", a: "Your tongue." },
+  { q: "What is so fragile that saying its name breaks it?", hint: "Shhh!", a: "Silence." },
+  { q: "What kind of room has no doors or windows?", hint: "Edible fungus.", a: "A mushroom." },
+  { q: "What has stripes and can't get out of the sun?", hint: "Striped animal.", a: "A zebra." },
+  { q: "I have branches, but no fruit, trunk, or leaves. What am I?", hint: "Money lives here.", a: "A bank." }
 ];
 
 const NW_DEEP_DIVES = [
@@ -6849,30 +6874,11 @@ function initNormalDiscoveryUpgrade() {
     nwRiddleIdx = Math.abs(seed) % NW_RIDDLES.length;
     nwDdIdx = Math.abs(seed) % NW_DEEP_DIVES.length;
   }
-  renderNwRiddle();
+  // handled by unlimited engine
+  if (typeof bindRiddleCard === 'function') bindRiddleCard('nw');
   renderNwDeepDive();
 
-  const hBtn = document.getElementById("nw-riddle-hint-btn");
-  const aBtn = document.getElementById("nw-riddle-ans-btn");
-  const nBtn = document.getElementById("nw-riddle-next");
-  if (hBtn && !hBtn.dataset.bound) {
-    hBtn.dataset.bound = "1";
-    hBtn.addEventListener("click", () => {
-      const hEl = document.getElementById("nw-riddle-hint");
-      if (hEl) hEl.classList.toggle("hidden");
-    });
-  }
-  if (aBtn && !aBtn.dataset.bound) {
-    aBtn.dataset.bound = "1";
-    aBtn.addEventListener("click", () => {
-      const aEl = document.getElementById("nw-riddle-ans");
-      if (aEl) aEl.classList.toggle("hidden");
-    });
-  }
-  if (nBtn && !nBtn.dataset.bound) {
-    nBtn.dataset.bound = "1";
-    nBtn.addEventListener("click", () => { nwRiddleIdx++; renderNwRiddle(); });
-  }
+  if (typeof bindRiddleCard === "function") bindRiddleCard("nw");
   const ddBtn = document.getElementById("nw-dd-next");
   if (ddBtn && !ddBtn.dataset.bound) {
     ddBtn.dataset.bound = "1";
@@ -6888,4 +6894,106 @@ function initNormalDiscoveryUpgrade() {
     nwHistoryLoadedKey = dayKey;
     loadOnThisDayHistory();
   }
+}
+
+
+
+/* === Unlimited Live Riddle Engine (ALL IDs, v54) === */
+let unlimRiddleCount = 0;
+let unlimLastQ = "";
+
+function makeAutoHint(answer) {
+  const clean = String(answer || "").replace(/^a\s+|^an\s+|^the\s+/i, "").trim();
+  if (!clean) return "Think carefully about everyday objects or wordplay.";
+  const first = clean.charAt(0).toUpperCase();
+  const words = clean.split(/\s+/).length;
+  return `Starts with "${first}" (${words} word${words > 1 ? "s" : ""}, ${clean.length} characters).`;
+}
+
+async function loadUnlimitedRiddleInto(prefix) {
+  const qEl = document.getElementById(prefix + "-riddle-q");
+  const hEl = document.getElementById(prefix + "-riddle-hint");
+  const aEl = document.getElementById(prefix + "-riddle-ans");
+  const cEl = document.getElementById(prefix + "-riddle-count");
+  if (!qEl) return;
+
+  unlimRiddleCount++;
+  qEl.textContent = "Loading a fresh riddle...";
+  if (hEl) hEl.classList.add("hidden");
+  if (aEl) aEl.classList.add("hidden");
+  if (cEl) cEl.textContent = `Riddle #${unlimRiddleCount} · Unlimited`;
+
+  let r = null;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 3500);
+    const res = await fetch("https://riddles-api.vercel.app/random", { signal: ctrl.signal });
+    clearTimeout(t);
+    if (res.ok) {
+      const d = await res.json();
+      if (d && d.riddle && d.answer && d.riddle !== unlimLastQ) {
+        r = { q: String(d.riddle).trim(), a: String(d.answer).trim(), hint: makeAutoHint(d.answer) };
+      }
+    }
+  } catch (e) {}
+
+  if (!r) {
+    let pick = NW_RIDDLES[Math.floor(Math.random() * NW_RIDDLES.length)];
+    if (pick.q === unlimLastQ && NW_RIDDLES.length > 1) {
+      pick = NW_RIDDLES[(NW_RIDDLES.indexOf(pick) + 1) % NW_RIDDLES.length];
+    }
+    r = pick;
+  }
+
+  unlimLastQ = r.q;
+  qEl.textContent = r.q;
+  if (hEl) { hEl.textContent = "Hint: " + (r.hint || makeAutoHint(r.a)); hEl.classList.add("hidden"); }
+  if (aEl) { aEl.textContent = "Answer: " + r.a; aEl.classList.add("hidden"); }
+}
+
+function bindRiddleCard(prefix) {
+  const qEl = document.getElementById(prefix + "-riddle-q");
+  if (!qEl) return;
+  const hBtn = document.getElementById(prefix + "-riddle-hint-btn");
+  const aBtn = document.getElementById(prefix + "-riddle-ans-btn");
+  const nBtn = document.getElementById(prefix + "-riddle-next");
+  const nBtn2 = document.getElementById(prefix + "-riddle-next-btn");
+
+  if (hBtn && !hBtn.dataset.unlimBound) {
+    hBtn.dataset.unlimBound = "1";
+    hBtn.addEventListener("click", () => {
+      const hEl = document.getElementById(prefix + "-riddle-hint");
+      if (hEl) hEl.classList.toggle("hidden");
+    });
+  }
+  if (aBtn && !aBtn.dataset.unlimBound) {
+    aBtn.dataset.unlimBound = "1";
+    aBtn.addEventListener("click", () => {
+      const aEl = document.getElementById(prefix + "-riddle-ans");
+      if (aEl) aEl.classList.toggle("hidden");
+    });
+  }
+  if (nBtn && !nBtn.dataset.unlimBound) {
+    nBtn.dataset.unlimBound = "1";
+    nBtn.addEventListener("click", () => loadUnlimitedRiddleInto(prefix));
+  }
+  if (nBtn2 && !nBtn2.dataset.unlimBound) {
+    nBtn2.dataset.unlimBound = "1";
+    nBtn2.addEventListener("click", () => loadUnlimitedRiddleInto(prefix));
+  }
+  if (!qEl.dataset.loadedOnce) {
+    qEl.dataset.loadedOnce = "1";
+    loadUnlimitedRiddleInto(prefix);
+  }
+}
+
+function initAllIdsRiddles() {
+  bindRiddleCard("nw");
+  bindRiddleCard("sp");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAllIdsRiddles);
+} else {
+  initAllIdsRiddles();
 }
