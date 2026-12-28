@@ -10047,3 +10047,64 @@ openNewsReader = async function(storyId) {
     }
   }
 };
+
+
+/* === Newspaper v70: Hide MORE HEADLINES Behind "More Info" Button (ALL Newspapers & ALL IDs) === */
+const _prevRenderBroadsheet70 = renderBroadsheetHtml;
+renderBroadsheetHtml = function(items, editionLabel) {
+  const html = _prevRenderBroadsheet70(items, editionLabel);
+  const marker = '<div class="nw-paper-section-rule"><span>More Headlines</span>';
+  const idx = html.indexOf(marker);
+  if (idx === -1) return html;
+
+  const before = html.slice(0, idx);
+  let rest = html.slice(idx);
+
+  // Extract story count label if present
+  const mCount = rest.match(/<span>(\d+)\s+Stories<\/span>/i);
+  const countText = mCount ? `${mCount[1]} Stories` : "More";
+
+  // Hide the rule + wire list initially until user taps "More Info"
+  rest = rest
+    .replace(
+      '<div class="nw-paper-section-rule"><span>More Headlines</span>',
+      '<div class="nw-paper-section-rule np-wire-rule-collapsed"><span>More Headlines</span>'
+    )
+    .replace(
+      '<div class="nw-wire-list">',
+      '<div class="nw-wire-list np-wire-collapsed">'
+    );
+
+  const toggleBtn =
+    `<button type="button" class="np-more-info-btn" data-np-more-toggle="1" data-count-label="${escapeHtmlSafe(countText)}" aria-expanded="false">` +
+    `<span>More Info · More Headlines</span>` +
+    `<span class="np-more-info-meta">${escapeHtmlSafe(countText)} ▼</span>` +
+    `</button>`;
+
+  return before + toggleBtn + rest;
+};
+
+if (!document.documentElement.dataset.npMoreBound) {
+  document.documentElement.dataset.npMoreBound = "1";
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest("[data-np-more-toggle]");
+    if (!btn) return;
+    const expanded = btn.getAttribute("aria-expanded") === "true";
+    const next = !expanded;
+    btn.setAttribute("aria-expanded", next ? "true" : "false");
+    const countLabel = btn.getAttribute("data-count-label") || "More";
+    const leftSpan = btn.querySelector("span:first-child");
+    const rightSpan = btn.querySelector(".np-more-info-meta");
+    if (leftSpan) leftSpan.textContent = next ? "Hide More Headlines" : "More Info · More Headlines";
+    if (rightSpan) rightSpan.textContent = next ? `${countLabel} ▲` : `${countLabel} ▼`;
+
+    const rule = btn.nextElementSibling;
+    const list = rule ? rule.nextElementSibling : null;
+    if (rule && rule.classList.contains("nw-paper-section-rule")) {
+      rule.classList.toggle("np-wire-rule-collapsed", !next);
+    }
+    if (list && list.classList.contains("nw-wire-list")) {
+      list.classList.toggle("np-wire-collapsed", !next);
+    }
+  });
+}
