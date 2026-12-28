@@ -5876,3 +5876,43 @@ html, body {
 .np-desk-paper .nw-paper-feed {
   touch-action: pan-y;
 }
+
+
+/* === Newspaper v70: Collapsible More Headlines ("More Info") === */
+.np-more-info-btn {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #f2ede2;
+  color: #141210;
+  border: 1.5px solid #141210;
+  border-radius: 2px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.np-more-info-btn:active {
+  background: #e5decb;
+}
+.np-more-info-btn[aria-expanded="true"] {
+  background: #141210;
+  color: #faf7f0;
+}
+.np-more-info-meta {
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.nw-wire-list.np-wire-collapsed {
+  display: none !important;
+}
+.np-wire-rule-collapsed {
+  display: none !important;
+}
