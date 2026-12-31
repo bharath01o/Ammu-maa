@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,700;1,400&family=Lora:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&family=Merriweather:ital,wght@0,700;1,400&family=Nunito:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <link rel="stylesheet" href="style.css?v=71" />
+  <link rel="stylesheet" href="style.css?v=73" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
@@ -165,16 +165,15 @@
         <h1 class="nw-title" id="nw-greeting">Explore the World 🌍</h1>
         <p class="nw-sub">Live world clocks, country atlas, science &amp; space facts, and 20 upgraded arcade games.</p>
         <div class="nw-clocks" id="nw-clocks" aria-label="Live world clocks"></div>
-        <div class="nw-spotlight" id="nw-spotlight">
-          <div class="nw-spot-label" id="nw-spot-label">COUNTRY SPOTLIGHT</div>
-          <div class="nw-spot-title" id="nw-spot-title">Japan 🇯🇵</div>
-          <div class="nw-spot-meta" id="nw-spot-meta"></div>
-          <p class="nw-spot-text" id="nw-spot-text">Loading today's fascinating world highlight...</p>
-          <div class="nw-spot-actions">
-            <button type="button" class="nw-fact-btn" id="nw-next-fact-btn">Next Country ↻</button>
-            <input type="search" class="nw-spot-search" id="nw-country-search" placeholder="Search country..." aria-label="Search country atlas" />
+        <button type="button" class="nw-spotlight party-entry-btn nw-party-entry" id="nw-party-room-btn" data-open-party="1" aria-label="Open The Party Room">
+          <div class="party-entry-top">
+            <span class="party-entry-kicker">🎉 LIVE HANGOUT</span>
+            <span class="party-entry-arrow">Enter →</span>
           </div>
-        </div>
+          <div class="party-entry-title">The Party Room</div>
+          <p class="party-entry-sub">Disco vibes, confetti cannons, fireworks, DJ beat pads, party dares &amp; live shoutouts.</p>
+          <span class="party-entry-cta">Open The Party Room ✨</span>
+        </button>
       </div>
 
       <!-- Full Country-Wise Digital Newspaper -->
@@ -436,6 +435,15 @@
       <div class="couple-scene-wrap" id="couple-scene-tap" role="button" tabindex="0" aria-label="Tap for extra hearts">
         <video id="couple-loop-video" class="couple-loop-video" src="couple-loop.mp4?v=27" autoplay loop muted playsinline preload="auto" aria-label="Looping animated boy and girl gift video"></video>
       </div>
+      <button type="button" class="party-entry-btn sp-party-entry" id="sp-party-room-btn" data-open-party="1" aria-label="Open The Party Room">
+        <div class="party-entry-top">
+          <span class="party-entry-kicker">🎉 LIVE HANGOUT</span>
+          <span class="party-entry-arrow">Enter →</span>
+        </div>
+        <div class="party-entry-title">The Party Room</div>
+        <p class="party-entry-sub">Tap to enter the party stage with lights, confetti, fireworks, DJ pads &amp; shoutouts.</p>
+        <span class="party-entry-cta">Open The Party Room ✨</span>
+      </button>
       <div class="corner-note-row">
         <div class="corner-note-inner">
           <span class="corner-note-badge" id="corner-note-badge">✨ Today's Vibe</span>
@@ -1044,7 +1052,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=71"></script>
+  <script src="script.js?v=73"></script>
 
   <!-- Floating Background Now-Playing Bar -->
   <div class="mini-bg-player hidden" id="mini-bg-player" role="region" aria-label="Background music player">
@@ -1130,5 +1138,70 @@
     }
   </script>
   <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
+
+  <!-- Dedicated Full-Screen Page: The Party Room (v72, ALL IDs) -->
+  <div id="party-room-page" class="party-room-page hidden" data-party-theme="neon" role="dialog" aria-modal="true" aria-label="The Party Room">
+    <canvas id="party-fx-canvas" class="party-fx-canvas" aria-hidden="true"></canvas>
+    <div class="party-room-inner">
+      <header class="party-topbar">
+        <button type="button" class="party-back-btn" id="party-back-btn" aria-label="Back to home">← Back</button>
+        <div class="party-title-wrap">
+          <h1 class="party-page-title">🎉 The Party Room</h1>
+          <span class="party-live-pill">● LIVE STAGE</span>
+        </div>
+        <button type="button" class="party-music-btn" id="party-open-music-btn" aria-label="Open Music">🎵</button>
+      </header>
+
+      <section class="party-card party-stage-card" id="party-stage-tap">
+        <div class="party-disco-orb" aria-hidden="true">🪩</div>
+        <h2 class="party-stage-heading">Welcome to The Party Room!</h2>
+        <p class="party-stage-sub">Tap anywhere on the stage for sparks, or launch the celebration controls below.</p>
+        <div class="party-fx-btns">
+          <button type="button" class="party-action-btn" id="party-confetti-btn">🎊 Fire Confetti</button>
+          <button type="button" class="party-action-btn party-action-alt" id="party-fireworks-btn">🎆 Fireworks</button>
+        </div>
+        <div class="party-vibe-row" id="party-vibe-row" aria-label="Party lighting theme">
+          <button type="button" class="party-vibe-chip active" data-pvibe="neon">Club Neon</button>
+          <button type="button" class="party-vibe-chip" data-pvibe="gold">Golden Gala</button>
+          <button type="button" class="party-vibe-chip" data-pvibe="ocean">Ocean Lounge</button>
+          <button type="button" class="party-vibe-chip" data-pvibe="sunset">Sunset Glow</button>
+        </div>
+      </section>
+
+      <section class="party-card">
+        <div class="party-card-head">
+          <h3>🎧 DJ Sound Pads</h3>
+          <button type="button" class="party-beat-toggle" id="party-loop-btn">▶ Auto Beat</button>
+        </div>
+        <div class="party-pads-grid">
+          <button type="button" class="party-pad" data-sound="kick">🥁 Kick</button>
+          <button type="button" class="party-pad" data-sound="clap">👏 Clap</button>
+          <button type="button" class="party-pad" data-sound="chime">✨ Chime</button>
+          <button type="button" class="party-pad" data-sound="horn">📯 Airhorn</button>
+        </div>
+      </section>
+
+      <section class="party-card">
+        <div class="party-card-head">
+          <h3>🎲 Party Icebreaker</h3>
+          <button type="button" class="party-mini-btn" id="party-next-prompt-btn">Next →</button>
+        </div>
+        <p class="party-prompt-text" id="party-prompt-text">Loading tonight's party challenge...</p>
+      </section>
+
+      <section class="party-card">
+        <div class="party-card-head">
+          <h3>🥂 Party Shoutout Wall</h3>
+          <button type="button" class="party-mini-btn" id="party-clear-wall-btn">Clear</button>
+        </div>
+        <form class="party-wall-form" id="party-wall-form">
+          <input type="text" class="party-wall-input" id="party-wall-input" maxlength="120" placeholder="Drop a party cheer or wish..." aria-label="Party shoutout message" />
+          <button type="submit" class="party-wall-send">Post 🎉</button>
+        </form>
+        <div class="party-wall-list" id="party-wall-list"></div>
+      </section>
+    </div>
+  </div>
+
 </body>
 </html>
