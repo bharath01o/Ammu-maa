@@ -394,7 +394,7 @@
     }
     .hint-toast.show { opacity: 1; }
   
-    /* Character Visual Picker Modal (v76) */
+    /* 1-Time 3D Boy & Girl Character Picker (v77) */
     .avatar-modal {
       position: fixed;
       inset: 0;
@@ -402,58 +402,140 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
-      background: rgba(5, 9, 20, 0.84);
-      backdrop-filter: blur(10px);
+      padding: 12px;
+      background: rgba(5, 9, 20, 0.88);
+      backdrop-filter: blur(12px);
     }
     .avatar-modal.hidden { display: none !important; }
     .avatar-card {
       width: 100%;
-      max-width: 440px;
-      max-height: 90vh;
+      max-width: 560px;
+      max-height: 92vh;
       overflow-y: auto;
-      background: rgba(15, 23, 42, 0.96);
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.95));
       border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 20px;
-      padding: 18px 16px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      border-radius: 22px;
+      padding: 16px 15px 15px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
     }
     .avatar-card h2 {
-      margin: 0 0 4px;
+      margin: 0 0 3px;
       font-family: Georgia, serif;
-      font-size: 1.2rem;
+      font-size: 1.18rem;
       text-align: center;
+      color: #fff;
     }
     .avatar-sub {
-      margin: 0 0 12px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      margin: 0 0 10px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
       text-align: center;
     }
+    .once-badge {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      color: #fde68a;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .char-picker-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (min-width: 520px) and (orientation: landscape) {
+      .avatar-card { max-width: 680px; }
+      .char-picker-layout { grid-template-columns: 185px 1fr; gap: 14px; }
+    }
+    .char-preview-wrap {
+      width: 100%;
+      height: 175px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 35%, rgba(96, 165, 250, 0.25), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #char-preview-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .char-preview-label {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.72);
+      color: #f8fafc;
+      font-size: 0.66rem;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .char-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.16s, background 0.16s, transform 0.12s;
+    }
+    .char-card:hover { background: rgba(255, 255, 255, 0.1); }
+    .char-card.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.18);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
+    }
+    .char-card.girl.active {
+      border-color: #f472b6;
+      background: rgba(244, 114, 182, 0.18);
+      box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.35);
+    }
+    .char-swatch-dot {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .char-card-title { font-size: 0.78rem; font-weight: 800; line-height: 1.15; }
+    .char-card-desc { font-size: 0.65rem; color: #cbd5e1; margin-top: 2px; line-height: 1.15; }
     .av-label {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--accent);
-      margin: 10px 0 6px;
-    }
-    .swatch-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .swatch {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      cursor: pointer;
-    }
-    .swatch.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 3px var(--accent);
-      transform: scale(1.08);
+      margin: 10px 0 5px;
     }
     .act-btn.mic-live {
       background: linear-gradient(135deg, #10b981, #059669) !important;
@@ -481,6 +563,7 @@
       cursor: pointer;
     }
     .rotate-pill.hidden { display: none !important; }
+    .hidden { display: none !important; }
 
   </style>
 </head>
@@ -490,45 +573,60 @@
   <div class="hint-toast" id="hint-toast"></div>
 
 
-  <!-- Character Visual Picker Modal (v76, ALL IDs) -->
-  <div class="avatar-modal hidden" id="avatar-modal" role="dialog" aria-modal="true" aria-label="Choose your character">
+  <!-- 1-Time 3D Boy & Girl Character Picker Modal (v77, ALL IDs) -->
+  <div class="avatar-modal hidden" id="avatar-modal" role="dialog" aria-modal="true" aria-label="Choose your 3D character">
     <div class="avatar-card">
-      <h2>🧑 Choose Your Character</h2>
-      <p class="avatar-sub" id="avatar-room-sub">Pick your look &amp; enter in Landscape mode</p>
-      <div class="av-label">Display Name</div>
-      <input type="text" class="drawer-input" id="av-name-input" maxlength="16" placeholder="Your name…" style="width:100%;" />
-
-      <div class="av-label">Outfit Color</div>
-      <div class="swatch-row" id="av-outfit-row">
-        <button type="button" class="swatch active" data-outfit="#38bdf8" style="background:#38bdf8" aria-label="Sky"></button>
-        <button type="button" class="swatch" data-outfit="#f472b6" style="background:#f472b6" aria-label="Rose"></button>
-        <button type="button" class="swatch" data-outfit="#34d399" style="background:#34d399" aria-label="Emerald"></button>
-        <button type="button" class="swatch" data-outfit="#fbbf24" style="background:#fbbf24" aria-label="Gold"></button>
-        <button type="button" class="swatch" data-outfit="#a78bfa" style="background:#a78bfa" aria-label="Violet"></button>
-        <button type="button" class="swatch" data-outfit="#fb7185" style="background:#fb7185" aria-label="Coral"></button>
-        <button type="button" class="swatch" data-outfit="#ef4444" style="background:#ef4444" aria-label="Crimson"></button>
+      <div style="text-align:center;">
+        <span class="once-badge">🔒 One-Time Character Selection</span>
       </div>
+      <h2>Choose Your 3D Character</h2>
+      <p class="avatar-sub" id="avatar-room-sub">Pick your Boy or Girl avatar once — it stays saved in every room</p>
 
-      <div class="av-label">Skin Tone</div>
-      <div class="swatch-row" id="av-skin-row">
-        <button type="button" class="swatch active" data-skin="#fcd5b5" style="background:#fcd5b5" aria-label="Warm"></button>
-        <button type="button" class="swatch" data-skin="#ffe0c8" style="background:#ffe0c8" aria-label="Light"></button>
-        <button type="button" class="swatch" data-skin="#e8b892" style="background:#e8b892" aria-label="Honey"></button>
-        <button type="button" class="swatch" data-skin="#c68642" style="background:#c68642" aria-label="Bronze"></button>
-        <button type="button" class="swatch" data-skin="#8d5524" style="background:#8d5524" aria-label="Deep"></button>
-      </div>
+      <div class="char-picker-layout">
+        <div class="char-preview-wrap">
+          <canvas id="char-preview-canvas"></canvas>
+          <span class="char-preview-label" id="char-preview-label">Girl · Yellow Skirt</span>
+        </div>
 
-      <div class="av-label">Accessory / Hat</div>
-      <div class="chip-grid" id="av-hat-row">
-        <button type="button" class="opt-chip active" data-hat="none">None</button>
-        <button type="button" class="opt-chip" data-hat="crown">👑 Crown</button>
-        <button type="button" class="opt-chip" data-hat="party">🎉 Party Hat</button>
-        <button type="button" class="opt-chip" data-hat="cap">🧢 Cap</button>
-        <button type="button" class="opt-chip" data-hat="phones">🎧 Headphones</button>
-      </div>
+        <div>
+          <div class="char-grid" id="char-grid">
+            <button type="button" class="char-card girl active" data-char="girl_yellow">
+              <span class="char-swatch-dot" style="background:linear-gradient(135deg,#6aa8d6,#f5b82e);">👧</span>
+              <span>
+                <div class="char-card-title">Girl · Sunshine</div>
+                <div class="char-card-desc">Denim jacket &amp; yellow skirt</div>
+              </span>
+            </button>
+            <button type="button" class="char-card girl" data-char="girl_pink">
+              <span class="char-swatch-dot" style="background:linear-gradient(135deg,#ef7ca3,#5a6e85);">👩</span>
+              <span>
+                <div class="char-card-title">Girl · Blossom</div>
+                <div class="char-card-desc">Pink cardigan &amp; floral tee</div>
+              </span>
+            </button>
+            <button type="button" class="char-card boy" data-char="boy_blue">
+              <span class="char-swatch-dot" style="background:linear-gradient(135deg,#5596c9,#f6d33f);">👦</span>
+              <span>
+                <div class="char-card-title">Boy · Sky</div>
+                <div class="char-card-desc">Blue jacket &amp; yellow tee</div>
+              </span>
+            </button>
+            <button type="button" class="char-card boy" data-char="boy_red">
+              <span class="char-swatch-dot" style="background:linear-gradient(135deg,#d43632,#f6d33f);">🧑</span>
+              <span>
+                <div class="char-card-title">Boy · Blaze</div>
+                <div class="char-card-desc">Red jacket &amp; blue jeans</div>
+              </span>
+            </button>
+          </div>
 
-      <div style="margin-top:16px;display:flex;gap:8px;">
-        <button type="button" class="gate-btn gate-btn-primary" id="btn-enter-party" style="margin:0;">Enter Room (Landscape) →</button>
+          <div class="av-label">Display Name</div>
+          <input type="text" class="drawer-input" id="av-name-input" maxlength="16" placeholder="Your name…" style="width:100%;" />
+
+          <div style="margin-top:12px;">
+            <button type="button" class="gate-btn gate-btn-primary" id="btn-enter-party" style="margin:0;">Select Forever &amp; Enter (Landscape) →</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -580,7 +678,7 @@
     <button type="button" class="act-btn" id="btn-open-game">🎲 Game</button>
     <button type="button" class="act-btn" id="btn-dj-beat">🎧 Beat</button>
     <button type="button" class="act-btn" id="btn-mic">🎙️ Mic Off</button>
-    <button type="button" class="act-btn" id="btn-open-avatar">🧑 Avatar</button>
+    <button type="button" class="act-btn hidden" id="btn-open-avatar">🧑 Avatar</button>
     <button type="button" class="act-btn" id="btn-open-chat">💬 Chat</button>
   </nav>
 
@@ -997,31 +1095,396 @@
         return sp;
       }
 
-      function createAvatar(name, colorHex) {
-        const g = new THREE.Group();
-        const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.7 });
-        const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const CHAR_PRESETS = {
+        girl_yellow: {
+          id: "girl_yellow", gender: "girl", label: "Girl · Sunshine",
+          skin: 0xfbd2b4, hair: 0xdfb068, hairHighlight: 0xf2cd88,
+          jacket: 0x6aa8d6, shirt: 0xf8fafc, shirtType: "collar",
+          bottomType: "skirt", skirt: 0xf5b82e, pants: 0x6c757d,
+          shoe: 0xd93829, hairStyle: "long_wavy", cuffs: false
+        },
+        girl_pink: {
+          id: "girl_pink", gender: "girl", label: "Girl · Blossom",
+          skin: 0xfbd2b4, hair: 0xd4a056, hairHighlight: 0xebbf7a,
+          jacket: 0xef7ca3, shirt: 0xfffdf7, shirtType: "floral",
+          bottomType: "jeans", skirt: 0xef7ca3, pants: 0x5a6e85,
+          shoe: 0xd93829, hairStyle: "long_side", cuffs: true
+        },
+        boy_blue: {
+          id: "boy_blue", gender: "boy", label: "Boy · Sky",
+          skin: 0xfbd2b4, hair: 0x6b3d24, hairHighlight: 0x854e30,
+          jacket: 0x5596c9, shirt: 0xf6d33f, shirtType: "emblem",
+          bottomType: "pants", skirt: 0x525252, pants: 0x525252,
+          shoe: 0xd93829, hairStyle: "boy_messy", cuffs: false
+        },
+        boy_red: {
+          id: "boy_red", gender: "boy", label: "Boy · Blaze",
+          skin: 0xfbd2b4, hair: 0x5c311a, hairHighlight: 0x7a4427,
+          jacket: 0xd43632, shirt: 0xf6d33f, shirtType: "emblem",
+          bottomType: "jeans", skirt: 0x4e749b, pants: 0x4e749b,
+          shoe: 0xd93829, hairStyle: "boy_spiky", cuffs: false
+        }
+      };
 
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.34), bodyMat);
-        torso.position.y = 1.08;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), skinMat);
-        head.position.y = 1.7;
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), legMat);
-        legL.position.set(-0.14, 0.36, 0);
-        const legR = legL.clone();
-        legR.position.x = 0.14;
-        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.16), bodyMat);
-        armL.position.set(-0.38, 1.08, 0);
-        const armR = armL.clone();
-        armR.position.x = 0.38;
+      function getCharPreset(charId, fallbackColor) {
+        if (charId && CHAR_PRESETS[charId]) return CHAR_PRESETS[charId];
+        if (fallbackColor === 0xf472b6 || fallbackColor === 0xfb7185) return CHAR_PRESETS.girl_pink;
+        if (fallbackColor === 0xfbbf24) return CHAR_PRESETS.girl_yellow;
+        if (fallbackColor === 0xef4444) return CHAR_PRESETS.boy_red;
+        return CHAR_PRESETS.boy_blue;
+      }
+
+      function makeShirtTexture(preset) {
+        const c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#" + preset.shirt.toString(16).padStart(6, "0");
+        ctx.fillRect(0, 0, 128, 128);
+        if (preset.shirtType === "emblem") {
+          ctx.fillStyle = "#558b2f";
+          ctx.beginPath(); ctx.ellipse(54, 52, 12, 18, -0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(74, 50, 11, 16, 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(64, 72, 10, 14, 0.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#33691e";
+          ctx.beginPath(); ctx.arc(64, 62, 6, 0, Math.PI * 2); ctx.fill();
+        } else if (preset.shirtType === "floral") {
+          const dots = [
+            [30, 34, "#f59e0b"], [88, 38, "#ef4444"], [62, 56, "#facc15"],
+            [36, 78, "#f43f5e"], [92, 82, "#fbbf24"], [58, 96, "#fb7185"], [44, 52, "#4ade80"]
+          ];
+          dots.forEach(([x, y, col]) => {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fef9c3";
+            ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (preset.shirtType === "collar") {
+          ctx.fillStyle = "#ea580c";
+          [42, 64, 86].forEach(y => {
+            ctx.beginPath(); ctx.arc(64, y, 4.5, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function buildCharacterBody(preset) {
+        const rig = new THREE.Group();
+        const isGirl = preset.gender === "girl";
+        const skinMat = new THREE.MeshStandardMaterial({ color: preset.skin, roughness: 0.58 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: preset.hair, roughness: 0.52 });
+        const hairHiMat = new THREE.MeshStandardMaterial({ color: preset.hairHighlight, roughness: 0.45 });
+        const jacketMat = new THREE.MeshStandardMaterial({ color: preset.jacket, roughness: 0.55 });
+        const shirtMat = new THREE.MeshStandardMaterial({ map: makeShirtTexture(preset), roughness: 0.65 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: preset.pants, roughness: 0.72 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: preset.shoe, roughness: 0.42 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const irisMat = new THREE.MeshBasicMaterial({ color: isGirl ? 0x3b2a1a : 0x352214 });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0b0b0d });
+        const blushMat = new THREE.MeshBasicMaterial({ color: 0xf48c9e, transparent: true, opacity: 0.42 });
+        const mouthMat = new THREE.MeshBasicMaterial({ color: 0x9c4a46 });
+
+        // === Torso Group ===
+        const torsoGroup = new THREE.Group();
+        torsoGroup.position.y = 1.06;
+        // Inner tee
+        const innerShirt = new THREE.Mesh(
+          new THREE.CylinderGeometry(isGirl ? 0.19 : 0.21, isGirl ? 0.20 : 0.22, 0.58, 16),
+          shirtMat
+        );
+        innerShirt.scale.set(1.12, 1, 0.78);
+        torsoGroup.add(innerShirt);
+
+        // Open Jacket (Left & Right panels + Back)
+        const jBack = new THREE.Mesh(new THREE.BoxGeometry(isGirl ? 0.43 : 0.47, isGirl ? 0.46 : 0.56, 0.16), jacketMat);
+        jBack.position.set(0, isGirl ? 0.05 : 0.01, -0.09);
+        torsoGroup.add(jBack);
+        const jLeft = new THREE.Mesh(new THREE.BoxGeometry(0.145, isGirl ? 0.46 : 0.56, 0.26), jacketMat);
+        jLeft.position.set(isGirl ? -0.155 : -0.17, isGirl ? 0.05 : 0.01, 0.04);
+        const jRight = jLeft.clone();
+        jRight.position.x = isGirl ? 0.155 : 0.17;
+        torsoGroup.add(jLeft, jRight);
+
+        // Jacket collar lapels
+        const collarMat = preset.shirtType === "collar" ? whiteMat : jacketMat;
+        const colL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.15), collarMat);
+        colL.position.set(-0.11, isGirl ? 0.27 : 0.28, 0.09);
+        colL.rotation.z = -0.35;
+        const colR = colL.clone();
+        colR.position.x = 0.11;
+        colR.rotation.z = 0.35;
+        torsoGroup.add(colL, colR);
+
+        // Girl pleated yellow skirt
+        if (preset.bottomType === "skirt") {
+          const skirtMat = new THREE.MeshStandardMaterial({ color: preset.skirt, roughness: 0.55 });
+          const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.39, 0.42, 16), skirtMat);
+          skirt.position.set(0, -0.34, 0);
+          torsoGroup.add(skirt);
+          // Pleat ribs for authentic look
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2;
+            const pleat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.38, 0.04), skirtMat);
+            pleat.position.set(Math.sin(ang) * 0.29, -0.34, Math.cos(ang) * 0.29);
+            pleat.rotation.y = ang;
+            pleat.rotation.x = -0.32;
+            torsoGroup.add(pleat);
+          }
+        } else {
+          // Waistband / hips
+          const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.16, 14), pantsMat);
+          hip.scale.set(1.06, 1, 0.78);
+          hip.position.set(0, -0.31, 0);
+          torsoGroup.add(hip);
+        }
+
+        // Neck
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.18, 12), skinMat);
+        neck.position.set(0, 0.34, 0);
+        torsoGroup.add(neck);
+
+        // === Head Group (Cute oversized Pixar proportions!) ===
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.66, 0.02);
+
+        const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 20), skinMat);
+        headSphere.scale.set(1.04, 1.0, 0.96);
+        headGroup.add(headSphere);
+
+        // Ears
+        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), skinMat);
+        earL.position.set(-0.29, -0.02, 0);
+        earL.scale.set(0.55, 1, 0.85);
+        const earR = earL.clone();
+        earR.position.x = 0.29;
+        headGroup.add(earL, earR);
+
+        // Big expressive glossy eyes (+Z is front of character)
+        [-0.108, 0.108].forEach(ex => {
+          const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 12), eyeWhiteMat);
+          sclera.position.set(ex, 0.025, 0.225);
+          sclera.scale.set(0.95, 1.12, 0.55);
+          const iris = new THREE.Mesh(new THREE.SphereGeometry(0.049, 12, 12), irisMat);
+          iris.position.set(ex * 0.96, 0.02, 0.252);
+          iris.scale.set(0.95, 1.08, 0.4);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 10), pupilMat);
+          pupil.position.set(ex * 0.96, 0.02, 0.268);
+          pupil.scale.set(1, 1, 0.3);
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeWhiteMat);
+          shine.position.set(ex * 0.96 - 0.016, 0.045, 0.275);
+          headGroup.add(sclera, iris, pupil, shine);
+
+          // Upper lash line (gives cute Pixar definition)
+          const lash = new THREE.Mesh(
+            new THREE.BoxGeometry(0.115, isGirl ? 0.022 : 0.016, 0.03),
+            new THREE.MeshBasicMaterial({ color: 0x1f140d })
+          );
+          lash.position.set(ex, 0.095, 0.245);
+          lash.rotation.z = ex < 0 ? 0.12 : -0.12;
+          headGroup.add(lash);
+
+          // Eyebrow
+          const brow = new THREE.Mesh(
+            new THREE.BoxGeometry(0.11, 0.026, 0.025),
+            hairMat
+          );
+          brow.position.set(ex, 0.155, 0.24);
+          brow.rotation.z = ex < 0 ? 0.16 : -0.16;
+          headGroup.add(brow);
+        });
+
+        // Cute button nose
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), skinMat);
+        nose.position.set(0, -0.04, 0.278);
+        nose.scale.set(1.15, 0.85, 0.85);
+        headGroup.add(nose);
+
+        // Rosy blush cheeks
+        [-0.17, 0.17].forEach(cx => {
+          const blush = new THREE.Mesh(new THREE.CircleGeometry(0.048, 12), blushMat);
+          blush.position.set(cx, -0.055, 0.242);
+          blush.rotation.y = cx < 0 ? -0.45 : 0.45;
+          headGroup.add(blush);
+        });
+
+        // Cute smile arc
+        const smile = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 16, Math.PI), mouthMat);
+        smile.position.set(0, -0.115, 0.245);
+        smile.rotation.x = Math.PI + 0.15;
+        headGroup.add(smile);
+
+        // === Sculpted Hair matching uploaded reference ===
+        const hairGroup = new THREE.Group();
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.305, 20, 16), hairMat);
+        crown.position.set(0, 0.08, -0.03);
+        crown.scale.set(1.06, 0.96, 1.05);
+        hairGroup.add(crown);
+
+        if (isGirl) {
+          // Side swept bangs
+          const bangL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), hairHiMat);
+          bangL.position.set(-0.14, 0.18, 0.18);
+          bangL.scale.set(1.25, 0.65, 0.72);
+          bangL.rotation.z = 0.28;
+          const bangR = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), hairHiMat);
+          bangR.position.set(0.13, 0.19, 0.17);
+          bangR.scale.set(1.3, 0.68, 0.74);
+          bangR.rotation.z = -0.32;
+          hairGroup.add(bangL, bangR);
+
+          // Long wavy flowing hair back + side cascades
+          const backMass = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.76, 14), hairMat);
+          backMass.position.set(0, -0.26, -0.16);
+          backMass.scale.set(1.12, 1, 0.62);
+          hairGroup.add(backMass);
+
+          [-0.27, 0.27].forEach((hx, idx) => {
+            const wave1 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), idx === 0 ? hairHiMat : hairMat);
+            wave1.position.set(hx, -0.05, -0.06);
+            wave1.scale.set(0.85, 1.55, 1.05);
+            const wave2 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairMat);
+            wave2.position.set(hx * 1.08, -0.34, -0.08);
+            wave2.scale.set(0.9, 1.45, 0.95);
+            const curl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), hairHiMat);
+            curl.position.set(hx * 1.15, -0.52, -0.05);
+            hairGroup.add(wave1, wave2, curl);
+          });
+        } else if (preset.hairStyle === "boy_spiky") {
+          // Tall fluffy/spiky brown hair (Boy 2 rightmost)
+          const puffs = [
+            [0, 0.30, 0.08, 0.16, 0.14, 0.18, 0.25],
+            [-0.14, 0.27, 0.11, 0.14, 0.12, 0.16, 0.45],
+            [0.14, 0.26, 0.11, 0.14, 0.13, 0.15, -0.38],
+            [-0.06, 0.36, 0.04, 0.13, 0.14, 0.14, 0.15],
+            [0.09, 0.34, 0.02, 0.12, 0.13, 0.14, -0.25],
+            [0, 0.22, 0.21, 0.16, 0.08, 0.10, 0.12],
+          ];
+          puffs.forEach(([x, y, z, rx, ry, rz, rot], i) => {
+            const p = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), i % 2 === 0 ? hairMat : hairHiMat);
+            p.position.set(x, y, z);
+            p.scale.set(rx, ry, rz);
+            p.rotation.z = rot;
+            hairGroup.add(p);
+          });
+        } else {
+          // Messy side-parted fluffy brown hair (Boy 1 middle-right)
+          const swoopL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), hairHiMat);
+          swoopL.position.set(-0.12, 0.23, 0.17);
+          swoopL.scale.set(1.18, 0.72, 0.85);
+          swoopL.rotation.z = 0.42;
+          const swoopR = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), hairMat);
+          swoopR.position.set(0.12, 0.23, 0.17);
+          swoopR.scale.set(1.22, 0.72, 0.85);
+          swoopR.rotation.z = -0.38;
+          const topFluff = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), hairHiMat);
+          topFluff.position.set(0.03, 0.29, 0.02);
+          topFluff.scale.set(1.25, 0.65, 1.05);
+          const sideL = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), hairMat);
+          sideL.position.set(-0.27, 0.08, 0.06);
+          const sideR = sideL.clone(); sideR.position.x = 0.27;
+          hairGroup.add(swoopL, swoopR, topFluff, sideL, sideR);
+        }
+        headGroup.add(hairGroup);
+
+        // === Arms (Pivot Groups at shoulders for natural swing!) ===
+        function makeArm(side) {
+          const armPivot = new THREE.Group();
+          armPivot.position.set(side * (isGirl ? 0.295 : 0.32), 1.28, 0);
+          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.42, 10), jacketMat);
+          sleeve.position.y = -0.20;
+          armPivot.add(sleeve);
+          const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.055, 10), preset.shirtType === "collar" ? whiteMat : jacketMat);
+          cuff.position.y = -0.39;
+          armPivot.add(cuff);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), skinMat);
+          hand.position.y = -0.455;
+          armPivot.add(hand);
+          return armPivot;
+        }
+        const armL = makeArm(-1);
+        const armR = makeArm(1);
+
+        // === Legs + Red Sneakers with White Soles (Pivot Groups at hips!) ===
+        function makeLeg(side) {
+          const legPivot = new THREE.Group();
+          legPivot.position.set(side * 0.118, 0.72, 0);
+          const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(isGirl ? 0.074 : 0.088, isGirl ? 0.064 : 0.078, 0.56, 12), pantsMat);
+          legMesh.position.y = -0.28;
+          legPivot.add(legMesh);
+          if (preset.cuffs) {
+            const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.07, 12), new THREE.MeshStandardMaterial({ color: 0xb6bec9, roughness: 0.7 }));
+            cuff.position.y = -0.52;
+            legPivot.add(cuff);
+          }
+          // Red sneaker
+          const shoeBody = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.105, 0.25), shoeMat);
+          shoeBody.position.set(0, -0.60, 0.045);
+          const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.076, 10, 8), whiteMat);
+          toeCap.position.set(0, -0.61, 0.15);
+          toeCap.scale.set(1.0, 0.65, 0.8);
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.042, 0.28), whiteMat);
+          sole.position.set(0, -0.665, 0.052);
+          legPivot.add(shoeBody, toeCap, sole);
+          return legPivot;
+        }
+        const legL = makeLeg(-1);
+        const legR = makeLeg(1);
+
+        rig.add(torsoGroup, headGroup, armL, armR, legL, legR);
+        rig.userData = {
+          torso: torsoGroup, head: headGroup,
+          armL, armR, legL, legR,
+          jacketMat, skinMat, preset
+        };
+        return rig;
+      }
+
+      function createAvatar(name, colorHex, charId) {
+        const g = new THREE.Group();
+        const preset = getCharPreset(charId, colorHex);
+        const rig = buildCharacterBody(preset);
+        g.add(rig);
 
         const nameTag = makeLabelSprite(name);
-        nameTag.position.y = 2.28;
+        nameTag.position.y = 2.34;
+        g.add(nameTag);
 
-        g.add(torso, head, legL, legR, armL, armR, nameTag);
-        g.userData = { torso, head, legL, legR, armL, armR, nameTag, bubble: null, bubbleTimer: null, pose: "idle" };
+        g.userData = {
+          rig,
+          torso: rig.userData.torso,
+          head: rig.userData.head,
+          legL: rig.userData.legL,
+          legR: rig.userData.legR,
+          armL: rig.userData.armL,
+          armR: rig.userData.armR,
+          nameTag,
+          charId: preset.id,
+          bubble: null, bubbleTimer: null, pose: "idle"
+        };
         return g;
+      }
+
+      function rebuildAvatarCharacter(av, charId, name, isVipTag) {
+        if (!av || !av.userData) return;
+        const preset = getCharPreset(charId);
+        if (av.userData.rig) av.remove(av.userData.rig);
+        const rig = buildCharacterBody(preset);
+        av.add(rig);
+        av.userData.rig = rig;
+        av.userData.torso = rig.userData.torso;
+        av.userData.head = rig.userData.head;
+        av.userData.legL = rig.userData.legL;
+        av.userData.legR = rig.userData.legR;
+        av.userData.armL = rig.userData.armL;
+        av.userData.armR = rig.userData.armR;
+        av.userData.charId = preset.id;
+        if (av.userData.nameTag) av.remove(av.userData.nameTag);
+        const tag = makeLabelSprite(name || "Guest", isVipTag ? "rgba(190,24,93,0.88)" : "rgba(15,23,42,0.82)");
+        tag.position.y = 2.34;
+        av.add(tag);
+        av.userData.nameTag = tag;
       }
 
       function showAvatarBubble(av, msg) {
@@ -1064,13 +1527,13 @@
           u.legR.rotation.x = -swing;
           u.armL.rotation.x = -swing * 0.8;
           u.armR.rotation.x = swing * 0.8;
-          u.torso.position.y = 1.08 + Math.abs(Math.sin(t * 9)) * 0.04;
-          u.head.position.y = 1.7 + Math.abs(Math.sin(t * 9)) * 0.04;
+          u.torso.position.y = 1.06 + Math.abs(Math.sin(t * 9)) * 0.04;
+          u.head.position.y = 1.66 + Math.abs(Math.sin(t * 9)) * 0.04;
         } else if (p === "dance") {
           u.armL.rotation.z = 2.2 + Math.sin(t * 10) * 0.5;
           u.armR.rotation.z = -2.2 - Math.sin(t * 10) * 0.5;
-          u.torso.position.y = 1.1 + Math.abs(Math.sin(t * 8)) * 0.14;
-          u.head.position.y = 1.72 + Math.abs(Math.sin(t * 8)) * 0.14;
+          u.torso.position.y = 1.08 + Math.abs(Math.sin(t * 8)) * 0.14;
+          u.head.position.y = 1.68 + Math.abs(Math.sin(t * 8)) * 0.14;
           u.legL.rotation.x = Math.sin(t * 8) * 0.25;
           u.legR.rotation.x = -Math.sin(t * 8) * 0.25;
         } else if (p === "sit") {
@@ -1085,8 +1548,8 @@
           u.armR.rotation.set(0, 0, 0);
           u.legL.rotation.x = 0;
           u.legR.rotation.x = 0;
-          u.torso.position.y = 1.08 + Math.sin(t * 2.2) * 0.015;
-          u.head.position.y = 1.7 + Math.sin(t * 2.2) * 0.015;
+          u.torso.position.y = 1.06 + Math.sin(t * 2.2) * 0.015;
+          u.head.position.y = 1.66 + Math.sin(t * 2.2) * 0.015;
         }
       }
 
@@ -1222,9 +1685,7 @@
         newTag.position.y = 2.28;
         myAvatar.add(newTag);
         myAvatar.userData.nameTag = newTag;
-        myAvatar.userData.torso.material.color.setHex(myColor);
-        myAvatar.userData.armL.material.color.setHex(myColor);
-        myAvatar.userData.armR.material.color.setHex(myColor);
+        // Character visual preset applied in v77 block below
 
         hudRoomName.textContent = isPrivateVip ? "💖 Private VIP Cinema" : "🎬 Public 3D Cinema";
         hudRoomMeta.textContent = isPrivateVip ? "Private room (only you two)" : "Live multiplayer";
@@ -1259,7 +1720,7 @@
             const p = val[uid];
             let av = remoteAvatars.get(uid);
             if (!av) {
-              av = createAvatar(p.name || "Friend", p.color || 0x38bdf8);
+              av = createAvatar(p.name || "Friend", p.color || 0x38bdf8, p.charId || null);
               scene.add(av);
               remoteAvatars.set(uid, av);
             }
@@ -2061,7 +2522,7 @@
               const p = val[uid];
               let av = remoteAvatars.get(uid);
               if (!av) {
-                av = createAvatar(p.name || "Friend", p.color || 0x38bdf8);
+                av = createAvatar(p.name || "Friend", p.color || 0x38bdf8, p.charId || null);
                 scene.add(av);
                 remoteAvatars.set(uid, av);
               }
@@ -2163,106 +2624,92 @@
 
     
 
-      /* === v76: Character Visual Picker, 1-Time Auto Landscape & Strictly Separated Live Mic (WebRTC) === */
-      const AV_STORAGE_KEY = "ammu_party_avatar_v76";
+      /* === v77: 1-Time Boy & Girl 3D Character Selection, Auto Landscape & Strictly Separated Live Mic === */
+      const CHAR_STORAGE_PREFIX = "ammu_party_char_locked_v77_";
       const LAND_PERM_KEY = "ammu_party_land_ok_v76";
-      let mySkin = 0xfcd5b5;
-      let myHat = "none";
-      let avatarConfirmed = false;
+      let myCharId = null;
+      let avatarLocked = false;
 
-      // Load saved avatar look
-      try {
-        const savedAv = JSON.parse(localStorage.getItem(AV_STORAGE_KEY) || "null");
-        if (savedAv) {
-          if (savedAv.color) myColor = parseInt(String(savedAv.color).replace("#", ""), 16) || myColor;
-          if (savedAv.skin) mySkin = parseInt(String(savedAv.skin).replace("#", ""), 16) || mySkin;
-          if (savedAv.hat) myHat = savedAv.hat;
-          if (savedAv.name) myName = String(savedAv.name).slice(0, 16);
-        }
-      } catch (e) {}
-
-      function applyHatToAvatar(av, hatType) {
-        if (!av || !av.userData) return;
-        if (av.userData.hatGroup) {
-          av.remove(av.userData.hatGroup);
-          av.userData.hatGroup = null;
-        }
-        if (!hatType || hatType === "none") return;
-        const hg = new THREE.Group();
-        if (hatType === "crown") {
-          const base = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.24, 0.2, 0.16, 6),
-            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.25 })
-          );
-          base.position.y = 1.97;
-          hg.add(base);
-        } else if (hatType === "party") {
-          const cone = new THREE.Mesh(
-            new THREE.ConeGeometry(0.22, 0.44, 12),
-            new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.4 })
-          );
-          cone.position.y = 2.08;
-          const pom = new THREE.Mesh(
-            new THREE.SphereGeometry(0.06, 8, 8),
-            new THREE.MeshBasicMaterial({ color: 0xfde047 })
-          );
-          pom.position.y = 2.3;
-          hg.add(cone, pom);
-        } else if (hatType === "cap") {
-          const dome = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.23, 0.26, 0.14, 14),
-            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
-          );
-          dome.position.y = 1.92;
-          const brim = new THREE.Mesh(
-            new THREE.BoxGeometry(0.32, 0.04, 0.28),
-            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
-          );
-          brim.position.set(0, 1.87, 0.22);
-          hg.add(dome, brim);
-        } else if (hatType === "phones") {
-          const band = new THREE.Mesh(
-            new THREE.TorusGeometry(0.27, 0.03, 8, 20, Math.PI),
-            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 })
-          );
-          band.position.y = 1.72;
-          const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-          cupL.rotation.z = Math.PI / 2;
-          cupL.position.set(-0.27, 1.7, 0);
-          const cupR = cupL.clone();
-          cupR.position.x = 0.27;
-          hg.add(band, cupL, cupR);
-        }
-        av.add(hg);
-        av.userData.hatGroup = hg;
+      function getCharStorageKey() {
+        const keyPart = (currentUser && currentUser.uid) ? currentUser.uid : "guest";
+        return CHAR_STORAGE_PREFIX + keyPart;
       }
 
-      function applyLookToAvatar(av, name, colorHex, skinHex, hatType, isVipTag) {
-        if (!av || !av.userData) return;
-        av.userData.torso.material.color.setHex(colorHex);
-        av.userData.armL.material.color.setHex(colorHex);
-        av.userData.armR.material.color.setHex(colorHex);
-        av.userData.head.material.color.setHex(skinHex);
-        applyHatToAvatar(av, hatType);
-        if (av.userData.nameTag) av.remove(av.userData.nameTag);
-        const tag = makeLabelSprite(name || "Guest", isVipTag ? "rgba(190,24,93,0.88)" : "rgba(15,23,42,0.82)");
-        tag.position.y = hatType === "party" ? 2.52 : 2.32;
-        av.add(tag);
-        av.userData.nameTag = tag;
+      function loadLockedChar() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(getCharStorageKey()) || "null");
+          if (saved && saved.charId && CHAR_PRESETS[saved.charId]) {
+            myCharId = saved.charId;
+            if (saved.name) myName = String(saved.name).slice(0, 16);
+            myColor = CHAR_PRESETS[myCharId].jacket;
+            avatarLocked = true;
+            return true;
+          }
+        } catch (e) {}
+        return false;
       }
 
-      // Sync skin + hat fields with Firebase players
-      const _origSyncMyPlayer76 = syncMyPlayer;
+      // Live rotating 3D preview inside the 1-time character picker modal
+      let prevRenderer = null, prevScene = null, prevCam = null, prevModel = null, prevAnimId = null;
+      function initCharPreview() {
+        const canvas = document.getElementById("char-preview-canvas");
+        if (!canvas || prevRenderer) return;
+        try {
+          prevRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+          prevRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          prevScene = new THREE.Scene();
+          prevCam = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+          prevCam.position.set(0, 1.25, 3.65);
+          prevCam.lookAt(0, 1.05, 0);
+          const amb = new THREE.AmbientLight(0xffffff, 0.85);
+          const key = new THREE.DirectionalLight(0xfff7ed, 1.05);
+          key.position.set(2.5, 4, 3);
+          const rim = new THREE.DirectionalLight(0x93c5fd, 0.45);
+          rim.position.set(-2.5, 2, -2);
+          prevScene.add(amb, key, rim);
+          renderCharPreviewLoop();
+        } catch (e) {}
+      }
+      function setCharPreviewModel(charId) {
+        initCharPreview();
+        if (!prevScene) return;
+        if (prevModel) prevScene.remove(prevModel);
+        const preset = CHAR_PRESETS[charId] || CHAR_PRESETS.girl_yellow;
+        prevModel = buildCharacterBody(preset);
+        prevModel.position.y = 0;
+        prevScene.add(prevModel);
+        const lbl = document.getElementById("char-preview-label");
+        if (lbl) lbl.textContent = preset.label;
+      }
+      function renderCharPreviewLoop() {
+        const modal = document.getElementById("avatar-modal");
+        if (prevRenderer && prevScene && prevCam && modal && !modal.classList.contains("hidden")) {
+          const w = prevRenderer.domElement.clientWidth || 180;
+          const h = prevRenderer.domElement.clientHeight || 175;
+          if (prevRenderer.domElement.width !== w || prevRenderer.domElement.height !== h) {
+            prevRenderer.setSize(w, h, false);
+            prevCam.aspect = w / h;
+            prevCam.updateProjectionMatrix();
+          }
+          if (prevModel) {
+            prevModel.rotation.y = Math.sin(performance.now() * 0.0012) * 0.65;
+          }
+          prevRenderer.render(prevScene, prevCam);
+        }
+        prevAnimId = requestAnimationFrame(renderCharPreviewLoop);
+      }
+
+      // Override syncMyPlayer to include charId & micOn
       syncMyPlayer = function(force = false) {
         if (!db || !currentUser || soloMode) return;
         const now = Date.now();
         if (!force && now - lastSyncTs < 120) return;
         lastSyncTs = now;
+        const preset = getCharPreset(myCharId, myColor);
         db.ref(`party_rooms/${roomId}/players/${currentUser.uid}`).set({
           name: myName,
-          color: myColor,
-          skin: mySkin,
-          hat: myHat,
+          charId: preset.id,
+          color: preset.jacket,
           micOn: micActive,
           x: Number(myAvatar.position.x.toFixed(2)),
           y: Number(myAvatar.position.y.toFixed(2)),
@@ -2273,31 +2720,18 @@
         }).catch(() => {});
       };
 
-      // Update remote avatars' skin & hat whenever players snapshot arrives
       function patchRemoteLook(av, p) {
         if (!av || !p) return;
-        if (p.skin && av.userData.lastSkin !== p.skin) {
-          av.userData.head.material.color.setHex(p.skin);
-          av.userData.lastSkin = p.skin;
-        }
-        if (p.color && av.userData.lastColor !== p.color) {
-          av.userData.torso.material.color.setHex(p.color);
-          av.userData.armL.material.color.setHex(p.color);
-          av.userData.armR.material.color.setHex(p.color);
-          av.userData.lastColor = p.color;
-        }
-        const h = p.hat || "none";
-        if (av.userData.lastHat !== h) {
-          applyHatToAvatar(av, h);
-          av.userData.lastHat = h;
+        const wantedChar = p.charId && CHAR_PRESETS[p.charId] ? p.charId : getCharPreset(null, p.color).id;
+        if (av.userData.charId !== wantedChar) {
+          rebuildAvatarCharacter(av, wantedChar, p.name || "Friend", isPrivateVip);
         }
       }
 
-      // Hook remote player look updates inside roomRef players listener
-      const _prevSwitchRoom76 = switchToRoom;
+      const _prevSwitchRoom77 = switchToRoom;
       switchToRoom = function(roomKey) {
-        stopVoiceChat(); // Always disconnect old room's mic cleanly!
-        _prevSwitchRoom76(roomKey);
+        stopVoiceChat();
+        _prevSwitchRoom77(roomKey);
         if (db && currentUser && !soloMode && roomRefCurrent) {
           roomRefCurrent.child("players").on("value", snap => {
             const val = snap.val() || {};
@@ -2310,7 +2744,7 @@
         }
       };
 
-      // === 1-Time Auto Landscape Mode (Fullscreen + Orientation Lock) ===
+      // === 1-Time Auto Landscape Mode ===
       async function requestLandscapeOnce() {
         try {
           if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -2326,87 +2760,79 @@
       function updateRotateHint() {
         const btn = document.getElementById("btn-rotate-landscape");
         if (!btn) return;
-        const isPortrait = window.innerHeight > window.innerWidth;
-        btn.classList.toggle("hidden", !isPortrait);
+        btn.classList.toggle("hidden", !(window.innerHeight > window.innerWidth));
       }
       document.getElementById("btn-rotate-landscape").onclick = requestLandscapeOnce;
       window.addEventListener("resize", updateRotateHint);
       updateRotateHint();
 
-      // === Character Visual Picker Modal Controls ===
+      // === 1-Time Boy/Girl Character Picker Controls ===
       const avatarModal = document.getElementById("avatar-modal");
       const avNameInput = document.getElementById("av-name-input");
-      let selOutfitHex = "#" + myColor.toString(16).padStart(6, "0");
-      let selSkinHex = "#" + mySkin.toString(16).padStart(6, "0");
-      let selHat = myHat;
+      let selectedCharId = "girl_yellow";
 
       function openAvatarPicker() {
+        if (avatarLocked) return; // strictly 1-time!
+        selectedCharId = isPrivateVip
+          ? (currentUser && String(currentUser.email || "").toLowerCase() === "priyankacv1206@gmail.com" ? "girl_yellow" : "boy_blue")
+          : "girl_yellow";
         avNameInput.value = myName || "Guest";
         document.getElementById("avatar-room-sub").textContent = isPrivateVip
-          ? "💖 Private VIP Room — pick your look & enter in Landscape"
-          : "🎬 Public Party World — pick your look & enter in Landscape";
-        document.querySelectorAll("#av-outfit-row .swatch").forEach(s => {
-          s.classList.toggle("active", s.getAttribute("data-outfit").toLowerCase() === selOutfitHex.toLowerCase());
-        });
-        document.querySelectorAll("#av-skin-row .swatch").forEach(s => {
-          s.classList.toggle("active", s.getAttribute("data-skin").toLowerCase() === selSkinHex.toLowerCase());
-        });
-        document.querySelectorAll("#av-hat-row .opt-chip").forEach(b => {
-          b.classList.toggle("active", b.getAttribute("data-hat") === selHat);
+          ? "💖 Private VIP Room — choose your character once"
+          : "🎬 Public Party World — choose your character once";
+        document.querySelectorAll("#char-grid .char-card").forEach(c => {
+          c.classList.toggle("active", c.getAttribute("data-char") === selectedCharId);
         });
         avatarModal.classList.remove("hidden");
+        setCharPreviewModel(selectedCharId);
       }
 
-      document.querySelectorAll("#av-outfit-row .swatch").forEach(btn => {
-        btn.addEventListener("click", () => {
-          selOutfitHex = btn.getAttribute("data-outfit");
-          document.querySelectorAll("#av-outfit-row .swatch").forEach(s => s.classList.toggle("active", s === btn));
+      document.querySelectorAll("#char-grid .char-card").forEach(card => {
+        card.addEventListener("click", () => {
+          selectedCharId = card.getAttribute("data-char") || "girl_yellow";
+          document.querySelectorAll("#char-grid .char-card").forEach(c => c.classList.toggle("active", c === card));
+          setCharPreviewModel(selectedCharId);
         });
       });
-      document.querySelectorAll("#av-skin-row .swatch").forEach(btn => {
-        btn.addEventListener("click", () => {
-          selSkinHex = btn.getAttribute("data-skin");
-          document.querySelectorAll("#av-skin-row .swatch").forEach(s => s.classList.toggle("active", s === btn));
-        });
-      });
-      document.querySelectorAll("#av-hat-row .opt-chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          selHat = btn.getAttribute("data-hat") || "none";
-          document.querySelectorAll("#av-hat-row .opt-chip").forEach(b => b.classList.toggle("active", b === btn));
-        });
-      });
-
-      document.getElementById("btn-open-avatar").onclick = openAvatarPicker;
 
       document.getElementById("btn-enter-party").onclick = async () => {
         const chosenName = avNameInput.value.trim() || myName || "Guest";
         myName = chosenName.slice(0, 16);
-        myColor = parseInt(selOutfitHex.replace("#", ""), 16) || myColor;
-        mySkin = parseInt(selSkinHex.replace("#", ""), 16) || mySkin;
-        myHat = selHat;
-        avatarConfirmed = true;
+        myCharId = selectedCharId;
+        myColor = CHAR_PRESETS[myCharId].jacket;
+        avatarLocked = true;
         try {
-          localStorage.setItem(AV_STORAGE_KEY, JSON.stringify({
-            name: myName, color: selOutfitHex, skin: selSkinHex, hat: myHat
+          localStorage.setItem(getCharStorageKey(), JSON.stringify({
+            charId: myCharId,
+            name: myName,
+            lockedAt: Date.now()
           }));
         } catch (e) {}
-        applyLookToAvatar(myAvatar, myName, myColor, mySkin, myHat, isPrivateVip);
+        rebuildAvatarCharacter(myAvatar, myCharId, myName, isPrivateVip);
         avatarModal.classList.add("hidden");
+        const avBtn = document.getElementById("btn-open-avatar");
+        if (avBtn) avBtn.classList.add("hidden");
         syncMyPlayer(true);
-        // 1-time automatic landscape + fullscreen permission on user gesture!
         await requestLandscapeOnce();
-        showToast(`Welcome, ${myName}!`);
+        showToast(`Welcome, ${myName}! Character saved forever.`);
       };
 
-      // Open Character Visual Picker right after connecting (for ALL IDs!)
-      const _prevConnect76 = connectRoom;
+      const _prevConnect77 = connectRoom;
       connectRoom = function(user) {
-        _prevConnect76(user);
-        applyLookToAvatar(myAvatar, myName, myColor, mySkin, myHat, isPrivateVip);
-        if (!avatarConfirmed) {
+        _prevConnect77(user);
+        const alreadyChosen = loadLockedChar();
+        if (alreadyChosen) {
+          rebuildAvatarCharacter(myAvatar, myCharId, myName, isPrivateVip);
+          avatarModal.classList.add("hidden");
+          const avBtn = document.getElementById("btn-open-avatar");
+          if (avBtn) avBtn.classList.add("hidden");
+          syncMyPlayer(true);
+          if (localStorage.getItem(LAND_PERM_KEY) === "1") {
+            requestLandscapeOnce();
+          }
+        } else {
           openAvatarPicker();
         }
-        // Attach voice signal listener strictly on THIS room's path (private_ vs public!)
         if (db && user && !soloMode) {
           attachVoiceSignaling();
           db.ref(`party_rooms/${roomId}/players`).on("value", snap => {
@@ -2423,7 +2849,7 @@
       // === Live Mic Voice Chat (WebRTC P2P, STRICTLY SEPARATED per roomId: private_* vs public) ===
       let localMicStream = null;
       let micActive = false;
-      const peerConns = new Map(); // remoteUid -> RTCPeerConnection
+      const peerConns = new Map();
       const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
       let voiceSignalRef = null;
 
@@ -2513,7 +2939,6 @@
           syncMyPlayer(true);
           showToast(isPrivateVip ? "💖 Private VIP Mic LIVE" : "🎙️ Room Mic LIVE");
 
-          // Connect to everyone currently in THIS exact room only
           if (db && currentUser && !soloMode) {
             attachVoiceSignaling();
             const snap = await db.ref(`party_rooms/${roomId}/players`).once("value");
