@@ -146,17 +146,18 @@
     /* Floating Watch-Together Screen Player */
     .video-overlay {
       position: fixed;
-      top: max(58px, calc(env(safe-area-inset-top) + 50px));
+      top: 18%;
       left: 50%;
       transform: translateX(-50%);
-      width: min(94vw, 520px);
+      width: min(82vw, 600px);
       aspect-ratio: 16 / 9;
-      z-index: 18;
+      z-index: 14;
       background: #000;
-      border: 2px solid var(--accent);
-      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 8px;
       overflow: hidden;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 0 42px rgba(244, 114, 182, 0.35), 0 18px 48px rgba(0, 0, 0, 0.72);
+      transition: opacity 0.2s ease;
     }
     .video-overlay.hidden { display: none !important; }
     .video-overlay iframe,
@@ -673,7 +674,7 @@
     <button type="button" class="act-btn" id="btn-sit">💺 Sit</button>
     <button type="button" class="act-btn" id="btn-dance">💃 Dance</button>
     <button type="button" class="act-btn" id="btn-open-react">🎉 React</button>
-    <button type="button" class="act-btn" id="btn-open-screen">📺 Screen</button>
+    <button type="button" class="act-btn hidden" id="btn-open-screen">📺 Movie</button>
     <button type="button" class="act-btn" id="btn-open-lights">💡 Lights</button>
     <button type="button" class="act-btn" id="btn-open-game">🎲 Game</button>
     <button type="button" class="act-btn" id="btn-dj-beat">🎧 Beat</button>
@@ -1026,7 +1027,8 @@
       scene.add(tier2);
 
       // Build cozy cinema sofas
-      function addSofa(x, y, z, color) {
+      const cinemaSeatMeshes = [];
+      function addSofa(x, y, z, color, idx) {
         const g = new THREE.Group();
         const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
         const seat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 1.05), mat);
@@ -1039,9 +1041,14 @@
         armR.position.x = 0.82;
         g.add(seat, back, armL, armR);
         g.position.set(x, y, z);
+        g.userData.seatInfo = { x, y: y + 0.49, z: z - 0.12, rot: Math.PI, label: "Cinema Sofa " + (idx + 1) };
+        [seat, back, armL, armR].forEach(m => {
+          m.userData.seatInfo = g.userData.seatInfo;
+          cinemaSeatMeshes.push(m);
+        });
         scene.add(g);
       }
-      SEATS.forEach((s, i) => addSofa(s.x, s.y, s.z, i < 3 ? 0x7f1d1d : 0x581c87));
+      SEATS.forEach((s, i) => addSofa(s.x, s.y, s.z, i < 3 ? 0x7f1d1d : 0x581c87, i));
 
       // Snack / Popcorn Counter on right side
       const barCounter = new THREE.Mesh(
@@ -1521,35 +1528,49 @@
         const u = av.userData;
         if (!u) return;
         const p = u.pose || "idle";
+        const rig = u.rig;
         if (p === "walk") {
+          if (rig) rig.position.y = Math.abs(Math.sin(t * 9)) * 0.04;
+          u.legL.position.y = 0.72; u.legR.position.y = 0.72;
+          u.armL.position.y = 1.28; u.armR.position.y = 1.28;
           const swing = Math.sin(t * 9) * 0.45;
-          u.legL.rotation.x = swing;
-          u.legR.rotation.x = -swing;
-          u.armL.rotation.x = -swing * 0.8;
-          u.armR.rotation.x = swing * 0.8;
-          u.torso.position.y = 1.06 + Math.abs(Math.sin(t * 9)) * 0.04;
-          u.head.position.y = 1.66 + Math.abs(Math.sin(t * 9)) * 0.04;
+          u.legL.rotation.set(swing, 0, 0);
+          u.legR.rotation.set(-swing, 0, 0);
+          u.armL.rotation.set(-swing * 0.8, 0, 0);
+          u.armR.rotation.set(swing * 0.8, 0, 0);
+          u.torso.position.y = 1.06;
+          u.head.position.y = 1.66;
         } else if (p === "dance") {
-          u.armL.rotation.z = 2.2 + Math.sin(t * 10) * 0.5;
-          u.armR.rotation.z = -2.2 - Math.sin(t * 10) * 0.5;
-          u.torso.position.y = 1.08 + Math.abs(Math.sin(t * 8)) * 0.14;
-          u.head.position.y = 1.68 + Math.abs(Math.sin(t * 8)) * 0.14;
-          u.legL.rotation.x = Math.sin(t * 8) * 0.25;
-          u.legR.rotation.x = -Math.sin(t * 8) * 0.25;
+          if (rig) rig.position.y = Math.abs(Math.sin(t * 8)) * 0.14;
+          u.legL.position.y = 0.72; u.legR.position.y = 0.72;
+          u.armL.position.y = 1.28; u.armR.position.y = 1.28;
+          u.armL.rotation.set(0, 0, 2.2 + Math.sin(t * 10) * 0.5);
+          u.armR.rotation.set(0, 0, -2.2 - Math.sin(t * 10) * 0.5);
+          u.legL.rotation.set(Math.sin(t * 8) * 0.25, 0, 0);
+          u.legR.rotation.set(-Math.sin(t * 8) * 0.25, 0, 0);
+          u.torso.position.y = 1.06;
+          u.head.position.y = 1.66;
         } else if (p === "sit") {
-          u.armL.rotation.z = 0; u.armR.rotation.z = 0;
-          u.armL.rotation.x = 0.2; u.armR.rotation.x = 0.2;
-          u.legL.rotation.x = -1.35;
-          u.legR.rotation.x = -1.35;
-          u.torso.position.y = 0.78;
-          u.head.position.y = 1.4;
+          // Drop whole rig so hips rest cleanly right ON TOP of seat surface (no floating arms!)
+          if (rig) rig.position.y = -0.56 + Math.sin(t * 2.0) * 0.008;
+          u.torso.position.y = 1.06;
+          u.head.position.y = 1.66;
+          u.armL.position.y = 1.28; u.armR.position.y = 1.28;
+          u.armL.rotation.set(-0.48, 0, 0.1);
+          u.armR.rotation.set(-0.48, 0, -0.1);
+          u.legL.position.y = 0.72; u.legR.position.y = 0.72;
+          u.legL.rotation.set(-1.42, 0, 0);
+          u.legR.rotation.set(-1.42, 0, 0);
         } else {
+          if (rig) rig.position.y = Math.sin(t * 2.2) * 0.015;
+          u.torso.position.y = 1.06;
+          u.head.position.y = 1.66;
+          u.legL.position.y = 0.72; u.legR.position.y = 0.72;
+          u.armL.position.y = 1.28; u.armR.position.y = 1.28;
           u.armL.rotation.set(0, 0, 0);
           u.armR.rotation.set(0, 0, 0);
-          u.legL.rotation.x = 0;
-          u.legR.rotation.x = 0;
-          u.torso.position.y = 1.06 + Math.sin(t * 2.2) * 0.015;
-          u.head.position.y = 1.66 + Math.sin(t * 2.2) * 0.015;
+          u.legL.rotation.set(0, 0, 0);
+          u.legR.rotation.set(0, 0, 0);
         }
       }
 
@@ -1597,11 +1618,41 @@
         }
         const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
         if (ytMatch && ytMatch[1]) {
-          videoSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+          videoSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
         } else {
           videoSlot.innerHTML = `<video src="${url.replace(/"/g, "&quot;")}" controls autoplay playsinline></video>`;
         }
-        videoOverlay.classList.remove("hidden");
+        // Only show front-screen movie overlay while in Cinema room
+        if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
+          videoOverlay.classList.remove("hidden");
+        }
+      }
+
+      // Project the Movie Player directly over the 3D Front Cinema Screen!
+      function syncOverlayToFrontScreen() {
+        if (!activeScreenUrl || !videoOverlay || videoOverlay.classList.contains("hidden")) return;
+        if (typeof activeRoomKey !== "undefined" && activeRoomKey !== "cinema") {
+          videoOverlay.classList.add("hidden");
+          return;
+        }
+        const w = window.innerWidth, h = window.innerHeight;
+        // Project top-left and bottom-right corners of 3D bigScreen (10.6 x 5.2 centered at 0, 3.65, -7.6)
+        const tl = new THREE.Vector3(-5.3, 6.25, -7.58).project(camera);
+        const br = new THREE.Vector3(5.3, 1.05, -7.58).project(camera);
+        if (tl.z > 1 || br.z > 1) return; // behind camera
+        const x1 = (tl.x * 0.5 + 0.5) * w;
+        const y1 = (-tl.y * 0.5 + 0.5) * h;
+        const x2 = (br.x * 0.5 + 0.5) * w;
+        const y2 = (-br.y * 0.5 + 0.5) * h;
+        const scrW = Math.max(200, Math.min(w * 0.88, Math.abs(x2 - x1)));
+        const scrH = scrW * (9 / 16);
+        const cx = Math.max(scrW / 2 + 6, Math.min(w - scrW / 2 - 6, (x1 + x2) / 2));
+        const topPx = Math.max(48, Math.min(h - scrH - 68, (y1 + y2) / 2 - scrH / 2));
+        videoOverlay.style.left = `${cx}px`;
+        videoOverlay.style.top = `${topPx}px`;
+        videoOverlay.style.width = `${scrW}px`;
+        videoOverlay.style.height = `${scrH}px`;
+        videoOverlay.style.transform = "translateX(-50%)";
       }
 
       // === Touch Joystick & Camera Drag ===
@@ -1808,7 +1859,13 @@
       });
 
       document.getElementById("btn-open-react").onclick = () => openDrawer("drawer-react");
-      document.getElementById("btn-open-screen").onclick = () => openDrawer("drawer-screen");
+      document.getElementById("btn-open-screen").onclick = () => {
+        if (!isPrivateVip) {
+          showToast("Movie control is only for Special VIP IDs");
+          return;
+        }
+        openDrawer("drawer-screen");
+      };
       document.getElementById("btn-open-lights").onclick = () => openDrawer("drawer-lights");
       document.getElementById("btn-open-game").onclick = () => openDrawer("drawer-game");
       document.getElementById("btn-open-chat").onclick = () => openDrawer("drawer-chat");
@@ -1825,20 +1882,16 @@
           this.classList.remove("active");
           showToast("Standing up");
         } else {
-          // Find nearest seat
+          // Find nearest seat in the CURRENT room (works cleanly in all 5 rooms!)
+          const roomSeats = getCurrentRoomSeats();
           let bestIdx = 0, bestD = Infinity;
-          SEATS.forEach((s, i) => {
+          roomSeats.forEach((s, i) => {
             const d = Math.hypot(myAvatar.position.x - s.x, myAvatar.position.z - s.z);
             if (d < bestD) { bestD = d; bestIdx = i; }
           });
           mySeatIdx = bestIdx;
-          const seat = SEATS[bestIdx];
-          myAvatar.position.set(seat.x, seat.y, seat.z - 0.08);
-          myAvatar.rotation.y = Math.PI;
-          myPose = "sit";
-          this.classList.add("active");
-          document.getElementById("btn-dance").classList.remove("active");
-          showToast("Seated! Enjoy the show 🍿");
+          sitAtSeat(roomSeats[bestIdx]);
+          return;
         }
         myAvatar.userData.pose = myPose;
         syncMyPlayer(true);
@@ -1883,6 +1936,10 @@
 
       // Watch Together Big Screen
       document.getElementById("btn-set-screen").onclick = () => {
+        if (!isPrivateVip) {
+          showToast("Only Special VIP IDs can connect a movie");
+          return;
+        }
         const url = document.getElementById("screen-url-input").value.trim();
         if (!url) return;
         embedVideoUrl(url);
@@ -1896,6 +1953,7 @@
         else showToast("Paste a YouTube or MP4 link first");
       };
       document.getElementById("btn-clear-screen").onclick = () => {
+        if (!isPrivateVip) return;
         embedVideoUrl("");
         document.getElementById("screen-url-input").value = "";
         if (db && currentUser && !soloMode) {
@@ -2130,6 +2188,7 @@
         }
 
         renderer.render(scene, camera);
+        syncOverlayToFrontScreen();
       }
 
       window.addEventListener("resize", () => {
@@ -2166,6 +2225,8 @@
       let flameMeshes = [];
       let emberPoints = null;
       let arcadeStrips = [];
+      let decorSeatMeshes = [];
+      let decorSeatInfos = [];
 
       function clearRoomDecor() {
         while (roomDecorGroup.children.length > 0) {
@@ -2175,6 +2236,52 @@
         flameMeshes = [];
         emberPoints = null;
         arcadeStrips = [];
+        decorSeatMeshes = [];
+        decorSeatInfos = [];
+      }
+
+      function getCurrentRoomSeats() {
+        if (activeRoomKey === "cinema") {
+          return SEATS.map((s, i) => ({ x: s.x, y: s.y + 0.49, z: s.z - 0.12, rot: Math.PI, label: "Cinema Sofa " + (i + 1) }));
+        }
+        return decorSeatInfos;
+      }
+
+      function getTappableSeatMeshes() {
+        if (activeRoomKey === "cinema") return cinemaSeatMeshes;
+        return decorSeatMeshes;
+      }
+
+      function sitAtSeat(info) {
+        if (!info) return;
+        myAvatar.position.set(info.x, info.y, info.z);
+        myAvatar.rotation.y = info.rot;
+        myPose = "sit";
+        myAvatar.userData.pose = "sit";
+        const sb = document.getElementById("btn-sit");
+        if (sb) sb.classList.add("active");
+        const dbBtn = document.getElementById("btn-dance");
+        if (dbBtn) dbBtn.classList.remove("active");
+        syncMyPlayer(true);
+        showToast(`Seated on ${info.label || "seat"}! Tap again or walk to stand`);
+      }
+
+      function addDecorBench(x, z, rotY, color, label) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65 });
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.42, 0.85), mat);
+        seat.position.set(0, 0.28, 0);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 0.18), mat);
+        back.position.set(0, 0.62, -0.35);
+        g.add(seat, back);
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        const info = { x, y: 0.49, z, rot: rotY, label };
+        seat.userData.seatInfo = info;
+        back.userData.seatInfo = info;
+        decorSeatMeshes.push(seat, back);
+        decorSeatInfos.push(info);
+        roomDecorGroup.add(g);
       }
 
       function addStarsAndMoon(g) {
@@ -2258,6 +2365,10 @@
         );
         neonSign.position.set(0, 5.1, -6.2);
         roomDecorGroup.add(neonSign);
+
+        // Tappable arcade lounge benches facing the cabinets
+        addDecorBench(-3.2, 2.2, Math.PI, 0x3b0764, "Arcade Bench 1");
+        addDecorBench(3.2, 2.2, Math.PI, 0x1e3a8a, "Arcade Bench 2");
       }
 
       function buildDiscoRoom() {
@@ -2302,6 +2413,10 @@
         const lw = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), wm);
         lw.position.set(-9, 4, 1); lw.rotation.y = Math.PI / 2; roomDecorGroup.add(lw);
         const rw = lw.clone(); rw.position.x = 9; rw.rotation.y = -Math.PI / 2; roomDecorGroup.add(rw);
+
+        // Tappable VIP club booths facing the dance floor
+        addDecorBench(-6.2, -0.5, Math.PI / 2, 0x831843, "VIP Booth Left");
+        addDecorBench(6.2, -0.5, -Math.PI / 2, 0x4c1d95, "VIP Booth Right");
       }
 
       function buildCampfireRoom() {
@@ -2366,13 +2481,21 @@
         emberPoints = new THREE.Points(eGeo, new THREE.PointsMaterial({ color: 0xfde047, size: 0.12, transparent: true, opacity: 0.9 }));
         roomDecorGroup.add(emberPoints);
 
-        // Circle of seating logs
+        // Circle of tappable seating logs (facing inward toward campfire!)
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2 + 0.3;
+          const lx = Math.cos(a) * 3.8;
+          const lz = Math.sin(a) * 3.8 - 1.5;
           const seatLog = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.7, 10), logMat);
           seatLog.rotation.z = Math.PI / 2;
           seatLog.rotation.y = -a + Math.PI / 2;
-          seatLog.position.set(Math.cos(a) * 3.8, 0.28, Math.sin(a) * 3.8 - 1.5);
+          seatLog.position.set(lx, 0.28, lz);
+          // Face exact center of campfire (0, -1.5)
+          const faceRot = Math.atan2(-lx, -1.5 - lz);
+          const info = { x: lx, y: 0.56, z: lz, rot: faceRot, label: "Campfire Log " + (i + 1) };
+          seatLog.userData.seatInfo = info;
+          decorSeatMeshes.push(seatLog);
+          decorSeatInfos.push(info);
           roomDecorGroup.add(seatLog);
         }
 
@@ -2441,6 +2564,12 @@
         );
         cTbl.position.set(0, 0.22, -1.5);
         roomDecorGroup.add(cTbl);
+
+        // Tappable Rooftop Sky Lounge sofas facing coffee table & view
+        addDecorBench(0, 1.2, Math.PI, 0x334155, "Rooftop Sofa");
+        addDecorBench(-3.2, -1.5, Math.PI / 2, 0x475569, "Sky Lounge Left");
+        addDecorBench(3.2, -1.5, -Math.PI / 2, 0x475569, "Sky Lounge Right");
+        addDecorBench(0, -4.4, 0, 0x1e293b, "City View Bench");
       }
 
       function applyRoomVisuals(roomKey) {
@@ -2971,6 +3100,71 @@
         if (bin) bin.innerHTML = "";
         syncMyPlayer(true);
       }
+
+      // === v78: Tap directly on 3D Seats to Sit, Auto-Landscape on Every Open & VIP-Only Movie Control ===
+      const seatRaycaster = new THREE.Raycaster();
+      const seatPointer = new THREE.Vector2();
+      let tapStartX = 0, tapStartY = 0;
+      canvas.addEventListener("pointerdown", e => {
+        tapStartX = e.clientX;
+        tapStartY = e.clientY;
+      });
+      canvas.addEventListener("pointerup", e => {
+        // Ignore camera drag swipes
+        if (Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY) > 12) return;
+        const rect = canvas.getBoundingClientRect();
+        seatPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        seatPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        seatRaycaster.setFromCamera(seatPointer, camera);
+        const hits = seatRaycaster.intersectObjects(getTappableSeatMeshes(), false);
+        if (hits.length > 0 && hits[0].object.userData.seatInfo) {
+          sitAtSeat(hits[0].object.userData.seatInfo);
+        }
+      });
+
+      // Always try going Landscape automatically whenever Party Room opens!
+      async function autoLandscapeOnOpen() {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen().catch(() => {});
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape").catch(() => {});
+          }
+        } catch (e) {}
+        updateRotateHint();
+      }
+      // Run immediately on open + on first user tap if Android Chrome requires a gesture
+      autoLandscapeOnOpen();
+      const firstGestureLand = () => {
+        if (window.innerHeight > window.innerWidth) {
+          autoLandscapeOnOpen();
+        }
+      };
+      window.addEventListener("pointerdown", firstGestureLand, { once: true, capture: true });
+
+      // Update Movie button visibility & Special VIP Room styling on every connect / room switch
+      function applyVipMovieAndRoomUI() {
+        const scrBtn = document.getElementById("btn-open-screen");
+        if (scrBtn) {
+          scrBtn.classList.toggle("hidden", !isPrivateVip || activeRoomKey !== "cinema");
+        }
+        const def = ROOM_DEFS[activeRoomKey] || ROOM_DEFS.cinema;
+        hudRoomName.textContent = isPrivateVip
+          ? `💖 VIP ${def.icon} ${def.title}`
+          : `${def.icon} ${def.title}`;
+      }
+      const _prevConnect78 = connectRoom;
+      connectRoom = function(user) {
+        _prevConnect78(user);
+        applyVipMovieAndRoomUI();
+        autoLandscapeOnOpen();
+      };
+      const _prevSwitch78 = switchToRoom;
+      switchToRoom = function(roomKey) {
+        _prevSwitch78(roomKey);
+        applyVipMovieAndRoomUI();
+      };
 
       document.getElementById("btn-mic").onclick = toggleLiveMic;
       window.addEventListener("beforeunload", stopVoiceChat);
