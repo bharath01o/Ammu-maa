@@ -10474,12 +10474,14 @@ function initPartyRoomV72() {
     if (opener) {
       try {
         const isNorm = document.body.classList.contains("normal-user-mode");
+        const fbUser = (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser : null;
         localStorage.setItem("ammu_party_handoff_v74", JSON.stringify({
           isSpecial: !isNorm,
+          email: (fbUser && fbUser.email) ? String(fbUser.email).toLowerCase() : "",
           ts: Date.now()
         }));
       } catch (err) {}
-      window.location.href = "party-room.html?v=80";
+      window.location.href = "party-room.html?v=81";
     }
   });
 
