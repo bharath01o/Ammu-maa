@@ -654,7 +654,10 @@
       <span class="hud-room-name" id="hud-room-name">🎬 3D Cinema Room</span>
       <span class="hud-room-meta" id="hud-room-meta">Connecting…</span>
     </div>
-    <button type="button" class="hud-pill" id="btn-cam-toggle">🎥 View</button>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" class="hud-pill hidden" id="btn-top-movie" style="background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border-color:transparent;font-weight:800;">📺 Add Movie</button>
+      <button type="button" class="hud-pill" id="btn-cam-toggle">🎥 View</button>
+    </div>
   </header>
 
   <!-- Synced Big Screen Video Player Overlay -->
@@ -671,10 +674,10 @@
   <!-- Bottom Action Bar -->
   <nav class="hud-bottom" aria-label="Room controls">
     <button type="button" class="act-btn active" id="btn-open-rooms">🚪 Rooms</button>
+    <button type="button" class="act-btn hidden" id="btn-open-screen" style="background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border-color:transparent;font-weight:800;">📺 Add Movie</button>
     <button type="button" class="act-btn" id="btn-sit">💺 Sit</button>
     <button type="button" class="act-btn" id="btn-dance">💃 Dance</button>
     <button type="button" class="act-btn" id="btn-open-react">🎉 React</button>
-    <button type="button" class="act-btn hidden" id="btn-open-screen">📺 Movie</button>
     <button type="button" class="act-btn" id="btn-open-lights">💡 Lights</button>
     <button type="button" class="act-btn" id="btn-open-game">🎲 Game</button>
     <button type="button" class="act-btn" id="btn-dj-beat">🎧 Beat</button>
@@ -716,20 +719,22 @@
     </div>
   </div>
 
-  <!-- Screen / Watch Together Drawer -->
+  <!-- Screen / Watch Together Drawer (VIP Special IDs Only) -->
   <div class="drawer hidden" id="drawer-screen">
     <div class="drawer-head">
-      <h3 class="drawer-title">📺 Watch Together Big Screen</h3>
+      <h3 class="drawer-title">💖 Private VIP Cinema Screen</h3>
       <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
     </div>
-    <p style="margin:0;font-size:0.78rem;color:var(--muted);">Paste a YouTube link or MP4 video URL to play for everyone in this room.</p>
+    <p style="margin:0;font-size:0.78rem;color:var(--muted);">Either of you (Ammu or Me) can add a movie — both watch the exact same movie in sync on the front screen.</p>
+    <div id="screen-now-playing" style="margin:8px 0 6px;font-size:0.74rem;font-weight:700;color:#f9a8d4;display:none;"></div>
     <div class="drawer-input-row">
-      <input type="url" class="drawer-input" id="screen-url-input" placeholder="https://youtube.com/watch?v=... or .mp4" />
+      <input type="url" class="drawer-input" id="screen-url-input" placeholder="Paste YouTube link or direct .mp4 URL…" />
       <button type="button" class="drawer-send" id="btn-set-screen">Play</button>
     </div>
     <div class="chip-grid">
-      <button type="button" class="opt-chip" id="btn-show-screen">Show Player</button>
-      <button type="button" class="opt-chip" id="btn-clear-screen">Stop Screen</button>
+      <button type="button" class="opt-chip" id="btn-show-screen">Show on Screen</button>
+      <button type="button" class="opt-chip" id="btn-sync-screen">↺ Sync Time</button>
+      <button type="button" class="opt-chip" id="btn-clear-screen">Stop Movie</button>
     </div>
   </div>
 
@@ -973,7 +978,7 @@
         sCtx.fillStyle = "#ffffff";
         sCtx.textAlign = "center";
         sCtx.font = "bold 56px Georgia, serif";
-        sCtx.fillText(isPrivateVip ? "PRIVATE VIP CINEMA" : "THE PARTY CINEMA", 512, 230);
+        sCtx.fillText(isPrivateVip ? "💖 PRIVATE VIP CINEMA · TAP TO ADD MOVIE" : "THE PARTY CINEMA", 512, 230);
         sCtx.font = "28px system-ui, sans-serif";
         sCtx.fillStyle = "rgba(255,255,255,0.88)";
         sCtx.fillText(
@@ -1609,22 +1614,69 @@
         setTimeout(() => el.remove(), 2500);
       }
 
-      function embedVideoUrl(url) {
+      let activeScreenMeta = null;
+
+      function embedVideoUrl(url, startOffsetSec = 0) {
         activeScreenUrl = url || "";
+        const np = document.getElementById("screen-now-playing");
         if (!url) {
           videoSlot.innerHTML = "";
           videoOverlay.classList.add("hidden");
+          activeScreenMeta = null;
+          if (np) { np.style.display = "none"; np.textContent = ""; }
           return;
         }
+        const safeStart = Math.max(0, Math.floor(Number(startOffsetSec) || 0));
         const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
         if (ytMatch && ytMatch[1]) {
-          videoSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+          const startParam = safeStart > 2 ? `&start=${safeStart}` : "";
+          videoSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1${startParam}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
         } else {
-          videoSlot.innerHTML = `<video src="${url.replace(/"/g, "&quot;")}" controls autoplay playsinline></video>`;
+          videoSlot.innerHTML = `<video id="synced-mp4-player" src="${url.replace(/"/g, "&quot;")}" controls autoplay playsinline></video>`;
+          if (safeStart > 2) {
+            const vid = document.getElementById("synced-mp4-player");
+            if (vid) {
+              vid.addEventListener("loadedmetadata", () => {
+                try {
+                  if (safeStart < (vid.duration || Infinity)) vid.currentTime = safeStart;
+                } catch (e) {}
+              }, { once: true });
+            }
+          }
         }
-        // Only show front-screen movie overlay while in Cinema room
         if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
           videoOverlay.classList.remove("hidden");
+        }
+      }
+
+      function applyIncomingScreenSync(sc, forceReload = false) {
+        const inp = document.getElementById("screen-url-input");
+        const np = document.getElementById("screen-now-playing");
+        if (!sc || !sc.url) {
+          if (activeScreenUrl) embedVideoUrl("");
+          if (inp) inp.value = "";
+          return;
+        }
+        if (inp) inp.value = sc.url;
+        const prevUrl = activeScreenMeta && activeScreenMeta.url;
+        const prevTs = activeScreenMeta && activeScreenMeta.ts;
+        activeScreenMeta = sc;
+        const byName = sc.by || "Partner";
+        if (np) {
+          np.style.display = "block";
+          np.textContent = `🎬 Playing now · Added by ${byName}`;
+        }
+        const isSameStream = !forceReload && prevUrl === sc.url && prevTs === sc.ts;
+        if (isSameStream) {
+          if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
+            videoOverlay.classList.remove("hidden");
+          }
+          return;
+        }
+        const offsetSec = sc.ts ? Math.max(0, Math.floor((Date.now() - sc.ts) / 1000)) : 0;
+        embedVideoUrl(sc.url, offsetSec);
+        if (sc.by && sc.by !== myName && !forceReload) {
+          showToast(`🎬 ${sc.by} put a movie on screen!`);
         }
       }
 
@@ -1789,15 +1841,9 @@
           if (m && ROOM_MOODS[m]) applyMood(m);
         });
 
-        // Big screen sync
+        // Big screen sync (both Special IDs see the exact same movie in sync!)
         roomRef.child("screen").on("value", snap => {
-          const sc = snap.val();
-          if (sc && sc.url) {
-            document.getElementById("screen-url-input").value = sc.url;
-            embedVideoUrl(sc.url);
-          } else {
-            embedVideoUrl("");
-          }
+          applyIncomingScreenSync(snap.val(), false);
         });
 
         // Live reactions sync
@@ -1941,12 +1987,25 @@
           return;
         }
         const url = document.getElementById("screen-url-input").value.trim();
-        if (!url) return;
-        embedVideoUrl(url);
-        if (db && currentUser && !soloMode) {
-          db.ref(`party_rooms/${roomId}/screen`).set({ url, by: myName, ts: Date.now() }).catch(() => {});
+        if (!url) {
+          showToast("Paste a YouTube or MP4 link first");
+          return;
         }
+        const payload = { url, by: myName || "VIP", ts: Date.now() };
+        applyIncomingScreenSync(payload, true);
+        if (db && currentUser && !soloMode) {
+          db.ref(`party_rooms/${roomId}/screen`).set(payload).catch(() => {});
+        }
+        showToast("🎬 Movie connected on screen for both of you!");
         drawers.forEach(d => d.classList.add("hidden"));
+      };
+      document.getElementById("btn-sync-screen").onclick = () => {
+        if (activeScreenMeta && activeScreenMeta.url) {
+          applyIncomingScreenSync(activeScreenMeta, true);
+          showToast("↺ Synced to exact movie timestamp");
+        } else {
+          showToast("No movie playing yet");
+        }
       };
       document.getElementById("btn-show-screen").onclick = () => {
         if (activeScreenUrl) videoOverlay.classList.remove("hidden");
@@ -2667,11 +2726,7 @@
             if (m && ROOM_MOODS[m] && activeRoomKey === "cinema") applyMood(m);
           });
           roomRefCurrent.child("screen").on("value", snap => {
-            const sc = snap.val();
-            if (sc && sc.url) {
-              document.getElementById("screen-url-input").value = sc.url;
-              embedVideoUrl(sc.url);
-            }
+            applyIncomingScreenSync(snap.val(), false);
           });
           roomRefCurrent.child("reactions").orderByChild("ts").limitToLast(10).on("child_added", snap => {
             const r = snap.val();
@@ -3119,6 +3174,14 @@
         const hits = seatRaycaster.intersectObjects(getTappableSeatMeshes(), false);
         if (hits.length > 0 && hits[0].object.userData.seatInfo) {
           sitAtSeat(hits[0].object.userData.seatInfo);
+          return;
+        }
+        // Special IDs can also tap the front 3D Cinema screen directly to Add Movie
+        if (isPrivateVip && activeRoomKey === "cinema" && typeof bigScreen !== "undefined") {
+          const scrHits = seatRaycaster.intersectObject(bigScreen, false);
+          if (scrHits.length > 0) {
+            openDrawer("drawer-screen");
+          }
         }
       });
 
@@ -3144,16 +3207,44 @@
       window.addEventListener("pointerdown", firstGestureLand, { once: true, capture: true });
 
       // Update Movie button visibility & Special VIP Room styling on every connect / room switch
-      function applyVipMovieAndRoomUI() {
-        const scrBtn = document.getElementById("btn-open-screen");
-        if (scrBtn) {
-          scrBtn.classList.toggle("hidden", !isPrivateVip || activeRoomKey !== "cinema");
+      function hasVipAccessNow() {
+        if (isPrivateVip) return true;
+        if (currentUser && currentUser.email && SPECIAL_EMAILS.has(String(currentUser.email).toLowerCase())) {
+          isPrivateVip = true;
+          return true;
         }
+        if (handoff && handoff.email && SPECIAL_EMAILS.has(String(handoff.email).toLowerCase())) {
+          isPrivateVip = true;
+          return true;
+        }
+        return false;
+      }
+
+      function applyVipMovieAndRoomUI() {
+        const vip = hasVipAccessNow();
+        const showMovieBtn = vip && activeRoomKey === "cinema";
+        const scrBtn = document.getElementById("btn-open-screen");
+        const topBtn = document.getElementById("btn-top-movie");
+        if (scrBtn) scrBtn.classList.toggle("hidden", !showMovieBtn);
+        if (topBtn) topBtn.classList.toggle("hidden", !showMovieBtn);
         const def = ROOM_DEFS[activeRoomKey] || ROOM_DEFS.cinema;
-        hudRoomName.textContent = isPrivateVip
+        hudRoomName.textContent = vip
           ? `💖 VIP ${def.icon} ${def.title}`
           : `${def.icon} ${def.title}`;
       }
+
+      const topMovieBtn = document.getElementById("btn-top-movie");
+      if (topMovieBtn) {
+        topMovieBtn.onclick = () => {
+          if (!hasVipAccessNow()) {
+            showToast("Movie control is only for Special VIP IDs");
+            return;
+          }
+          openDrawer("drawer-screen");
+        };
+      }
+      // Run immediately on load so Special IDs see Add Movie right away (even before auth resolves!)
+      applyVipMovieAndRoomUI();
       const _prevConnect78 = connectRoom;
       connectRoom = function(user) {
         _prevConnect78(user);
