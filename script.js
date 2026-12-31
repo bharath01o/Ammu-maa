@@ -10282,3 +10282,322 @@ openNewsReader = async function(storyId) {
     renderCleanFallback();
   }
 };
+
+
+/* === The Party Room Dedicated Page Logic (v72, ALL IDs) === */
+const PARTY_PROMPTS = [
+  "Would you rather host a rooftop DJ night or a beach bonfire party?",
+  "Quick dare: Name your top 3 hype songs in under 10 seconds!",
+  "If you could teleport anywhere right now for a party, where are we going?",
+  "Drop the funniest memory from this past year!",
+  "Would you rather have unlimited free snacks or unlimited concert tickets?",
+  "What's the one song that instantly makes everyone get up and dance?",
+  "Pick a midnight snack for the crew: Pizza, Biryani, Maggi, or Ice Cream?",
+  "Make a 1-line toast for the best year ahead!"
+];
+const PARTY_WALL_KEY = "ammu_party_wall_v72";
+let partyFxParticles = [];
+let partyFxRaf = null;
+let partyAudioCtx = null;
+let partyBeatTimer = null;
+let partyPromptIdx = 0;
+
+function getPartyAudioCtx() {
+  if (!partyAudioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    partyAudioCtx = new AC();
+  }
+  if (partyAudioCtx && partyAudioCtx.state === "suspended") {
+    partyAudioCtx.resume().catch(() => {});
+  }
+  return partyAudioCtx;
+}
+
+function playPartySound(kind) {
+  const ctx = getPartyAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (kind === "kick") {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(140, now);
+    o.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    g.gain.setValueAtTime(0.45, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now); o.stop(now + 0.2);
+  } else if (kind === "clap") {
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.03));
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.28, now);
+    src.connect(g); g.connect(ctx.destination);
+    src.start(now);
+  } else if (kind === "chime") {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f, now + idx * 0.05);
+      g.gain.setValueAtTime(0.14, now + idx * 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + idx * 0.05); o.stop(now + idx * 0.05 + 0.36);
+    });
+  } else if (kind === "horn") {
+    [392, 493.88, 587.33].forEach(f => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.36);
+    });
+  }
+}
+
+function resizePartyCanvas() {
+  const cv = document.getElementById("party-fx-canvas");
+  if (!cv) return;
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+}
+
+function spawnPartyBurst(x, y, mode = "confetti") {
+  resizePartyCanvas();
+  const colors = ["#fde047", "#f472b6", "#38bdf8", "#a78bfa", "#34d399", "#fb7185", "#ffffff"];
+  const count = mode === "fireworks" ? 48 : 38;
+  for (let i = 0; i < count; i++) {
+    const angle = mode === "fireworks"
+      ? (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2
+      : -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+    const speed = mode === "fireworks" ? 2.5 + Math.random() * 5.2 : 3.5 + Math.random() * 6.5;
+    partyFxParticles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: mode === "fireworks" ? 3 + Math.random() * 3 : 5 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 1,
+      gravity: mode === "fireworks" ? 0.08 : 0.16,
+      rot: Math.random() * 6.28,
+      vr: (Math.random() - 0.5) * 0.22,
+      round: mode === "fireworks"
+    });
+  }
+  if (!partyFxRaf) animatePartyFx();
+}
+
+function animatePartyFx() {
+  const cv = document.getElementById("party-fx-canvas");
+  if (!cv) { partyFxRaf = null; return; }
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  partyFxParticles = partyFxParticles.filter(p => p.alpha > 0.03 && p.y < cv.height + 40);
+  for (const p of partyFxParticles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.alpha -= 0.014;
+    p.rot += p.vr;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    if (p.round) {
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+    }
+    ctx.restore();
+  }
+  if (partyFxParticles.length) {
+    partyFxRaf = requestAnimationFrame(animatePartyFx);
+  } else {
+    partyFxRaf = null;
+  }
+}
+
+function renderPartyWall() {
+  const list = document.getElementById("party-wall-list");
+  if (!list) return;
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem(PARTY_WALL_KEY) || "[]") || []; } catch (e) {}
+  if (!items.length) {
+    list.innerHTML = `<div class="party-wall-item">No shoutouts yet — drop the first party cheer! 🥂</div>`;
+    return;
+  }
+  list.innerHTML = items.slice(0, 15).map(it =>
+    `<div class="party-wall-item">${escapeHtmlSafe(it.text)}<span class="party-wall-time">${escapeHtmlSafe(it.time || "")}</span></div>`
+  ).join("");
+}
+
+function openPartyRoomPage(pushState = true) {
+  const page = document.getElementById("party-room-page");
+  if (!page) return;
+  page.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  if (pushState && location.hash !== "#party-room") {
+    try { history.pushState({ partyRoom: true }, "", "#party-room"); } catch (e) {}
+  }
+  renderPartyWall();
+  setTimeout(() => spawnPartyBurst(window.innerWidth / 2, window.innerHeight * 0.35, "confetti"), 120);
+}
+
+function closePartyRoomPage(fromPopState = false) {
+  const page = document.getElementById("party-room-page");
+  if (!page || page.classList.contains("hidden")) return;
+  page.classList.add("hidden");
+  document.body.style.overflow = "";
+  if (partyBeatTimer) {
+    clearInterval(partyBeatTimer);
+    partyBeatTimer = null;
+    const lb = document.getElementById("party-loop-btn");
+    if (lb) { lb.classList.remove("active"); lb.textContent = "▶ Auto Beat"; }
+  }
+  if (!fromPopState && location.hash === "#party-room") {
+    try { history.back(); } catch (e) { location.hash = ""; }
+  }
+}
+
+function initPartyRoomV72() {
+  document.addEventListener("click", (e) => {
+    const opener = e.target.closest && e.target.closest("[data-open-party]");
+    if (opener) {
+      window.location.href = "party-room.html?v=73";
+    }
+  });
+
+  const backBtn = document.getElementById("party-back-btn");
+  if (backBtn) backBtn.addEventListener("click", () => closePartyRoomPage(false));
+
+  const musicBtn = document.getElementById("party-open-music-btn");
+  if (musicBtn) {
+    musicBtn.addEventListener("click", () => {
+      closePartyRoomPage(false);
+      const trigger = document.getElementById("open-songs-btn") || document.getElementById("nw-open-songs-btn") || document.querySelector("[data-open-songs]");
+      if (trigger) trigger.click();
+    });
+  }
+
+  const confBtn = document.getElementById("party-confetti-btn");
+  if (confBtn) confBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    spawnPartyBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, "confetti");
+    playPartySound("chime");
+  });
+
+  const fwBtn = document.getElementById("party-fireworks-btn");
+  if (fwBtn) fwBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    spawnPartyBurst(window.innerWidth * 0.3, window.innerHeight * 0.28, "fireworks");
+    setTimeout(() => spawnPartyBurst(window.innerWidth * 0.72, window.innerHeight * 0.32, "fireworks"), 220);
+    playPartySound("horn");
+  });
+
+  const stage = document.getElementById("party-stage-tap");
+  if (stage) stage.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    spawnPartyBurst(e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 3, "fireworks");
+  });
+
+  const vibeRow = document.getElementById("party-vibe-row");
+  if (vibeRow) {
+    vibeRow.querySelectorAll(".party-vibe-chip").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const vibe = btn.getAttribute("data-pvibe") || "neon";
+        const page = document.getElementById("party-room-page");
+        if (page) page.setAttribute("data-party-theme", vibe);
+        vibeRow.querySelectorAll(".party-vibe-chip").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+  }
+
+  document.querySelectorAll(".party-pad").forEach(pad => {
+    pad.addEventListener("click", () => {
+      playPartySound(pad.getAttribute("data-sound"));
+      spawnPartyBurst(window.innerWidth * (0.25 + Math.random() * 0.5), window.innerHeight * 0.55, "confetti");
+    });
+  });
+
+  const loopBtn = document.getElementById("party-loop-btn");
+  if (loopBtn) {
+    loopBtn.addEventListener("click", () => {
+      if (partyBeatTimer) {
+        clearInterval(partyBeatTimer);
+        partyBeatTimer = null;
+        loopBtn.classList.remove("active");
+        loopBtn.textContent = "▶ Auto Beat";
+      } else {
+        let step = 0;
+        loopBtn.classList.add("active");
+        loopBtn.textContent = "■ Stop Beat";
+        partyBeatTimer = setInterval(() => {
+          playPartySound(step % 2 === 0 ? "kick" : "clap");
+          step++;
+        }, 420);
+      }
+    });
+  }
+
+  const promptEl = document.getElementById("party-prompt-text");
+  const nextPromptBtn = document.getElementById("party-next-prompt-btn");
+  if (promptEl) promptEl.textContent = PARTY_PROMPTS[0];
+  if (nextPromptBtn && promptEl) {
+    nextPromptBtn.addEventListener("click", () => {
+      partyPromptIdx = (partyPromptIdx + 1) % PARTY_PROMPTS.length;
+      promptEl.textContent = PARTY_PROMPTS[partyPromptIdx];
+    });
+  }
+
+  const wallForm = document.getElementById("party-wall-form");
+  const wallInput = document.getElementById("party-wall-input");
+  const clearWall = document.getElementById("party-clear-wall-btn");
+  if (wallForm && wallInput) {
+    wallForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const txt = wallInput.value.trim();
+      if (!txt) return;
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem(PARTY_WALL_KEY) || "[]") || []; } catch (err) {}
+      items.unshift({
+        text: txt,
+        time: new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+      });
+      try { localStorage.setItem(PARTY_WALL_KEY, JSON.stringify(items.slice(0, 20))); } catch (err) {}
+      wallInput.value = "";
+      renderPartyWall();
+      spawnPartyBurst(window.innerWidth / 2, window.innerHeight * 0.65, "confetti");
+    });
+  }
+  if (clearWall) {
+    clearWall.addEventListener("click", () => {
+      try { localStorage.removeItem(PARTY_WALL_KEY); } catch (err) {}
+      renderPartyWall();
+    });
+  }
+
+  window.addEventListener("popstate", () => {
+    if (location.hash === "#party-room") openPartyRoomPage(false);
+    else closePartyRoomPage(true);
+  });
+
+  if (location.hash === "#party-room") {
+    openPartyRoomPage(false);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initPartyRoomV72);
+} else {
+  initPartyRoomV72();
+}
