@@ -393,12 +393,147 @@
       transition: opacity 0.25s ease;
     }
     .hint-toast.show { opacity: 1; }
+  
+    /* Character Visual Picker Modal (v76) */
+    .avatar-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(5, 9, 20, 0.84);
+      backdrop-filter: blur(10px);
+    }
+    .avatar-modal.hidden { display: none !important; }
+    .avatar-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px;
+      padding: 18px 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .avatar-card h2 {
+      margin: 0 0 4px;
+      font-family: Georgia, serif;
+      font-size: 1.2rem;
+      text-align: center;
+    }
+    .avatar-sub {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .av-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin: 10px 0 6px;
+    }
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 3px var(--accent);
+      transform: scale(1.08);
+    }
+    .act-btn.mic-live {
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      color: #052e16 !important;
+      border-color: transparent !important;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.65);
+      animation: micPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 22px rgba(52, 211, 153, 0.95); }
+    }
+    .rotate-pill {
+      position: fixed;
+      top: max(54px, calc(env(safe-area-inset-top) + 46px));
+      right: 10px;
+      z-index: 26;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fde68a;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .rotate-pill.hidden { display: none !important; }
+
   </style>
 </head>
 <body>
   <canvas id="scene-canvas"></canvas>
   <div class="fx-layer" id="fx-layer"></div>
   <div class="hint-toast" id="hint-toast"></div>
+
+
+  <!-- Character Visual Picker Modal (v76, ALL IDs) -->
+  <div class="avatar-modal hidden" id="avatar-modal" role="dialog" aria-modal="true" aria-label="Choose your character">
+    <div class="avatar-card">
+      <h2>🧑 Choose Your Character</h2>
+      <p class="avatar-sub" id="avatar-room-sub">Pick your look &amp; enter in Landscape mode</p>
+      <div class="av-label">Display Name</div>
+      <input type="text" class="drawer-input" id="av-name-input" maxlength="16" placeholder="Your name…" style="width:100%;" />
+
+      <div class="av-label">Outfit Color</div>
+      <div class="swatch-row" id="av-outfit-row">
+        <button type="button" class="swatch active" data-outfit="#38bdf8" style="background:#38bdf8" aria-label="Sky"></button>
+        <button type="button" class="swatch" data-outfit="#f472b6" style="background:#f472b6" aria-label="Rose"></button>
+        <button type="button" class="swatch" data-outfit="#34d399" style="background:#34d399" aria-label="Emerald"></button>
+        <button type="button" class="swatch" data-outfit="#fbbf24" style="background:#fbbf24" aria-label="Gold"></button>
+        <button type="button" class="swatch" data-outfit="#a78bfa" style="background:#a78bfa" aria-label="Violet"></button>
+        <button type="button" class="swatch" data-outfit="#fb7185" style="background:#fb7185" aria-label="Coral"></button>
+        <button type="button" class="swatch" data-outfit="#ef4444" style="background:#ef4444" aria-label="Crimson"></button>
+      </div>
+
+      <div class="av-label">Skin Tone</div>
+      <div class="swatch-row" id="av-skin-row">
+        <button type="button" class="swatch active" data-skin="#fcd5b5" style="background:#fcd5b5" aria-label="Warm"></button>
+        <button type="button" class="swatch" data-skin="#ffe0c8" style="background:#ffe0c8" aria-label="Light"></button>
+        <button type="button" class="swatch" data-skin="#e8b892" style="background:#e8b892" aria-label="Honey"></button>
+        <button type="button" class="swatch" data-skin="#c68642" style="background:#c68642" aria-label="Bronze"></button>
+        <button type="button" class="swatch" data-skin="#8d5524" style="background:#8d5524" aria-label="Deep"></button>
+      </div>
+
+      <div class="av-label">Accessory / Hat</div>
+      <div class="chip-grid" id="av-hat-row">
+        <button type="button" class="opt-chip active" data-hat="none">None</button>
+        <button type="button" class="opt-chip" data-hat="crown">👑 Crown</button>
+        <button type="button" class="opt-chip" data-hat="party">🎉 Party Hat</button>
+        <button type="button" class="opt-chip" data-hat="cap">🧢 Cap</button>
+        <button type="button" class="opt-chip" data-hat="phones">🎧 Headphones</button>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:8px;">
+        <button type="button" class="gate-btn gate-btn-primary" id="btn-enter-party" style="margin:0;">Enter Room (Landscape) →</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="rotate-pill hidden" id="btn-rotate-landscape">↻ Landscape</button>
+  <div id="remote-audio-bin" style="display:none;" aria-hidden="true"></div>
 
   <!-- Sign-in Gate -->
   <div class="gate-overlay hidden" id="gate-overlay">
@@ -436,6 +571,7 @@
 
   <!-- Bottom Action Bar -->
   <nav class="hud-bottom" aria-label="Room controls">
+    <button type="button" class="act-btn active" id="btn-open-rooms">🚪 Rooms</button>
     <button type="button" class="act-btn" id="btn-sit">💺 Sit</button>
     <button type="button" class="act-btn" id="btn-dance">💃 Dance</button>
     <button type="button" class="act-btn" id="btn-open-react">🎉 React</button>
@@ -443,8 +579,27 @@
     <button type="button" class="act-btn" id="btn-open-lights">💡 Lights</button>
     <button type="button" class="act-btn" id="btn-open-game">🎲 Game</button>
     <button type="button" class="act-btn" id="btn-dj-beat">🎧 Beat</button>
+    <button type="button" class="act-btn" id="btn-mic">🎙️ Mic Off</button>
+    <button type="button" class="act-btn" id="btn-open-avatar">🧑 Avatar</button>
     <button type="button" class="act-btn" id="btn-open-chat">💬 Chat</button>
   </nav>
+
+
+  <!-- Multi-Room 3D World Switcher Drawer (v75) -->
+  <div class="drawer hidden" id="drawer-rooms">
+    <div class="drawer-head">
+      <h3 class="drawer-title">🚪 Choose Your 3D Room</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <p style="margin:0;font-size:0.76rem;color:var(--muted);" id="rooms-privacy-note">Switching rooms moves your avatar live.</p>
+    <div style="display:grid;grid-template-columns:1fr;gap:7px;overflow-y:auto;max-height:36vh;" id="rooms-list-grid">
+      <button type="button" class="opt-chip active" style="text-align:left;border-radius:12px;padding:10px 12px;" data-room-key="cinema">🎬 <strong>Movies / Cinema Room</strong><br><span style="font-size:0.7rem;opacity:0.8;">Giant screen, tiered velvet sofas, watch together</span></button>
+      <button type="button" class="opt-chip" style="text-align:left;border-radius:12px;padding:10px 12px;" data-room-key="arcade">🎮 <strong>Games Arcade Room</strong><br><span style="font-size:0.7rem;opacity:0.8;">Neon arcade cabinets, pool table, trivia &amp; polls</span></button>
+      <button type="button" class="opt-chip" style="text-align:left;border-radius:12px;padding:10px 12px;" data-room-key="disco">🪩 <strong>Disco Club Room</strong><br><span style="font-size:0.7rem;opacity:0.8;">Glowing LED dance floor, DJ booth, disco lights</span></button>
+      <button type="button" class="opt-chip" style="text-align:left;border-radius:12px;padding:10px 12px;" data-room-key="campfire">🔥 <strong>Fire Camp (Open Sky)</strong><br><span style="font-size:0.7rem;opacity:0.8;">Starry night sky, moon, crackling campfire &amp; logs</span></button>
+      <button type="button" class="opt-chip" style="text-align:left;border-radius:12px;padding:10px 12px;" data-room-key="rooftop">🌅 <strong>Rooftop Sky Lounge</strong><br><span style="font-size:0.7rem;opacity:0.8;">City skyline, fairy lights, chill open-air terrace</span></button>
+    </div>
+  </div>
 
   <!-- Reactions Drawer -->
   <div class="drawer hidden" id="drawer-react">
@@ -1522,8 +1677,879 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
+
+      // === Multi-Room 3D World Engine (v75: Movies, Arcade Games, Disco Club, Fire Camp, Rooftop Lounge) ===
+      const ROOM_DEFS = {
+        cinema:   { title: "Movies / Cinema",     icon: "🎬", bg: 0x070a14, fog: 0x070a14, fogD: 0.032, openSky: false },
+        arcade:   { title: "Games Arcade",        icon: "🎮", bg: 0x0b0520, fog: 0x0b0520, fogD: 0.028, openSky: false },
+        disco:    { title: "Disco Club",          icon: "🪩", bg: 0x0d0318, fog: 0x0d0318, fogD: 0.03,  openSky: false },
+        campfire: { title: "Fire Camp · Open Sky",icon: "🔥", bg: 0x030712, fog: 0x030712, fogD: 0.018, openSky: true },
+        rooftop:  { title: "Rooftop Sky Lounge",  icon: "🌅", bg: 0x0f102e, fog: 0x0f102e, fogD: 0.016, openSky: true }
+      };
+
+      let activeRoomKey = "cinema";
+      let roomRefCurrent = null;
+      const roomDecorGroup = new THREE.Group();
+      scene.add(roomDecorGroup);
+
+      // Keep references to original Cinema meshes so we can toggle them cleanly
+      const cinemaMeshes = [
+        aisle, backWall, frontWall, leftWall, rightWall, ceiling,
+        screenFrame, bigScreen, stage, tier2, barCounter, popcornBox, floor
+      ];
+      // Also find sofa groups, speakers, and aisle strips (all children added before roomDecorGroup except lights/myAvatar/discoGroup)
+      const baseKeep = new Set([ambientLight, spotLight, rimLight, myAvatar, discoGroup, roomDecorGroup]);
+      const originalSceneChildren = scene.children.slice();
+
+      let discoTiles = [];
+      let flameMeshes = [];
+      let emberPoints = null;
+      let arcadeStrips = [];
+
+      function clearRoomDecor() {
+        while (roomDecorGroup.children.length > 0) {
+          roomDecorGroup.remove(roomDecorGroup.children[0]);
+        }
+        discoTiles = [];
+        flameMeshes = [];
+        emberPoints = null;
+        arcadeStrips = [];
+      }
+
+      function addStarsAndMoon(g) {
+        const starCount = 420;
+        const pos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.random() * Math.PI * 0.44;
+          const r = 34 + Math.random() * 14;
+          pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          pos[i * 3 + 1] = 4 + r * Math.cos(phi);
+          pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        const stars = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.24, transparent: true, opacity: 0.9 }));
+        g.add(stars);
+
+        const moon = new THREE.Mesh(
+          new THREE.SphereGeometry(1.8, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+        );
+        moon.position.set(-14, 18, -28);
+        g.add(moon);
+      }
+
+      function buildArcadeRoom() {
+        clearRoomDecor();
+        const fl = new THREE.Mesh(
+          new THREE.PlaneGeometry(18, 20),
+          new THREE.MeshStandardMaterial({ color: 0x0b0820, roughness: 0.5, metalness: 0.3 })
+        );
+        fl.rotation.x = -Math.PI / 2;
+        roomDecorGroup.add(fl);
+        const grid = new THREE.GridHelper(18, 18, 0xec4899, 0x4c1d95);
+        grid.position.y = 0.02;
+        roomDecorGroup.add(grid);
+
+        const wm = new THREE.MeshStandardMaterial({ color: 0x110b2e, roughness: 0.8, side: THREE.DoubleSide });
+        const bw = new THREE.Mesh(new THREE.PlaneGeometry(18, 8), wm);
+        bw.position.set(0, 4, -8); roomDecorGroup.add(bw);
+        const lw = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), wm);
+        lw.position.set(-9, 4, 1); lw.rotation.y = Math.PI / 2; roomDecorGroup.add(lw);
+        const rw = lw.clone(); rw.position.x = 9; rw.rotation.y = -Math.PI / 2; roomDecorGroup.add(rw);
+
+        // Row of neon Arcade Cabinets
+        const cabColors = [0xec4899, 0x38bdf8, 0xa855f7, 0x10b981, 0xf59e0b];
+        for (let i = 0; i < 5; i++) {
+          const x = -5.2 + i * 2.6;
+          const cab = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 2.5, 1.0),
+            new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.45 })
+          );
+          cab.position.set(x, 1.25, -6.2);
+          const scr = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.92, 0.72),
+            new THREE.MeshBasicMaterial({ color: cabColors[i] })
+          );
+          scr.position.set(x, 1.72, -5.69);
+          roomDecorGroup.add(cab, scr);
+          arcadeStrips.push(scr);
+        }
+
+        // Center Pool / Air-Hockey Table
+        const tblBase = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 0.9, 2.4),
+          new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.5 })
+        );
+        tblBase.position.set(0, 0.45, -1.0);
+        const tblTop = new THREE.Mesh(
+          new THREE.BoxGeometry(3.8, 0.08, 2.0),
+          new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.7 })
+        );
+        tblTop.position.set(0, 0.94, -1.0);
+        roomDecorGroup.add(tblBase, tblTop);
+
+        // Overhead neon sign bar
+        const neonSign = new THREE.Mesh(
+          new THREE.BoxGeometry(8.5, 0.22, 0.22),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+        );
+        neonSign.position.set(0, 5.1, -6.2);
+        roomDecorGroup.add(neonSign);
+      }
+
+      function buildDiscoRoom() {
+        clearRoomDecor();
+        const fl = new THREE.Mesh(
+          new THREE.PlaneGeometry(18, 20),
+          new THREE.MeshStandardMaterial({ color: 0x07040f, roughness: 0.35, metalness: 0.6 })
+        );
+        fl.rotation.x = -Math.PI / 2;
+        roomDecorGroup.add(fl);
+
+        // 6x6 pulsing LED dance floor tiles
+        const pal = [0xec4899, 0x38bdf8, 0xa855f7, 0xfbbf24, 0x10b981];
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            const mat = new THREE.MeshBasicMaterial({ color: pal[(r + c) % pal.length], transparent: true, opacity: 0.85 });
+            const tile = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.38), mat);
+            tile.rotation.x = -Math.PI / 2;
+            tile.position.set(-3.75 + c * 1.5, 0.025, -3.2 + r * 1.5);
+            roomDecorGroup.add(tile);
+            discoTiles.push(tile);
+          }
+        }
+
+        // DJ Booth
+        const dj = new THREE.Mesh(
+          new THREE.BoxGeometry(4.4, 1.35, 1.4),
+          new THREE.MeshStandardMaterial({ color: 0x1f1035, roughness: 0.4, metalness: 0.5 })
+        );
+        dj.position.set(0, 0.68, -6.0);
+        const djGlow = new THREE.Mesh(
+          new THREE.BoxGeometry(4.45, 0.14, 0.12),
+          new THREE.MeshBasicMaterial({ color: 0xec4899 })
+        );
+        djGlow.position.set(0, 1.36, -5.28);
+        roomDecorGroup.add(dj, djGlow);
+
+        // Side club walls
+        const wm = new THREE.MeshStandardMaterial({ color: 0x090414, roughness: 0.7, side: THREE.DoubleSide });
+        const bw = new THREE.Mesh(new THREE.PlaneGeometry(18, 8), wm);
+        bw.position.set(0, 4, -8); roomDecorGroup.add(bw);
+        const lw = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), wm);
+        lw.position.set(-9, 4, 1); lw.rotation.y = Math.PI / 2; roomDecorGroup.add(lw);
+        const rw = lw.clone(); rw.position.x = 9; rw.rotation.y = -Math.PI / 2; roomDecorGroup.add(rw);
+      }
+
+      function buildCampfireRoom() {
+        clearRoomDecor();
+        // Night grass ground + open starry sky!
+        const ground = new THREE.Mesh(
+          new THREE.CircleGeometry(30, 40),
+          new THREE.MeshStandardMaterial({ color: 0x0d2116, roughness: 0.96 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        roomDecorGroup.add(ground);
+        addStarsAndMoon(roomDecorGroup);
+
+        // Stone ring around campfire
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          const stone = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.28, 0),
+            new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
+          );
+          stone.position.set(Math.cos(a) * 1.15, 0.18, Math.sin(a) * 1.15 - 1.5);
+          roomDecorGroup.add(stone);
+        }
+
+        // Crossed firewood logs
+        const logMat = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.95 });
+        for (let i = 0; i < 4; i++) {
+          const log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.5, 8), logMat);
+          log.rotation.z = Math.PI / 2;
+          log.rotation.y = (i * Math.PI) / 4;
+          log.position.set(0, 0.16, -1.5);
+          roomDecorGroup.add(log);
+        }
+
+        // Animated glowing flames
+        const flameColors = [0xff4500, 0xff8c00, 0xfde047];
+        flameColors.forEach((col, i) => {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.58 - i * 0.14, 1.5 - i * 0.25, 8),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 })
+          );
+          cone.position.set(0, 0.72 + i * 0.1, -1.5);
+          roomDecorGroup.add(cone);
+          flameMeshes.push(cone);
+        });
+
+        // Warm campfire point light
+        const fireLight = new THREE.PointLight(0xff7a1a, 2.8, 18);
+        fireLight.position.set(0, 1.35, -1.5);
+        roomDecorGroup.add(fireLight);
+
+        // Rising ember sparks
+        const eCount = 70;
+        const ePos = new Float32Array(eCount * 3);
+        for (let i = 0; i < eCount; i++) {
+          ePos[i * 3] = (Math.random() - 0.5) * 1.2;
+          ePos[i * 3 + 1] = 0.6 + Math.random() * 5.2;
+          ePos[i * 3 + 2] = -1.5 + (Math.random() - 0.5) * 1.2;
+        }
+        const eGeo = new THREE.BufferGeometry();
+        eGeo.setAttribute("position", new THREE.BufferAttribute(ePos, 3));
+        emberPoints = new THREE.Points(eGeo, new THREE.PointsMaterial({ color: 0xfde047, size: 0.12, transparent: true, opacity: 0.9 }));
+        roomDecorGroup.add(emberPoints);
+
+        // Circle of seating logs
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + 0.3;
+          const seatLog = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.7, 10), logMat);
+          seatLog.rotation.z = Math.PI / 2;
+          seatLog.rotation.y = -a + Math.PI / 2;
+          seatLog.position.set(Math.cos(a) * 3.8, 0.28, Math.sin(a) * 3.8 - 1.5);
+          roomDecorGroup.add(seatLog);
+        }
+
+        // Pine tree silhouettes ring
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2b1b12, roughness: 1 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x0b3b24, roughness: 0.95 });
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          const rad = 11.5 + (i % 3) * 2.2;
+          const tx = Math.cos(a) * rad, tz = Math.sin(a) * rad - 1.5;
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6), trunkMat);
+          trunk.position.set(tx, 1.1, tz);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4.8, 7), leafMat);
+          cone.position.set(tx, 4.2, tz);
+          roomDecorGroup.add(trunk, cone);
+        }
+      }
+
+      function buildRooftopRoom() {
+        clearRoomDecor();
+        addStarsAndMoon(roomDecorGroup);
+        // Terrace floor
+        const terrace = new THREE.Mesh(
+          new THREE.BoxGeometry(18, 0.4, 18),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 })
+        );
+        terrace.position.set(0, -0.2, 0.5);
+        roomDecorGroup.add(terrace);
+
+        // Glass railings
+        const railMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 });
+        const railF = new THREE.Mesh(new THREE.BoxGeometry(18, 1.2, 0.1), railMat);
+        railF.position.set(0, 0.6, -8.3);
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 18), railMat);
+        railL.position.set(-8.8, 0.6, 0.5);
+        const railR = railL.clone(); railR.position.x = 8.8;
+        roomDecorGroup.add(railF, railL, railR);
+
+        // City skyline buildings in distance
+        for (let i = 0; i < 18; i++) {
+          const h = 4 + Math.random() * 14;
+          const w = 2.2 + Math.random() * 2.5;
+          const x = -24 + i * 2.9;
+          const b = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, 3),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+          );
+          b.position.set(x, h / 2 - 4, -22 - (i % 3) * 3);
+          roomDecorGroup.add(b);
+        }
+
+        // Fairy string lights overhead
+        for (let i = 0; i < 12; i++) {
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.14, 10, 10),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfde68a : 0xf472b6 })
+          );
+          bulb.position.set(-6.5 + i * 1.18, 4.4 - Math.sin((i / 11) * Math.PI) * 0.65, -2.5);
+          roomDecorGroup.add(bulb);
+        }
+
+        // Lounge coffee table & cozy deck seating
+        const cTbl = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 0.45, 1.4),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 })
+        );
+        cTbl.position.set(0, 0.22, -1.5);
+        roomDecorGroup.add(cTbl);
+      }
+
+      function applyRoomVisuals(roomKey) {
+        const def = ROOM_DEFS[roomKey] || ROOM_DEFS.cinema;
+        activeRoomKey = roomKey in ROOM_DEFS ? roomKey : "cinema";
+        const isCinema = activeRoomKey === "cinema";
+
+        originalSceneChildren.forEach(ch => {
+          if (baseKeep.has(ch)) return;
+          ch.visible = isCinema;
+        });
+        discoGroup.visible = (activeRoomKey === "cinema" || activeRoomKey === "disco");
+
+        if (isCinema) {
+          clearRoomDecor();
+          applyMood(currentMood);
+        } else {
+          scene.background.setHex(def.bg);
+          scene.fog.color.setHex(def.fog);
+          scene.fog.density = def.fogD;
+          if (activeRoomKey === "arcade") buildArcadeRoom();
+          else if (activeRoomKey === "disco") buildDiscoRoom();
+          else if (activeRoomKey === "campfire") buildCampfireRoom();
+          else if (activeRoomKey === "rooftop") buildRooftopRoom();
+        }
+
+        // Reset avatar smoothly to center of the new room
+        myAvatar.position.set(0, 0, activeRoomKey === "campfire" ? 2.4 : 1.0);
+        myAvatar.rotation.y = Math.PI;
+        myPose = "idle";
+        myAvatar.userData.pose = "idle";
+        document.getElementById("btn-sit").classList.remove("active");
+        document.getElementById("btn-dance").classList.remove("active");
+
+        // Update Room switcher UI
+        document.querySelectorAll("#rooms-list-grid [data-room-key]").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-room-key") === activeRoomKey);
+        });
+        hudRoomName.textContent = `${def.icon} ${isPrivateVip ? "VIP " : ""}${def.title}`;
+      }
+
+      function switchToRoom(roomKey) {
+        // Leave old Firebase room cleanly if connected
+        if (db && currentUser && !soloMode && roomRefCurrent) {
+          try {
+            roomRefCurrent.child(`players/${currentUser.uid}`).remove();
+            roomRefCurrent.child("players").off();
+            roomRefCurrent.child("mood").off();
+            roomRefCurrent.child("screen").off();
+            roomRefCurrent.child("reactions").off();
+            roomRefCurrent.child("chat").off();
+          } catch (e) {}
+        }
+        remoteAvatars.forEach(av => scene.remove(av));
+        remoteAvatars.clear();
+        chatList.innerHTML = "";
+        embedVideoUrl("");
+
+        applyRoomVisuals(roomKey);
+
+        // STRICT PRIVACY: Special IDs ALWAYS enter private_<room>; Normal IDs only enter public <room>
+        roomId = isPrivateVip ? `private_${activeRoomKey}` : activeRoomKey;
+
+        if (db && currentUser && !soloMode) {
+          roomRefCurrent = db.ref(`party_rooms/${roomId}`);
+          const myRef = roomRefCurrent.child(`players/${currentUser.uid}`);
+          myRef.onDisconnect().remove();
+          syncMyPlayer(true);
+
+          roomRefCurrent.child("players").on("value", snap => {
+            const val = snap.val() || {};
+            const ids = Object.keys(val);
+            hudRoomMeta.textContent = `${ids.length} in ${isPrivateVip ? "private room" : "room"}`;
+            for (const [uid, av] of remoteAvatars.entries()) {
+              if (!val[uid]) { scene.remove(av); remoteAvatars.delete(uid); }
+            }
+            ids.forEach(uid => {
+              if (uid === currentUser.uid) return;
+              const p = val[uid];
+              let av = remoteAvatars.get(uid);
+              if (!av) {
+                av = createAvatar(p.name || "Friend", p.color || 0x38bdf8);
+                scene.add(av);
+                remoteAvatars.set(uid, av);
+              }
+              av.userData.targetX = p.x || 0;
+              av.userData.targetY = p.y || 0;
+              av.userData.targetZ = p.z || 0;
+              av.userData.targetRot = p.rot || 0;
+              av.userData.pose = p.pose || "idle";
+            });
+          });
+          roomRefCurrent.child("mood").on("value", snap => {
+            const m = snap.val();
+            if (m && ROOM_MOODS[m] && activeRoomKey === "cinema") applyMood(m);
+          });
+          roomRefCurrent.child("screen").on("value", snap => {
+            const sc = snap.val();
+            if (sc && sc.url) {
+              document.getElementById("screen-url-input").value = sc.url;
+              embedVideoUrl(sc.url);
+            }
+          });
+          roomRefCurrent.child("reactions").orderByChild("ts").limitToLast(10).on("child_added", snap => {
+            const r = snap.val();
+            if (r && r.emoji && (!r.ts || Date.now() - r.ts < 8000)) spawnFloatingReaction(r.emoji);
+          });
+          roomRefCurrent.child("chat").orderByChild("ts").limitToLast(30).on("child_added", snap => {
+            const c = snap.val();
+            if (!c || !c.text) return;
+            appendChatMsg(c.name || "Guest", c.text);
+            if (c.ts && Date.now() - c.ts < 10000) {
+              if (c.uid === currentUser.uid) showAvatarBubble(myAvatar, c.text);
+              else if (remoteAvatars.has(c.uid)) showAvatarBubble(remoteAvatars.get(c.uid), c.text);
+            }
+          });
+        } else {
+          hudRoomMeta.textContent = "Solo preview";
+        }
+
+        drawers.forEach(d => d.classList.add("hidden"));
+        showToast(`Entered ${ROOM_DEFS[activeRoomKey].icon} ${ROOM_DEFS[activeRoomKey].title}`);
+      }
+
+      // Hook room drawer button & room items
+      document.getElementById("btn-open-rooms").onclick = () => {
+        const note = document.getElementById("rooms-privacy-note");
+        if (note) {
+          note.textContent = isPrivateVip
+            ? "💖 All 5 rooms are strictly private (only you & Ammu)."
+            : "Public multiplayer rooms — pick any vibe to join.";
+        }
+        openDrawer("drawer-rooms");
+      };
+      document.querySelectorAll("#rooms-list-grid [data-room-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          switchToRoom(btn.getAttribute("data-room-key") || "cinema");
+        });
+      });
+
+      // Animate extra rooms inside requestAnimationFrame
+      const origTick = tick;
+      tick = function(now) {
+        const t = now / 1000;
+        if (discoTiles.length) {
+          const pal = [0xec4899, 0x38bdf8, 0xa855f7, 0xfbbf24, 0x10b981];
+          const step = Math.floor(t * 2.5);
+          discoTiles.forEach((tile, i) => {
+            tile.material.color.setHex(pal[(i + step) % pal.length]);
+          });
+        }
+        if (flameMeshes.length) {
+          flameMeshes.forEach((fm, i) => {
+            fm.scale.y = 0.85 + Math.sin(t * 9 + i * 2) * 0.22;
+            fm.scale.x = 0.9 + Math.cos(t * 7 + i) * 0.1;
+          });
+        }
+        if (emberPoints) {
+          const arr = emberPoints.geometry.attributes.position.array;
+          for (let i = 0; i < arr.length; i += 3) {
+            arr[i + 1] += 0.028;
+            if (arr[i + 1] > 6.2) arr[i + 1] = 0.55;
+          }
+          emberPoints.geometry.attributes.position.needsUpdate = true;
+        }
+        origTick(now);
+      };
+
+      // Update connectRoom hook so initial join sets roomRefCurrent cleanly
+      const _origConnectRoom = connectRoom;
+      connectRoom = function(user) {
+        _origConnectRoom(user);
+        if (db && user && !soloMode) {
+          roomRefCurrent = db.ref(`party_rooms/${roomId}`);
+        }
+        hudRoomName.textContent = `${ROOM_DEFS[activeRoomKey].icon} ${isPrivateVip ? "VIP " : ""}${ROOM_DEFS[activeRoomKey].title}`;
+      };
+
       drawScreenCanvas(0);
       requestAnimationFrame(tick);
+
+    
+
+      /* === v76: Character Visual Picker, 1-Time Auto Landscape & Strictly Separated Live Mic (WebRTC) === */
+      const AV_STORAGE_KEY = "ammu_party_avatar_v76";
+      const LAND_PERM_KEY = "ammu_party_land_ok_v76";
+      let mySkin = 0xfcd5b5;
+      let myHat = "none";
+      let avatarConfirmed = false;
+
+      // Load saved avatar look
+      try {
+        const savedAv = JSON.parse(localStorage.getItem(AV_STORAGE_KEY) || "null");
+        if (savedAv) {
+          if (savedAv.color) myColor = parseInt(String(savedAv.color).replace("#", ""), 16) || myColor;
+          if (savedAv.skin) mySkin = parseInt(String(savedAv.skin).replace("#", ""), 16) || mySkin;
+          if (savedAv.hat) myHat = savedAv.hat;
+          if (savedAv.name) myName = String(savedAv.name).slice(0, 16);
+        }
+      } catch (e) {}
+
+      function applyHatToAvatar(av, hatType) {
+        if (!av || !av.userData) return;
+        if (av.userData.hatGroup) {
+          av.remove(av.userData.hatGroup);
+          av.userData.hatGroup = null;
+        }
+        if (!hatType || hatType === "none") return;
+        const hg = new THREE.Group();
+        if (hatType === "crown") {
+          const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.2, 0.16, 6),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.25 })
+          );
+          base.position.y = 1.97;
+          hg.add(base);
+        } else if (hatType === "party") {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.22, 0.44, 12),
+            new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.4 })
+          );
+          cone.position.y = 2.08;
+          const pom = new THREE.Mesh(
+            new THREE.SphereGeometry(0.06, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfde047 })
+          );
+          pom.position.y = 2.3;
+          hg.add(cone, pom);
+        } else if (hatType === "cap") {
+          const dome = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.23, 0.26, 0.14, 14),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+          );
+          dome.position.y = 1.92;
+          const brim = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, 0.04, 0.28),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
+          );
+          brim.position.set(0, 1.87, 0.22);
+          hg.add(dome, brim);
+        } else if (hatType === "phones") {
+          const band = new THREE.Mesh(
+            new THREE.TorusGeometry(0.27, 0.03, 8, 20, Math.PI),
+            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 })
+          );
+          band.position.y = 1.72;
+          const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+          cupL.rotation.z = Math.PI / 2;
+          cupL.position.set(-0.27, 1.7, 0);
+          const cupR = cupL.clone();
+          cupR.position.x = 0.27;
+          hg.add(band, cupL, cupR);
+        }
+        av.add(hg);
+        av.userData.hatGroup = hg;
+      }
+
+      function applyLookToAvatar(av, name, colorHex, skinHex, hatType, isVipTag) {
+        if (!av || !av.userData) return;
+        av.userData.torso.material.color.setHex(colorHex);
+        av.userData.armL.material.color.setHex(colorHex);
+        av.userData.armR.material.color.setHex(colorHex);
+        av.userData.head.material.color.setHex(skinHex);
+        applyHatToAvatar(av, hatType);
+        if (av.userData.nameTag) av.remove(av.userData.nameTag);
+        const tag = makeLabelSprite(name || "Guest", isVipTag ? "rgba(190,24,93,0.88)" : "rgba(15,23,42,0.82)");
+        tag.position.y = hatType === "party" ? 2.52 : 2.32;
+        av.add(tag);
+        av.userData.nameTag = tag;
+      }
+
+      // Sync skin + hat fields with Firebase players
+      const _origSyncMyPlayer76 = syncMyPlayer;
+      syncMyPlayer = function(force = false) {
+        if (!db || !currentUser || soloMode) return;
+        const now = Date.now();
+        if (!force && now - lastSyncTs < 120) return;
+        lastSyncTs = now;
+        db.ref(`party_rooms/${roomId}/players/${currentUser.uid}`).set({
+          name: myName,
+          color: myColor,
+          skin: mySkin,
+          hat: myHat,
+          micOn: micActive,
+          x: Number(myAvatar.position.x.toFixed(2)),
+          y: Number(myAvatar.position.y.toFixed(2)),
+          z: Number(myAvatar.position.z.toFixed(2)),
+          rot: Number(myAvatar.rotation.y.toFixed(2)),
+          pose: myPose,
+          ts: now
+        }).catch(() => {});
+      };
+
+      // Update remote avatars' skin & hat whenever players snapshot arrives
+      function patchRemoteLook(av, p) {
+        if (!av || !p) return;
+        if (p.skin && av.userData.lastSkin !== p.skin) {
+          av.userData.head.material.color.setHex(p.skin);
+          av.userData.lastSkin = p.skin;
+        }
+        if (p.color && av.userData.lastColor !== p.color) {
+          av.userData.torso.material.color.setHex(p.color);
+          av.userData.armL.material.color.setHex(p.color);
+          av.userData.armR.material.color.setHex(p.color);
+          av.userData.lastColor = p.color;
+        }
+        const h = p.hat || "none";
+        if (av.userData.lastHat !== h) {
+          applyHatToAvatar(av, h);
+          av.userData.lastHat = h;
+        }
+      }
+
+      // Hook remote player look updates inside roomRef players listener
+      const _prevSwitchRoom76 = switchToRoom;
+      switchToRoom = function(roomKey) {
+        stopVoiceChat(); // Always disconnect old room's mic cleanly!
+        _prevSwitchRoom76(roomKey);
+        if (db && currentUser && !soloMode && roomRefCurrent) {
+          roomRefCurrent.child("players").on("value", snap => {
+            const val = snap.val() || {};
+            Object.keys(val).forEach(uid => {
+              if (uid === currentUser.uid) return;
+              const av = remoteAvatars.get(uid);
+              if (av) patchRemoteLook(av, val[uid]);
+            });
+          });
+        }
+      };
+
+      // === 1-Time Auto Landscape Mode (Fullscreen + Orientation Lock) ===
+      async function requestLandscapeOnce() {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen().catch(() => {});
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape").catch(() => {});
+          }
+          localStorage.setItem(LAND_PERM_KEY, "1");
+        } catch (e) {}
+        updateRotateHint();
+      }
+      function updateRotateHint() {
+        const btn = document.getElementById("btn-rotate-landscape");
+        if (!btn) return;
+        const isPortrait = window.innerHeight > window.innerWidth;
+        btn.classList.toggle("hidden", !isPortrait);
+      }
+      document.getElementById("btn-rotate-landscape").onclick = requestLandscapeOnce;
+      window.addEventListener("resize", updateRotateHint);
+      updateRotateHint();
+
+      // === Character Visual Picker Modal Controls ===
+      const avatarModal = document.getElementById("avatar-modal");
+      const avNameInput = document.getElementById("av-name-input");
+      let selOutfitHex = "#" + myColor.toString(16).padStart(6, "0");
+      let selSkinHex = "#" + mySkin.toString(16).padStart(6, "0");
+      let selHat = myHat;
+
+      function openAvatarPicker() {
+        avNameInput.value = myName || "Guest";
+        document.getElementById("avatar-room-sub").textContent = isPrivateVip
+          ? "💖 Private VIP Room — pick your look & enter in Landscape"
+          : "🎬 Public Party World — pick your look & enter in Landscape";
+        document.querySelectorAll("#av-outfit-row .swatch").forEach(s => {
+          s.classList.toggle("active", s.getAttribute("data-outfit").toLowerCase() === selOutfitHex.toLowerCase());
+        });
+        document.querySelectorAll("#av-skin-row .swatch").forEach(s => {
+          s.classList.toggle("active", s.getAttribute("data-skin").toLowerCase() === selSkinHex.toLowerCase());
+        });
+        document.querySelectorAll("#av-hat-row .opt-chip").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-hat") === selHat);
+        });
+        avatarModal.classList.remove("hidden");
+      }
+
+      document.querySelectorAll("#av-outfit-row .swatch").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selOutfitHex = btn.getAttribute("data-outfit");
+          document.querySelectorAll("#av-outfit-row .swatch").forEach(s => s.classList.toggle("active", s === btn));
+        });
+      });
+      document.querySelectorAll("#av-skin-row .swatch").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selSkinHex = btn.getAttribute("data-skin");
+          document.querySelectorAll("#av-skin-row .swatch").forEach(s => s.classList.toggle("active", s === btn));
+        });
+      });
+      document.querySelectorAll("#av-hat-row .opt-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selHat = btn.getAttribute("data-hat") || "none";
+          document.querySelectorAll("#av-hat-row .opt-chip").forEach(b => b.classList.toggle("active", b === btn));
+        });
+      });
+
+      document.getElementById("btn-open-avatar").onclick = openAvatarPicker;
+
+      document.getElementById("btn-enter-party").onclick = async () => {
+        const chosenName = avNameInput.value.trim() || myName || "Guest";
+        myName = chosenName.slice(0, 16);
+        myColor = parseInt(selOutfitHex.replace("#", ""), 16) || myColor;
+        mySkin = parseInt(selSkinHex.replace("#", ""), 16) || mySkin;
+        myHat = selHat;
+        avatarConfirmed = true;
+        try {
+          localStorage.setItem(AV_STORAGE_KEY, JSON.stringify({
+            name: myName, color: selOutfitHex, skin: selSkinHex, hat: myHat
+          }));
+        } catch (e) {}
+        applyLookToAvatar(myAvatar, myName, myColor, mySkin, myHat, isPrivateVip);
+        avatarModal.classList.add("hidden");
+        syncMyPlayer(true);
+        // 1-time automatic landscape + fullscreen permission on user gesture!
+        await requestLandscapeOnce();
+        showToast(`Welcome, ${myName}!`);
+      };
+
+      // Open Character Visual Picker right after connecting (for ALL IDs!)
+      const _prevConnect76 = connectRoom;
+      connectRoom = function(user) {
+        _prevConnect76(user);
+        applyLookToAvatar(myAvatar, myName, myColor, mySkin, myHat, isPrivateVip);
+        if (!avatarConfirmed) {
+          openAvatarPicker();
+        }
+        // Attach voice signal listener strictly on THIS room's path (private_ vs public!)
+        if (db && user && !soloMode) {
+          attachVoiceSignaling();
+          db.ref(`party_rooms/${roomId}/players`).on("value", snap => {
+            const val = snap.val() || {};
+            Object.keys(val).forEach(uid => {
+              if (uid === user.uid) return;
+              const av = remoteAvatars.get(uid);
+              if (av) patchRemoteLook(av, val[uid]);
+            });
+          });
+        }
+      };
+
+      // === Live Mic Voice Chat (WebRTC P2P, STRICTLY SEPARATED per roomId: private_* vs public) ===
+      let localMicStream = null;
+      let micActive = false;
+      const peerConns = new Map(); // remoteUid -> RTCPeerConnection
+      const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+      let voiceSignalRef = null;
+
+      function attachVoiceSignaling() {
+        if (!db || !currentUser || soloMode) return;
+        if (voiceSignalRef) {
+          try { voiceSignalRef.off(); } catch (e) {}
+        }
+        voiceSignalRef = db.ref(`party_rooms/${roomId}/voice_signals/${currentUser.uid}`);
+        voiceSignalRef.onDisconnect().remove();
+        voiceSignalRef.on("child_added", async snap => {
+          const msg = snap.val();
+          snap.ref.remove().catch(() => {});
+          if (!msg || !msg.from || msg.from === currentUser.uid) return;
+          try {
+            let pc = peerConns.get(msg.from);
+            if (!pc) pc = createPeerConn(msg.from, false);
+            if (msg.type === "offer") {
+              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+              const ans = await pc.createAnswer();
+              await pc.setLocalDescription(ans);
+              sendVoiceSignal(msg.from, { type: "answer", sdp: ans });
+            } else if (msg.type === "answer") {
+              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            } else if (msg.type === "ice" && msg.candidate) {
+              await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+            }
+          } catch (e) {}
+        });
+      }
+
+      function sendVoiceSignal(toUid, payload) {
+        if (!db || !currentUser || soloMode) return;
+        db.ref(`party_rooms/${roomId}/voice_signals/${toUid}`).push({
+          ...payload,
+          from: currentUser.uid,
+          ts: Date.now()
+        }).catch(() => {});
+      }
+
+      function createPeerConn(remoteUid, isInitiator) {
+        const pc = new RTCPeerConnection(RTC_CFG);
+        peerConns.set(remoteUid, pc);
+        if (localMicStream) {
+          localMicStream.getTracks().forEach(tr => pc.addTrack(tr, localMicStream));
+        }
+        pc.onicecandidate = e => {
+          if (e.candidate) sendVoiceSignal(remoteUid, { type: "ice", candidate: e.candidate.toJSON() });
+        };
+        pc.ontrack = e => {
+          const bin = document.getElementById("remote-audio-bin");
+          if (!bin) return;
+          let aud = document.getElementById("aud-" + remoteUid);
+          if (!aud) {
+            aud = document.createElement("audio");
+            aud.id = "aud-" + remoteUid;
+            aud.autoplay = true;
+            aud.playsInline = true;
+            bin.appendChild(aud);
+          }
+          aud.srcObject = e.streams[0];
+        };
+        if (isInitiator) {
+          pc.createOffer().then(offer => {
+            return pc.setLocalDescription(offer).then(() => sendVoiceSignal(remoteUid, { type: "offer", sdp: offer }));
+          }).catch(() => {});
+        }
+        return pc;
+      }
+
+      async function toggleLiveMic() {
+        const btn = document.getElementById("btn-mic");
+        if (micActive) {
+          stopVoiceChat();
+          showToast("Mic turned off");
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast("Mic not supported on this browser");
+          return;
+        }
+        try {
+          localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          micActive = true;
+          btn.classList.add("mic-live");
+          btn.textContent = isPrivateVip ? "🎙️ Private Live" : "🎙️ Mic Live";
+          syncMyPlayer(true);
+          showToast(isPrivateVip ? "💖 Private VIP Mic LIVE" : "🎙️ Room Mic LIVE");
+
+          // Connect to everyone currently in THIS exact room only
+          if (db && currentUser && !soloMode) {
+            attachVoiceSignaling();
+            const snap = await db.ref(`party_rooms/${roomId}/players`).once("value");
+            const val = snap.val() || {};
+            Object.keys(val).forEach(uid => {
+              if (uid !== currentUser.uid && !peerConns.has(uid)) {
+                createPeerConn(uid, true);
+              }
+            });
+          }
+        } catch (err) {
+          showToast("Allow Microphone permission to speak");
+        }
+      }
+
+      function stopVoiceChat() {
+        micActive = false;
+        const btn = document.getElementById("btn-mic");
+        if (btn) {
+          btn.classList.remove("mic-live");
+          btn.textContent = "🎙️ Mic Off";
+        }
+        if (localMicStream) {
+          localMicStream.getTracks().forEach(t => t.stop());
+          localMicStream = null;
+        }
+        peerConns.forEach(pc => { try { pc.close(); } catch (e) {} });
+        peerConns.clear();
+        const bin = document.getElementById("remote-audio-bin");
+        if (bin) bin.innerHTML = "";
+        syncMyPlayer(true);
+      }
+
+      document.getElementById("btn-mic").onclick = toggleLiveMic;
+      window.addEventListener("beforeunload", stopVoiceChat);
+
     })();
   </script>
 </body>
