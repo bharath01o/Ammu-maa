@@ -899,6 +899,13 @@
       rimLight.position.set(0, 2.8, -5.8);
       scene.add(rimLight);
 
+      // Soft warm front/top fill light so 3D characters look bright & lively (not dark/grey!)
+      const charFillLight = new THREE.DirectionalLight(0xfff5e6, 0.95);
+      charFillLight.position.set(3.5, 6.5, 7.5);
+      scene.add(charFillLight);
+      const charHemi = new THREE.HemisphereLight(0xfef3c7, 0x334155, 0.55);
+      scene.add(charHemi);
+
       // Floor + Carpets
       const floorGeo = new THREE.PlaneGeometry(18, 22);
       const floorMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.08 });
@@ -1584,6 +1591,9 @@
       myAvatar.position.set(0, 0, 0.8);
       myAvatar.rotation.y = Math.PI; // face the screen
       scene.add(myAvatar);
+      const myFaceGlow = new THREE.PointLight(0xfff1e0, 0.75, 5.5);
+      myFaceGlow.position.set(0, 2.2, 1.4);
+      myAvatar.add(myFaceGlow);
 
       // Remote multiplayer avatars map
       const remoteAvatars = new Map();
@@ -1771,7 +1781,7 @@
       function connectRoom(user) {
         currentUser = user;
         const email = user && user.email ? String(user.email).toLowerCase() : "";
-        isPrivateVip = Boolean(email && SPECIAL_EMAILS.has(email));
+        isPrivateVip = Boolean((email && SPECIAL_EMAILS.has(email)) || (!email && handoff && handoff.isSpecial === true));
         roomId = isPrivateVip ? "private_cinema" : "cinema";
         document.body.classList.toggle("private-vip", isPrivateVip);
 
@@ -3210,6 +3220,10 @@
       function hasVipAccessNow() {
         if (isPrivateVip) return true;
         if (currentUser && currentUser.email && SPECIAL_EMAILS.has(String(currentUser.email).toLowerCase())) {
+          isPrivateVip = true;
+          return true;
+        }
+        if (handoff && handoff.isSpecial === true) {
           isPrivateVip = true;
           return true;
         }
