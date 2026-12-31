@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>The Party Room — 3D Cinema</title>
+  <style>
+    :root {
+      --bg: #070b18;
+      --panel: rgba(11, 18, 38, 0.78);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: rgba(226, 232, 240, 0.76);
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+    }
+    body.private-vip {
+      --accent: #f472b6;
+      --accent2: #fbbf24;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Sign-in / Welcome Gate */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.25), rgba(7, 11, 24, 0.96) 65%);
+      backdrop-filter: blur(8px);
+    }
+    .gate-overlay.hidden { display: none !important; }
+    .gate-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .gate-emoji { font-size: 2.8rem; margin-bottom: 8px; }
+    .gate-title { margin: 0 0 6px; font-size: 1.45rem; font-weight: 800; font-family: Georgia, serif; }
+    .gate-sub { margin: 0 0 18px; font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+    .gate-btn {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .gate-btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #fff;
+    }
+    .gate-btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .gate-error { font-size: 0.78rem; color: #fda4af; min-height: 16px; margin-top: 4px; }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-top > * { pointer-events: auto; }
+    .hud-pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .hud-room-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 5px 14px;
+      border-radius: 999px;
+      max-width: 56%;
+    }
+    .hud-room-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hud-room-meta {
+      font-size: 0.62rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    /* Floating Watch-Together Screen Player */
+    .video-overlay {
+      position: fixed;
+      top: max(58px, calc(env(safe-area-inset-top) + 50px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 520px);
+      aspect-ratio: 16 / 9;
+      z-index: 18;
+      background: #000;
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7);
+    }
+    .video-overlay.hidden { display: none !important; }
+    .video-overlay iframe,
+    .video-overlay video {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .video-close-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 2;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Floating Reactions Layer */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+    .float-react {
+      position: absolute;
+      font-size: 2rem;
+      animation: reactFloat 2.4s ease-out forwards;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+    }
+    @keyframes reactFloat {
+      0% { opacity: 1; transform: translateY(0) scale(0.7); }
+      30% { transform: translateY(-70px) scale(1.25); }
+      100% { opacity: 0; transform: translateY(-230px) scale(0.95); }
+    }
+
+    /* Virtual Joystick (bottom-left) */
+    .joystick-zone {
+      position: fixed;
+      left: 14px;
+      bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
+      width: 96px;
+      height: 96px;
+      z-index: 22;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .joystick-knob {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      transform: translate(0, 0);
+    }
+
+    /* Bottom Action Bar */
+    .hud-bottom {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 6px 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 999px;
+    }
+    .hud-bottom::-webkit-scrollbar { display: none; }
+    .act-btn {
+      flex: 0 0 auto;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .act-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-color: transparent;
+      color: #0f172a;
+    }
+
+    /* Slide-Up Drawers */
+    .drawer {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: max(68px, calc(env(safe-area-inset-bottom) + 60px));
+      max-width: 440px;
+      margin: 0 auto;
+      max-height: 52vh;
+      z-index: 40;
+      background: rgba(11, 18, 38, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      touch-action: pan-y;
+    }
+    .drawer.hidden { display: none !important; }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .drawer-title { margin: 0; font-size: 0.95rem; font-weight: 800; }
+    .drawer-close {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      width: 28px;
+      height: 28px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .opt-chip {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .opt-chip.active {
+      background: var(--accent);
+      color: #0b1226;
+      border-color: transparent;
+    }
+    .drawer-input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .drawer-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 9px 10px;
+      color: #fff;
+      font-size: 0.84rem;
+    }
+    .drawer-send {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #0b1226;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chat-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      max-height: 28vh;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      touch-action: pan-y;
+    }
+    .chat-msg {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+    .chat-sender {
+      font-weight: 800;
+      color: var(--accent);
+      margin-right: 5px;
+    }
+    .trivia-q {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #fef3c7;
+      margin: 0;
+    }
+    .hint-toast {
+      position: fixed;
+      top: max(60px, calc(env(safe-area-inset-top) + 52px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      color: #e2e8f0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .hint-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+  <div class="fx-layer" id="fx-layer"></div>
+  <div class="hint-toast" id="hint-toast"></div>
+
+  <!-- Sign-in Gate -->
+  <div class="gate-overlay" id="gate-overlay">
+    <div class="gate-card">
+      <div class="gate-emoji">🎬🪩</div>
+      <h1 class="gate-title">The Party Room</h1>
+      <p class="gate-sub">Enter the 3D multiplayer Cinema &amp; Watch Room. Sign in with Google to sync avatars, chat, big-screen videos, and reactions live.</p>
+      <button type="button" class="gate-btn gate-btn-primary" id="btn-google-signin">Sign in with Google</button>
+      <button type="button" class="gate-btn gate-btn-ghost" id="btn-solo-preview">Walk Around (Solo Preview)</button>
+      <a href="index.html" class="gate-btn gate-btn-ghost" style="display:block;text-decoration:none;">← Back to Home</a>
+      <div class="gate-error" id="gate-error"></div>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <a href="index.html" class="hud-pill">← Home</a>
+    <div class="hud-room-info">
+      <span class="hud-room-name" id="hud-room-name">🎬 3D Cinema Room</span>
+      <span class="hud-room-meta" id="hud-room-meta">Connecting…</span>
+    </div>
+    <button type="button" class="hud-pill" id="btn-cam-toggle">🎥 View</button>
+  </header>
+
+  <!-- Synced Big Screen Video Player Overlay -->
+  <div class="video-overlay hidden" id="video-overlay">
+    <button type="button" class="video-close-btn" id="btn-close-video">Hide ✕</button>
+    <div id="video-slot" style="width:100%;height:100%;"></div>
+  </div>
+
+  <!-- Virtual Joystick -->
+  <div class="joystick-zone" id="joystick-zone" aria-label="Move avatar">
+    <div class="joystick-knob" id="joystick-knob"></div>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <nav class="hud-bottom" aria-label="Room controls">
+    <button type="button" class="act-btn" id="btn-sit">💺 Sit</button>
+    <button type="button" class="act-btn" id="btn-dance">💃 Dance</button>
+    <button type="button" class="act-btn" id="btn-open-react">🎉 React</button>
+    <button type="button" class="act-btn" id="btn-open-screen">📺 Screen</button>
+    <button type="button" class="act-btn" id="btn-open-lights">💡 Lights</button>
+    <button type="button" class="act-btn" id="btn-open-game">🎲 Game</button>
+    <button type="button" class="act-btn" id="btn-dj-beat">🎧 Beat</button>
+    <button type="button" class="act-btn" id="btn-open-chat">💬 Chat</button>
+  </nav>
+
+  <!-- Reactions Drawer -->
+  <div class="drawer hidden" id="drawer-react">
+    <div class="drawer-head">
+      <h3 class="drawer-title">Send Live Reaction</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <div class="chip-grid">
+      <button type="button" class="opt-chip" data-react="🎉">🎉 Confetti</button>
+      <button type="button" class="opt-chip" data-react="🔥">🔥 Fire</button>
+      <button type="button" class="opt-chip" data-react="❤️">❤️ Love</button>
+      <button type="button" class="opt-chip" data-react="😂">😂 Laugh</button>
+      <button type="button" class="opt-chip" data-react="👏">👏 Clap</button>
+      <button type="button" class="opt-chip" data-react="🍿">🍿 Popcorn</button>
+    </div>
+  </div>
+
+  <!-- Screen / Watch Together Drawer -->
+  <div class="drawer hidden" id="drawer-screen">
+    <div class="drawer-head">
+      <h3 class="drawer-title">📺 Watch Together Big Screen</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <p style="margin:0;font-size:0.78rem;color:var(--muted);">Paste a YouTube link or MP4 video URL to play for everyone in this room.</p>
+    <div class="drawer-input-row">
+      <input type="url" class="drawer-input" id="screen-url-input" placeholder="https://youtube.com/watch?v=... or .mp4" />
+      <button type="button" class="drawer-send" id="btn-set-screen">Play</button>
+    </div>
+    <div class="chip-grid">
+      <button type="button" class="opt-chip" id="btn-show-screen">Show Player</button>
+      <button type="button" class="opt-chip" id="btn-clear-screen">Stop Screen</button>
+    </div>
+  </div>
+
+  <!-- Lights / Mood Drawer -->
+  <div class="drawer hidden" id="drawer-lights">
+    <div class="drawer-head">
+      <h3 class="drawer-title">💡 Room Lighting Mood</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <div class="chip-grid" id="lights-grid">
+      <button type="button" class="opt-chip active" data-mood="cinema">🎬 Cinema Dim</button>
+      <button type="button" class="opt-chip" data-mood="neon">🪩 Disco Neon</button>
+      <button type="button" class="opt-chip" data-mood="gold">✨ Golden Gala</button>
+      <button type="button" class="opt-chip" data-mood="ocean">🌊 Ocean Chill</button>
+    </div>
+  </div>
+
+  <!-- Mini-Game / Trivia Drawer -->
+  <div class="drawer hidden" id="drawer-game">
+    <div class="drawer-head">
+      <h3 class="drawer-title">🎲 Room Trivia &amp; Party Prompt</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <p class="trivia-q" id="trivia-question">Loading trivia…</p>
+    <div class="chip-grid" id="trivia-options"></div>
+    <div class="chip-grid">
+      <button type="button" class="opt-chip active" id="btn-next-trivia">Next Question →</button>
+    </div>
+  </div>
+
+  <!-- Live Chat Drawer -->
+  <div class="drawer hidden" id="drawer-chat">
+    <div class="drawer-head">
+      <h3 class="drawer-title">💬 Live Room Chat</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <div class="chat-list" id="chat-list"></div>
+    <form class="drawer-input-row" id="chat-form">
+      <input type="text" class="drawer-input" id="chat-input" maxlength="160" placeholder="Say hi to the room…" />
+      <button type="submit" class="drawer-send">Send</button>
+    </form>
+  </div>
+
+  <!-- Three.js & Firebase (compat v10 for clean GitHub Pages compatibility) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    (() => {
+      const SPECIAL_EMAILS = new Set([
+        "priyankacv1206@gmail.com",
+        "ksbharath858@gmail.com"
+      ]);
+
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBIZGO2H6EP5Ia_FGn83YMeZLJpZ_d7D6o",
+        authDomain: "ammu-corner.firebaseapp.com",
+        databaseURL: "https://ammu-corner-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "ammu-corner"
+      };
+
+      const ROOM_MOODS = {
+        cinema: { label: "Cinema Dim", bg: 0x070a14, amb: 0x3b4d7a, ambI: 0.72, spot: 0x60a5fa, spotI: 1.5, rim: 0x818cf8, screenGlow: "#1d4ed8" },
+        neon:   { label: "Disco Neon", bg: 0x10051f, amb: 0x6d28d9, ambI: 0.85, spot: 0xec4899, spotI: 2.0, rim: 0x22d3ee, screenGlow: "#db2777" },
+        gold:   { label: "Golden Gala", bg: 0x171005, amb: 0x92400e, ambI: 0.8, spot: 0xfbbf24, spotI: 1.9, rim: 0xf59e0b, screenGlow: "#d97706" },
+        ocean:  { label: "Ocean Chill", bg: 0x04151e, amb: 0x0e7490, ambI: 0.82, spot: 0x38bdf8, spotI: 1.8, rim: 0x2dd4bf, screenGlow: "#0284c7" }
+      };
+
+      const TRIVIA_BANK = [
+        { q: "Which movie won the first-ever Best Animated Feature Oscar?", opts: ["Shrek", "Toy Story", "Spirited Away", "Finding Nemo"], a: 0 },
+        { q: "Quick Poll: Best cinema snack?", opts: ["Salted Popcorn", "Caramel Popcorn", "Nachos & Cheese", "Samosa"], a: -1 },
+        { q: "In which city is the famous Ramoji Film City located?", opts: ["Mumbai", "Hyderabad", "Chennai", "Bengaluru"], a: 1 },
+        { q: "What is the highest-grossing Indian film worldwide (2024 list)?", opts: ["Dangal", "Baahubali 2", "RRR", "KGF Chapter 2"], a: 0 },
+        { q: "Quick Poll: Next watch party genre?", opts: ["Comedy", "Thriller", "Sci-Fi", "Action"], a: -1 },
+        { q: "Which director created 'Inception' and 'Interstellar'?", opts: ["Steven Spielberg", "Christopher Nolan", "James Cameron", "Denis Villeneuve"], a: 1 }
+      ];
+
+      // Seats (world X, Z positions on 3 tiered sofa rows)
+      const SEATS = [
+        { x: -2.2, y: 0.1, z: 2.8 },
+        { x:  0.0, y: 0.1, z: 2.8 },
+        { x:  2.2, y: 0.1, z: 2.8 },
+        { x: -2.4, y: 0.55, z: 5.2 },
+        { x:  0.0, y: 0.55, z: 5.2 },
+        { x:  2.4, y: 0.55, z: 5.2 }
+      ];
+
+      const AVATAR_COLORS = [0x38bdf8, 0xf472b6, 0x34d399, 0xfbbf24, 0xa78bfa, 0xfb7185, 0x60a5fa];
+
+      let fbApp = null, auth = null, db = null;
+      let currentUser = null;
+      let roomId = "cinema";
+      let isPrivateVip = false;
+      let myName = "Guest";
+      let myColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+      let myPose = "idle"; // idle | walk | sit | dance
+      let mySeatIdx = -1;
+      let lastSyncTs = 0;
+      let soloMode = false;
+      let currentMood = "cinema";
+      let activeScreenUrl = "";
+      let triviaIdx = 0;
+
+      // Audio DJ Beat
+      let audioCtx = null, beatTimer = null;
+
+      // DOM refs
+      const gateOverlay = document.getElementById("gate-overlay");
+      const gateError = document.getElementById("gate-error");
+      const hudRoomName = document.getElementById("hud-room-name");
+      con
