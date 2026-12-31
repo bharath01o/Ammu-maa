@@ -10472,7 +10472,14 @@ function initPartyRoomV72() {
   document.addEventListener("click", (e) => {
     const opener = e.target.closest && e.target.closest("[data-open-party]");
     if (opener) {
-      window.location.href = "party-room.html?v=73";
+      try {
+        const isNorm = document.body.classList.contains("normal-user-mode");
+        localStorage.setItem("ammu_party_handoff_v74", JSON.stringify({
+          isSpecial: !isNorm,
+          ts: Date.now()
+        }));
+      } catch (err) {}
+      window.location.href = "party-room.html?v=74";
     }
   });
 
