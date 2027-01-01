@@ -775,6 +775,9 @@
       <button type="button" class="drawer-send" id="btn-set-screen">Play</button>
     </div>
     <div class="chip-grid">
+      <button type="button" class="opt-chip" id="btn-pick-local-movie" style="background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.55);color:#bae6fd;font-weight:800;">📁 Pick Downloaded Movie</button>
+      <input type="file" id="local-movie-input" accept="video/*,.mp4,.webm,.mov,.mkv" style="display:none;" />
+      <button type="button" class="opt-chip hidden" id="btn-stream-local-movie" style="background:rgba(236,72,153,0.22);border-color:rgba(236,72,153,0.6);color:#fbcfe8;font-weight:800;">📡 Stream to Partner</button>
       <button type="button" class="opt-chip" id="btn-show-screen">Show on Screen</button>
       <button type="button" class="opt-chip" id="btn-sync-screen">↺ Sync Time</button>
       <button type="button" class="opt-chip" id="btn-clear-screen">Stop Movie</button>
@@ -3461,8 +3464,222 @@
         applyVipMovieAndRoomUI();
       };
 
+      // === v86: Downloaded Local Movie Player (MP4/WebM/MOV) + VIP Play/Pause/Seek Sync ===
+      let currentLocalBlobUrl = null;
+      let isApplyingRemoteLocalSync = false;
+      const pickLocalBtn = document.getElementById("btn-pick-local-movie");
+      const localMovieInp = document.getElementById("local-movie-input");
+
+      function attachVipLocalSyncListeners(vidEl) {
+        if (!vidEl || !hasVipAccessNow() || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        const syncRef = db.ref(`party_rooms/${roomId}/local_sync`);
+        const pushState = (action) => {
+          if (isApplyingRemoteLocalSync) return;
+          syncRef.set({
+            action,
+            time: Number((vidEl.currentTime || 0).toFixed(2)),
+            by: myName || "VIP",
+            ts: Date.now()
+          }).catch(() => {});
+        };
+        vidEl.addEventListener("play", () => pushState("play"));
+        vidEl.addEventListener("pause", () => pushState("pause"));
+        vidEl.addEventListener("seeked", () => pushState("seek"));
+      }
+
+      if (pickLocalBtn && localMovieInp) {
+        pickLocalBtn.onclick = () => localMovieInp.click();
+        localMovieInp.onchange = () => {
+          const file = localMovieInp.files && localMovieInp.files[0];
+          if (!file) return;
+          if (currentLocalBlobUrl) {
+            try { URL.revokeObjectURL(currentLocalBlobUrl); } catch (e) {}
+          }
+          currentLocalBlobUrl = URL.createObjectURL(file);
+          activeScreenUrl = currentLocalBlobUrl;
+          videoSlot.innerHTML = `<video id="local-movie-player" src="${currentLocalBlobUrl}" controls autoplay playsinline style="width:100%;height:100%;background:#000;"></video>`;
+          if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
+            videoOverlay.classList.remove("hidden");
+          }
+          const np = document.getElementById("screen-now-playing");
+          if (np) {
+            np.style.display = "block";
+            np.textContent = `📁 Playing local file: ${file.name}`;
+          }
+          const vidEl = document.getElementById("local-movie-player");
+          if (vidEl) attachVipLocalSyncListeners(vidEl);
+          showToast(hasVipAccessNow()
+            ? `🎬 Playing "${file.name}" — if partner picks the same file, Play/Pause/Seek syncs live!`
+            : `🎬 Playing "${file.name}" on your private screen`);
+          drawers.forEach(d => d.classList.add("hidden"));
+        };
+      }
+
+      // Listen for VIP partner's local movie Play/Pause/Seek sync
+      function bindLocalSyncListener() {
+        if (!hasVipAccessNow() || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        db.ref(`party_rooms/${roomId}/local_sync`).on("value", snap => {
+          const st = snap.val();
+          const vidEl = document.getElementById("local-movie-player");
+          if (!st || !vidEl || st.by === myName) return;
+          isApplyingRemoteLocalSync = true;
+          try {
+            if (typeof st.time === "number" && Math.abs((vidEl.currentTime || 0) - st.time) > 1.8) {
+              vidEl.currentTime = st.time;
+            }
+            if (st.action === "play" && vidEl.paused) vidEl.play().catch(() => {});
+            if (st.action === "pause" && !vidEl.paused) vidEl.pause();
+          } catch (e) {}
+          setTimeout(() => { isApplyingRemoteLocalSync = false; }, 250);
+        });
+      }
+      // === v87: Live P2P Movie Streaming (Special IDs — Partner watches WITHOUT downloading!) ===
+      let movieStreamPc = null;
+      let movieSignalRef = null;
+      let isStreamingOut = false;
+
+      function closeMovieStream() {
+        isStreamingOut = false;
+        if (movieStreamPc) {
+          try { movieStreamPc.close(); } catch (e) {}
+          movieStreamPc = null;
+        }
+        const sBtn = document.getElementById("btn-stream-local-movie");
+        if (sBtn) sBtn.textContent = "📡 Stream to Partner";
+      }
+
+      function sendMovieSignal(toUid, payload) {
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode || !hasVipAccessNow()) return;
+        db.ref(`party_rooms/${roomId}/movie_stream_signals/${toUid}`).push({
+          ...payload,
+          from: currentUser.uid,
+          ts: Date.now()
+        }).catch(() => {});
+      }
+
+      function attachMovieStreamSignaling() {
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode || !hasVipAccessNow()) return;
+        if (movieSignalRef) {
+          try { movieSignalRef.off(); } catch (e) {}
+        }
+        movieSignalRef = db.ref(`party_rooms/${roomId}/movie_stream_signals/${currentUser.uid}`);
+        movieSignalRef.onDisconnect().remove();
+        movieSignalRef.on("child_added", async snap => {
+          const msg = snap.val();
+          snap.ref.remove().catch(() => {});
+          if (!msg || !msg.from || msg.from === currentUser.uid) return;
+          try {
+            if (!movieStreamPc) {
+              movieStreamPc = new RTCPeerConnection(RTC_CFG);
+              movieStreamPc.onicecandidate = e => {
+                if (e.candidate) sendMovieSignal(msg.from, { type: "ice", candidate: e.candidate.toJSON() });
+              };
+              movieStreamPc.ontrack = e => {
+                if (!e.streams || !e.streams[0]) return;
+                activeScreenUrl = "p2p-live-stream";
+                videoSlot.innerHTML = `<video id="remote-movie-stream" autoplay playsinline controls style="width:100%;height:100%;background:#000;"></video>`;
+                const rv = document.getElementById("remote-movie-stream");
+                if (rv) {
+                  rv.srcObject = e.streams[0];
+                  rv.play().catch(() => {});
+                }
+                if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
+                  videoOverlay.classList.remove("hidden");
+                }
+                const np = document.getElementById("screen-now-playing");
+                if (np) {
+                  np.style.display = "block";
+                  np.textContent = "📡 Watching live streamed movie from partner!";
+                }
+                showToast("📡 Partner is streaming a movie live on your screen!");
+              };
+            }
+            if (msg.type === "offer") {
+              await movieStreamPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+              const ans = await movieStreamPc.createAnswer();
+              await movieStreamPc.setLocalDescription(ans);
+              sendMovieSignal(msg.from, { type: "answer", sdp: ans });
+            } else if (msg.type === "answer") {
+              await movieStreamPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            } else if (msg.type === "ice" && msg.candidate) {
+              await movieStreamPc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+            } else if (msg.type === "stop") {
+              closeMovieStream();
+              embedVideoUrl("");
+              showToast("Partner stopped movie stream");
+            }
+          } catch (e) {}
+        });
+      }
+
+      async function startStreamingLocalMovieToPartner() {
+        if (!hasVipAccessNow()) {
+          showToast("Live movie streaming is only for VIP Special IDs");
+          return;
+        }
+        const vidEl = document.getElementById("local-movie-player");
+        if (!vidEl) {
+          showToast("Pick a downloaded movie first!");
+          return;
+        }
+        const capture = vidEl.captureStream || vidEl.mozCaptureStream;
+        if (!capture) {
+          showToast("This browser doesn't support live video streaming — try Chrome");
+          return;
+        }
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) {
+          showToast("Waiting for live connection…");
+          return;
+        }
+        // Find partner UID in private_cinema
+        const snap = await db.ref(`party_rooms/${roomId}/players`).once("value");
+        const players = snap.val() || {};
+        const partnerUid = Object.keys(players).find(u => u !== currentUser.uid);
+        if (!partnerUid) {
+          showToast("Ask your partner to join the VIP Cinema room first!");
+          return;
+        }
+        try {
+          closeMovieStream();
+          const stream = capture.call(vidEl);
+          movieStreamPc = new RTCPeerConnection(RTC_CFG);
+          stream.getTracks().forEach(tr => movieStreamPc.addTrack(tr, stream));
+          movieStreamPc.onicecandidate = e => {
+            if (e.candidate) sendMovieSignal(partnerUid, { type: "ice", candidate: e.candidate.toJSON() });
+          };
+          const offer = await movieStreamPc.createOffer();
+          await movieStreamPc.setLocalDescription(offer);
+          sendMovieSignal(partnerUid, { type: "offer", sdp: offer });
+          isStreamingOut = true;
+          const sBtn = document.getElementById("btn-stream-local-movie");
+          if (sBtn) sBtn.textContent = "📡 Streaming Live!";
+          if (vidEl.paused) vidEl.play().catch(() => {});
+          showToast("📡 Streaming your movie live to partner (no download needed)!");
+        } catch (err) {
+          showToast("Couldn't start stream — keep the video playing in Chrome");
+        }
+      }
+
+      const streamBtn = document.getElementById("btn-stream-local-movie");
+      if (streamBtn) streamBtn.onclick = startStreamingLocalMovieToPartner;
+
+      // Show Stream button only for Special IDs inside VIP Cinema
+      const _prevApplyLabels87 = updateMovieDrawerLabels;
+      updateMovieDrawerLabels = function() {
+        _prevApplyLabels87();
+        const sb = document.getElementById("btn-stream-local-movie");
+        if (sb) sb.classList.toggle("hidden", !hasVipAccessNow());
+      };
+
+      const _prevConn86 = connectRoom;
+      connectRoom = function(user) {
+        _prevConn86(user);
+        bindLocalSyncListener();
+        attachMovieStreamSignaling();
+      };
+
       document.getElementById("btn-mic").onclick = toggleLiveMic;
-      window.addEventListener("beforeunload", stopVoiceChat);
+      window.addEventListener("beforeunload", () => { stopVoiceChat(); closeMovieStream(); });
 
     })();
   </script>
