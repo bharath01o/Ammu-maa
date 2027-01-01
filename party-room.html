@@ -699,6 +699,7 @@
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
       <button type="button" class="hud-pill" id="btn-top-movie" style="background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border-color:transparent;font-weight:800;">📺 Add Movie</button>
+      <button type="button" class="hud-pill hidden" id="btn-top-disco-song" style="background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent;font-weight:800;">🎵 DJ Song</button>
       <button type="button" class="hud-pill" id="btn-cam-toggle">🎥 View</button>
     </div>
   </header>
@@ -761,6 +762,32 @@
       <button type="button" class="opt-chip" data-react="🍿">🍿 Popcorn</button>
     </div>
   </div>
+
+  <!-- Disco Club DJ Song Drawer (v89: Play by Link or Local MP3!) -->
+  <div class="drawer hidden" id="drawer-disco-song">
+    <div class="drawer-head">
+      <h3 class="drawer-title">🎵 Disco DJ Music Player</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <p style="margin:0;font-size:0.78rem;color:var(--muted);">Play any song by direct <strong>.mp3 / audio link</strong>, <strong>YouTube link</strong>, or pick an <strong>MP3 from your phone</strong>.</p>
+    <div id="disco-now-playing" style="margin:6px 0;font-size:0.75rem;font-weight:700;color:#e9d5ff;display:none;"></div>
+    <div class="drawer-input-row">
+      <input type="url" class="drawer-input" id="disco-song-url" placeholder="https://...song.mp3 or YouTube link…" />
+      <button type="button" class="drawer-send" id="btn-disco-play-url">Play</button>
+    </div>
+    <div class="chip-grid" style="margin-top:8px;">
+      <button type="button" class="opt-chip" id="btn-disco-pick-mp3" style="background:rgba(168,85,247,0.24);border-color:rgba(168,85,247,0.6);color:#f3e8ff;font-weight:800;">📁 Pick MP3 File</button>
+      <input type="file" id="disco-mp3-input" accept="audio/*,.mp3,.m4a,.wav,.ogg" style="display:none;" />
+      <button type="button" class="opt-chip" id="btn-disco-toggle">⏯ Pause / Play</button>
+      <button type="button" class="opt-chip" id="btn-disco-stop">⏹ Stop Song</button>
+    </div>
+    <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:0.74rem;color:#cbd5e1;">
+      <span>🔊 Vol</span>
+      <input type="range" id="disco-vol-slider" min="0" max="1" step="0.05" value="0.85" style="flex:1;" />
+    </div>
+    <div id="disco-yt-slot" style="margin-top:8px;border-radius:10px;overflow:hidden;display:none;aspect-ratio:16/9;"></div>
+  </div>
+  <audio id="disco-audio-el" crossorigin="anonymous" playsinline style="display:none;"></audio>
 
   <!-- Screen / Watch Together Drawer (VIP Special IDs Only) -->
   <div class="drawer hidden" id="drawer-screen">
@@ -1131,6 +1158,92 @@
       );
       popcornBox.position.set(11.15, 1.4, -1.2);
       scene.add(popcornBox);
+
+      // === v89 Luxury Theatre Visuals ===
+      // 1. Plush Crimson Velvet Side Curtains flanking the giant front screen
+      const velvetMat = new THREE.MeshStandardMaterial({ color: 0x6b0f1a, roughness: 0.9, metalness: 0.05 });
+      const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.75 });
+      [-9.35, 9.35].forEach(sideX => {
+        for (let f = 0; f < 5; f++) {
+          const offset = (sideX < 0 ? 1 : -1) * (f * 0.42 - 0.8);
+          const fold = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.34, 9.4, 10),
+            velvetMat
+          );
+          fold.position.set(sideX + offset, 4.9, -11.05 + (f % 2) * 0.14);
+          scene.add(fold);
+        }
+        // Gold curtain tie-back band
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.16, 0.42), goldTrimMat);
+        tie.position.set(sideX, 3.3, -10.85);
+        scene.add(tie);
+      });
+      // Top velvet valance header above screen
+      const valance = new THREE.Mesh(new THREE.BoxGeometry(21.4, 1.05, 0.7), velvetMat);
+      valance.position.set(0, 9.15, -10.95);
+      scene.add(valance);
+      const valanceTrim = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.12, 0.74), goldTrimMat);
+      valanceTrim.position.set(0, 8.62, -10.92);
+      scene.add(valanceTrim);
+
+      // 2. Warm Golden Wall Sconces + Acoustic Wall Panels along both side walls
+      const sconceGlowMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+      const panelMat = new THREE.MeshStandardMaterial({ color: 0x161f35, roughness: 0.82 });
+      [-12.82, 12.82].forEach(wx => {
+        const inward = wx < 0 ? 1 : -1;
+        [-7.2, -2.6, 2.0, 6.6].forEach(wz => {
+          // Acoustic ribbed panel
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.18, 6.8, 2.8), panelMat);
+          panel.position.set(wx, 4.1, wz);
+          scene.add(panel);
+          // Sconce fixture + warm amber light bulb
+          const baseFix = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.34), goldTrimMat);
+          baseFix.position.set(wx + inward * 0.14, 5.1, wz);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), sconceGlowMat);
+          bulb.position.set(wx + inward * 0.24, 5.45, wz);
+          scene.add(baseFix, bulb);
+        });
+      });
+
+      // 3. Recessed Ceiling Downlights (2 rows of warm pin spots)
+      const downLightMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+      [-5.5, 5.5].forEach(cx => {
+        [-7.0, -2.5, 2.0, 6.5, 10.5].forEach(cz => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 12), downLightMat);
+          ring.position.set(cx, 10.32, cz);
+          scene.add(ring);
+        });
+      });
+
+      // 4. Glowing Step Riser LED strips along Tier 2 & Tier 3 stadium platforms
+      const riserMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+      const riser2 = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.07, 0.08), riserMat);
+      riser2.position.set(0, 0.54, 4.0);
+      const riser3 = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.07, 0.08), riserMat);
+      riser3.position.set(0, 1.09, 7.0);
+      scene.add(riser2, riser3);
+
+      // 5. Upgraded Popcorn & Soda details on Snack Counter
+      const snackGlow = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.08, 4.26), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+      snackGlow.position.set(11.2, 1.06, -1.5);
+      scene.add(snackGlow);
+      // Fluffy yellow popcorn mound on tub
+      const cornMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.7 });
+      [[-0.12, -0.1], [0.12, -0.06], [0, 0.12], [0.06, 0]].forEach(([dx, dz]) => {
+        const k = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), cornMat);
+        k.position.set(11.15 + dx, 1.82, -1.2 + dz);
+        scene.add(k);
+      });
+      // Two soda cups with straws
+      const cupMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+      [-2.2, -2.75].forEach(cz => {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.44, 10), cupMat);
+        cup.position.set(11.1, 1.32, cz);
+        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.25, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        straw.position.set(11.1, 1.62, cz);
+        straw.rotation.z = 0.22;
+        scene.add(cup, straw);
+      });
 
       // Decorative speakers beside screen
       [-9.2, 9.2].forEach(x => {
@@ -3458,6 +3571,8 @@
         const btnLabel = vip ? "📺 Add Movie" : "📺 My Movie";
         if (scrBtn) { scrBtn.classList.toggle("hidden", !showMovieBtn); scrBtn.textContent = btnLabel; }
         if (topBtn) { topBtn.classList.toggle("hidden", !showMovieBtn); topBtn.textContent = btnLabel; }
+        const discoSongBtn = document.getElementById("btn-top-disco-song");
+        if (discoSongBtn) discoSongBtn.classList.toggle("hidden", activeRoomKey !== "disco");
         const def = ROOM_DEFS[activeRoomKey] || ROOM_DEFS.cinema;
         hudRoomName.textContent = vip
           ? `💖 VIP ${def.icon} ${def.title}`
@@ -3700,6 +3815,136 @@
         _prevConn86(user);
         bindLocalSyncListener();
         attachMovieStreamSignaling();
+      };
+
+      // === v89: Disco Club DJ Music Player (Audio Link, YouTube Link, or Local MP3!) ===
+      const discoAudio = document.getElementById("disco-audio-el");
+      const discoNowEl = document.getElementById("disco-now-playing");
+      const discoYtSlot = document.getElementById("disco-yt-slot");
+      let discoMp3BlobUrl = null;
+      let lastDiscoSongKey = "";
+
+      function showDiscoNow(text) {
+        if (!discoNowEl) return;
+        if (!text) {
+          discoNowEl.style.display = "none";
+          discoNowEl.textContent = "";
+        } else {
+          discoNowEl.style.display = "block";
+          discoNowEl.textContent = text;
+        }
+      }
+
+      function playDiscoSource(url, label, isLocalFile = false) {
+        if (!url) return;
+        const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+        if (ytMatch && ytMatch[1]) {
+          // Stop HTML5 audio, play YouTube audio/video inside drawer mini-player
+          if (discoAudio) { discoAudio.pause(); discoAudio.src = ""; }
+          if (discoYtSlot) {
+            discoYtSlot.style.display = "block";
+            discoYtSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+          showDiscoNow(`🎵 Playing YouTube: ${label || "DJ Track"}`);
+        } else {
+          // Direct MP3 / audio link or local MP3 blob!
+          if (discoYtSlot) { discoYtSlot.innerHTML = ""; discoYtSlot.style.display = "none"; }
+          if (discoAudio) {
+            discoAudio.src = url;
+            discoAudio.volume = Number((document.getElementById("disco-vol-slider") || {}).value || 0.85);
+            discoAudio.play().catch(() => showToast("Tap Play / Pause to start audio"));
+          }
+          showDiscoNow(`🎵 Now Playing: ${label || "Custom Song"}`);
+        }
+        // Automatically turn on Dance pose if idle!
+        if (activeRoomKey === "disco" && myPose === "idle") {
+          myPose = "dance";
+          myAvatar.userData.pose = "dance";
+          const dbBtn = document.getElementById("btn-dance");
+          if (dbBtn) dbBtn.classList.add("active");
+          syncMyPlayer(true);
+        }
+        if (!isLocalFile) showToast(`🎵 DJ Track: ${label || "Playing!"}`);
+      }
+
+      function stopDiscoSong(syncClear = false) {
+        if (discoAudio) { discoAudio.pause(); discoAudio.src = ""; }
+        if (discoYtSlot) { discoYtSlot.innerHTML = ""; discoYtSlot.style.display = "none"; }
+        showDiscoNow("");
+        lastDiscoSongKey = "";
+        if (syncClear && db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+          const discoRoomId = hasVipAccessNow() ? "private_disco" : "disco";
+          db.ref(`party_rooms/${discoRoomId}/dj_song`).remove().catch(() => {});
+        }
+      }
+
+      const topDiscoBtn = document.getElementById("btn-top-disco-song");
+      if (topDiscoBtn) topDiscoBtn.onclick = () => openDrawer("drawer-disco-song");
+
+      const discoPlayUrlBtn = document.getElementById("btn-disco-play-url");
+      if (discoPlayUrlBtn) {
+        discoPlayUrlBtn.onclick = () => {
+          const url = (document.getElementById("disco-song-url").value || "").trim();
+          if (!url) { showToast("Paste an MP3 or YouTube link first"); return; }
+          const payload = { url, by: myName || "DJ", ts: Date.now() };
+          lastDiscoSongKey = url + "_" + payload.ts;
+          playDiscoSource(url, `Added by ${payload.by}`, false);
+          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+            const discoRoomId = hasVipAccessNow() ? "private_disco" : "disco";
+            db.ref(`party_rooms/${discoRoomId}/dj_song`).set(payload).catch(() => {});
+          }
+          showToast("🎵 Song synced to Disco room!");
+        };
+      }
+
+      const discoPickBtn = document.getElementById("btn-disco-pick-mp3");
+      const discoMp3Inp = document.getElementById("disco-mp3-input");
+      if (discoPickBtn && discoMp3Inp) {
+        discoPickBtn.onclick = () => discoMp3Inp.click();
+        discoMp3Inp.onchange = () => {
+          const file = discoMp3Inp.files && discoMp3Inp.files[0];
+          if (!file) return;
+          if (discoMp3BlobUrl) { try { URL.revokeObjectURL(discoMp3BlobUrl); } catch (e) {} }
+          discoMp3BlobUrl = URL.createObjectURL(file);
+          playDiscoSource(discoMp3BlobUrl, file.name, true);
+          showToast(`🎵 Playing "${file.name}"`);
+        };
+      }
+
+      const discoToggleBtn = document.getElementById("btn-disco-toggle");
+      if (discoToggleBtn) {
+        discoToggleBtn.onclick = () => {
+          if (!discoAudio || !discoAudio.src) { showToast("Play an MP3 or audio link first"); return; }
+          if (discoAudio.paused) discoAudio.play().catch(() => {});
+          else discoAudio.pause();
+        };
+      }
+      const discoStopBtn = document.getElementById("btn-disco-stop");
+      if (discoStopBtn) discoStopBtn.onclick = () => { stopDiscoSong(true); showToast("Song stopped"); };
+
+      const discoVol = document.getElementById("disco-vol-slider");
+      if (discoVol) discoVol.oninput = () => { if (discoAudio) discoAudio.volume = Number(discoVol.value); };
+
+      // Sync shared Disco song link within your group (private_disco for Special IDs, disco for Normal IDs)
+      function bindDiscoSongListener() {
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        const discoRoomId = hasVipAccessNow() ? "private_disco" : "disco";
+        db.ref(`party_rooms/${discoRoomId}/dj_song`).on("value", snap => {
+          if (activeRoomKey !== "disco") return;
+          const s = snap.val();
+          if (!s || !s.url) return;
+          const key = s.url + "_" + (s.ts || "");
+          if (key === lastDiscoSongKey) return;
+          lastDiscoSongKey = key;
+          const inp = document.getElementById("disco-song-url");
+          if (inp) inp.value = s.url;
+          playDiscoSource(s.url, `Added by ${s.by || "DJ"}`, false);
+        });
+      }
+      const _prevConn89 = connectRoom;
+      connectRoom = function(user) {
+        _prevConn89(user);
+        bindDiscoSongListener();
       };
 
       document.getElementById("btn-mic").onclick = toggleLiveMic;
