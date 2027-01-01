@@ -10483,7 +10483,7 @@ function initPartyRoomV72() {
           ts: Date.now()
         }));
       } catch (err) {}
-      window.location.href = "party-room.html?v=101";
+      window.location.href = "party-room.html?v=102";
     }
   });
 
