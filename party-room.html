@@ -809,6 +809,24 @@
       <button type="button" class="opt-chip" id="btn-sync-screen">↺ Sync Time</button>
       <button type="button" class="opt-chip" id="btn-clear-screen">Stop Movie</button>
     </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <span style="font-size:0.78rem;font-weight:800;color:#e2e8f0;">📚 Shared Movie Library (Watch Anytime)</span>
+        <button type="button" class="opt-chip hidden" id="btn-upload-movie-file" style="padding:5px 10px;font-size:0.7rem;background:rgba(34,197,94,0.22);border-color:rgba(34,197,94,0.55);color:#bbf7d0;font-weight:800;">📤 Upload Video</button>
+        <input type="file" id="upload-movie-file-input" accept="video/*,.mp4,.webm,.mov" style="display:none;" />
+      </div>
+      <div id="movie-upload-progress-wrap" style="display:none;margin:6px 0;">
+        <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+          <div id="movie-upload-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width 0.15s;"></div>
+        </div>
+        <div id="movie-upload-progress-text" style="font-size:0.7rem;color:#bae6fd;margin-top:3px;">Uploading… 0%</div>
+      </div>
+      <div class="drawer-input-row hidden" id="movie-lib-owner-row" style="margin-top:6px;">
+        <input type="text" class="drawer-input" id="movie-lib-title" placeholder="Movie title (optional)" style="max-width:42%;" />
+        <button type="button" class="drawer-send" id="btn-save-movie-lib" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);">＋ Save Link</button>
+      </div>
+      <div id="movie-library-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:165px;overflow-y:auto;"></div>
+    </div>
   </div>
 
   <!-- Lights / Mood Drawer -->
@@ -858,6 +876,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 
   <script>
     (() => {
@@ -870,7 +889,8 @@
         apiKey: "AIzaSyBIZGO2H6EP5Ia_FGn83YMeZLJpZ_d7D6o",
         authDomain: "ammu-corner.firebaseapp.com",
         databaseURL: "https://ammu-corner-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "ammu-corner"
+        projectId: "ammu-corner",
+        storageBucket: "ammu-corner.firebasestorage.app"
       };
 
       const ROOM_MOODS = {
@@ -1288,7 +1308,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=105",
+          glbUrl: "./woman.glb?v=107",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1299,7 +1319,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=105",
+          glbUrl: "./woman.glb?v=107",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1310,7 +1330,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=105",
+          glbUrl: "./man.glb?v=107",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1321,7 +1341,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=105",
+          glbUrl: "./man.glb?v=107",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -4661,6 +4681,247 @@
         bindLocalSyncListener();
         attachMovieStreamSignaling();
       };
+
+      // === v107: Shared Movie Library (Upload & Delete ONLY for Me; Watch Anytime for everyone; max 2 GB) ===
+      const OWNER_ME_EMAIL = "ksbharath858@gmail.com";
+      const MAX_MOVIE_UPLOAD_MB = 2048; // 2 GB
+      let movieLibRef = null;
+      let movieLibRoomId = null;
+      let lastMovieLibVal = null;
+
+      function isOwnerMe() {
+        const email = (currentUser && currentUser.email)
+          ? currentUser.email
+          : (handoff && handoff.email ? handoff.email : "");
+        return String(email || "").trim().toLowerCase() === OWNER_ME_EMAIL;
+      }
+
+      function applyMovieLibraryOwnerUI() {
+        const canManage = isOwnerMe();
+        const upBtn = document.getElementById("btn-upload-movie-file");
+        const ownerRow = document.getElementById("movie-lib-owner-row");
+        if (upBtn) upBtn.classList.toggle("hidden", !canManage);
+        if (ownerRow) ownerRow.classList.toggle("hidden", !canManage);
+      }
+
+      function escapeLibHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+      }
+
+      function renderMovieLibrary(val) {
+        lastMovieLibVal = val;
+        applyMovieLibraryOwnerUI();
+        const listEl = document.getElementById("movie-library-list");
+        if (!listEl) return;
+        const canManage = isOwnerMe();
+        const entries = Object.entries(val || {})
+          .map(([id, item]) => ({ id, ...(item || {}) }))
+          .filter(item => item && item.url)
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (entries.length === 0) {
+          listEl.innerHTML = `<div style="font-size:0.72rem;color:var(--muted);padding:4px 2px;">${
+            canManage
+              ? "No saved videos yet — save a link or tap 📤 Upload Video (up to 2 GB)."
+              : "No saved videos yet — check back after new movies are added."
+          }</div>`;
+          return;
+        }
+        listEl.innerHTML = entries.map(item => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.76rem;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎬 ${escapeLibHtml(item.title || "Untitled Video")}</div>
+              <div style="font-size:0.66rem;color:var(--muted);">Added by ${escapeLibHtml(item.by || "Admin")}${item.sizeLabel ? " · " + escapeLibHtml(item.sizeLabel) : ""}</div>
+            </div>
+            <button type="button" class="opt-chip" data-lib-play="${escapeLibHtml(item.id)}" style="padding:4px 9px;font-size:0.68rem;background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.5);color:#bae6fd;font-weight:800;">▶ Play</button>
+            ${canManage ? `<button type="button" class="opt-chip" data-lib-del="${escapeLibHtml(item.id)}" style="padding:4px 7px;font-size:0.68rem;background:rgba(244,63,94,0.16);border-color:rgba(244,63,94,0.4);color:#fda4af;">🗑</button>` : ""}
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll("[data-lib-play]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-lib-play");
+            const item = entries.find(x => x.id === id);
+            if (!item) return;
+            const payload = { url: item.url, by: myName || (hasVipAccessNow() ? "VIP" : "Friend"), ts: Date.now() };
+            applyIncomingScreenSync(payload, true);
+            if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+              db.ref(`party_rooms/${roomId}/screen`).set(payload).catch(() => {});
+            }
+            showToast(`🎬 Playing "${item.title || "Video"}" for everyone!`);
+            drawers.forEach(d => d.classList.add("hidden"));
+          };
+        });
+        listEl.querySelectorAll("[data-lib-del]").forEach(btn => {
+          btn.onclick = () => {
+            if (!isOwnerMe()) {
+              showToast("Only the admin can remove saved videos");
+              return;
+            }
+            const id = btn.getAttribute("data-lib-del");
+            if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+            db.ref(`party_rooms/${roomId}/movie_library/${id}`).remove()
+              .then(() => showToast("Removed from library"))
+              .catch(() => showToast("Couldn't remove video"));
+          };
+        });
+      }
+
+      function bindMovieLibraryListener() {
+        applyMovieLibraryOwnerUI();
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        if (movieLibRef && movieLibRoomId === roomId) {
+          renderMovieLibrary(lastMovieLibVal);
+          return;
+        }
+        if (movieLibRef) {
+          try { movieLibRef.off(); } catch (e) {}
+        }
+        movieLibRoomId = roomId;
+        movieLibRef = db.ref(`party_rooms/${roomId}/movie_library`);
+        movieLibRef.on("value", snap => renderMovieLibrary(snap.val()));
+      }
+
+      const saveLibBtn = document.getElementById("btn-save-movie-lib");
+      if (saveLibBtn) {
+        saveLibBtn.onclick = () => {
+          if (!isOwnerMe()) {
+            showToast("Only the admin can save movies to the library");
+            return;
+          }
+          const urlInp = document.getElementById("screen-url-input");
+          const titleInp = document.getElementById("movie-lib-title");
+          const url = urlInp ? urlInp.value.trim() : "";
+          if (!url) {
+            showToast("Paste a YouTube or MP4 link above first");
+            return;
+          }
+          if (!db || !currentUser || currentUser._isHandoffStub || soloMode) {
+            showToast("Sign in online to save videos for everyone");
+            return;
+          }
+          const title = (titleInp && titleInp.value.trim()) ? titleInp.value.trim() : "Shared Video";
+          db.ref(`party_rooms/${roomId}/movie_library`).push({
+            title,
+            url,
+            by: myName || "Me",
+            ts: Date.now()
+          }).then(() => {
+            if (titleInp) titleInp.value = "";
+            if (urlInp) urlInp.value = "";
+            showToast(`📚 Saved "${title}" — anyone can watch anytime!`);
+          }).catch(() => {
+            showToast("Couldn't save link — check connection");
+          });
+        };
+      }
+
+      const uploadMovieBtn = document.getElementById("btn-upload-movie-file");
+      const uploadMovieInp = document.getElementById("upload-movie-file-input");
+      if (uploadMovieBtn && uploadMovieInp) {
+        uploadMovieBtn.onclick = () => {
+          if (!isOwnerMe()) {
+            showToast("Only the admin can upload videos");
+            return;
+          }
+          uploadMovieInp.click();
+        };
+        uploadMovieInp.onchange = () => {
+          if (!isOwnerMe()) {
+            uploadMovieInp.value = "";
+            return;
+          }
+          const file = uploadMovieInp.files && uploadMovieInp.files[0];
+          uploadMovieInp.value = "";
+          if (!file) return;
+          if (!db || !currentUser || currentUser._isHandoffStub || soloMode) {
+            showToast("Sign in online to upload videos");
+            return;
+          }
+          if (!window.firebase || typeof firebase.storage !== "function") {
+            showToast("Upload unavailable — paste a YouTube/MP4 link and tap Save Link");
+            return;
+          }
+          const mb = file.size / (1024 * 1024);
+          if (mb > MAX_MOVIE_UPLOAD_MB) {
+            showToast("File is over 2 GB — compress to 720p or use an Unlisted YouTube link");
+            return;
+          }
+          const sizeLabel = mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB";
+          const titleInp = document.getElementById("movie-lib-title");
+          const title = (titleInp && titleInp.value.trim()) ? titleInp.value.trim() : file.name.replace(/\.[^.]+$/, "");
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `party_movies/${roomId}/${Date.now()}_${safeName}`;
+          const wrap = document.getElementById("movie-upload-progress-wrap");
+          const bar = document.getElementById("movie-upload-progress-bar");
+          const txt = document.getElementById("movie-upload-progress-text");
+          if (wrap) wrap.style.display = "block";
+          if (bar) bar.style.width = "0%";
+          if (txt) txt.textContent = `Uploading "${title}"… 0% (${sizeLabel})`;
+          uploadMovieBtn.disabled = true;
+          uploadMovieBtn.textContent = "Uploading…";
+
+          try {
+            const task = firebase.storage().ref(path).put(file);
+            task.on(
+              "state_changed",
+              snap => {
+                const pct = snap.totalBytes ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
+                if (bar) bar.style.width = pct + "%";
+                if (txt) txt.textContent = `Uploading "${title}"… ${pct}% (${sizeLabel})`;
+              },
+              err => {
+                console.warn("Firebase Storage upload error:", err);
+                uploadMovieBtn.disabled = false;
+                uploadMovieBtn.textContent = "📤 Upload Video";
+                if (wrap) wrap.style.display = "none";
+                showToast("Enable Firebase Storage in Console, or paste a link & tap Save Link");
+              },
+              async () => {
+                try {
+                  const dlUrl = await task.snapshot.ref.getDownloadURL();
+                  await db.ref(`party_rooms/${roomId}/movie_library`).push({
+                    title,
+                    url: dlUrl,
+                    by: myName || "Me",
+                    sizeLabel,
+                    ts: Date.now()
+                  });
+                  if (titleInp) titleInp.value = "";
+                  showToast(`Uploaded "${title}" (${sizeLabel}) for everyone!`);
+                } catch (e) {
+                  showToast("Upload finished but couldn't save link — try again");
+                } finally {
+                  uploadMovieBtn.disabled = false;
+                  uploadMovieBtn.textContent = "📤 Upload Video";
+                  if (wrap) wrap.style.display = "none";
+                }
+              }
+            );
+          } catch (e) {
+            uploadMovieBtn.disabled = false;
+            uploadMovieBtn.textContent = "📤 Upload Video";
+            if (wrap) wrap.style.display = "none";
+            showToast("Enable Firebase Storage in Console, or paste a link & tap Save Link");
+          }
+        };
+      }
+
+      const _prevApplyLabels107 = updateMovieDrawerLabels;
+      updateMovieDrawerLabels = function() {
+        _prevApplyLabels107();
+        applyMovieLibraryOwnerUI();
+      };
+      const _prevConn106 = connectRoom;
+      connectRoom = function(user) {
+        _prevConn106(user);
+        bindMovieLibraryListener();
+      };
+      const _prevSwitch106 = switchToRoom;
+      switchToRoom = function(roomKey) {
+        _prevSwitch106(roomKey);
+        bindMovieLibraryListener();
+      };
+      applyMovieLibraryOwnerUI();
 
       // === v89: Disco Club DJ Music Player (Audio Link, YouTube Link, or Local MP3!) ===
       const discoAudio = document.getElementById("disco-audio-el");
