@@ -10478,10 +10478,12 @@ function initPartyRoomV72() {
         localStorage.setItem("ammu_party_handoff_v74", JSON.stringify({
           isSpecial: !isNorm,
           email: (fbUser && fbUser.email) ? String(fbUser.email).toLowerCase() : "",
+          name: (fbUser && fbUser.displayName) ? String(fbUser.displayName).split(" ")[0] : "",
+          uid: (fbUser && fbUser.uid) ? String(fbUser.uid) : "",
           ts: Date.now()
         }));
       } catch (err) {}
-      window.location.href = "party-room.html?v=82";
+      window.location.href = "party-room.html?v=83";
     }
   });
 
