@@ -1347,7 +1347,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=109",
+          glbUrl: "./woman.glb?v=110",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1358,7 +1358,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=109",
+          glbUrl: "./woman.glb?v=110",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1369,7 +1369,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=109",
+          glbUrl: "./man.glb?v=110",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1380,7 +1380,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=109",
+          glbUrl: "./man.glb?v=110",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -4488,6 +4488,7 @@
       if (topMovieBtn) {
         topMovieBtn.onclick = () => {
           updateMovieDrawerLabels();
+          if (typeof bindMovieLibraryListener === "function") bindMovieLibraryListener();
           openDrawer("drawer-screen");
         };
       }
@@ -4792,11 +4793,21 @@
       let movieLibRoomId = null;
       let lastMovieLibVal = null;
 
+      function getResolvedEmail() {
+        try {
+          if (auth && auth.currentUser && auth.currentUser.email) return auth.currentUser.email;
+        } catch (e) {}
+        if (currentUser && currentUser.email) return currentUser.email;
+        if (handoff && handoff.email) return handoff.email;
+        try {
+          const raw = JSON.parse(localStorage.getItem("ammu_party_handoff_v74") || "null");
+          if (raw && raw.email) return raw.email;
+        } catch (e) {}
+        return "";
+      }
+
       function isOwnerMe() {
-        const email = (currentUser && currentUser.email)
-          ? currentUser.email
-          : (handoff && handoff.email ? handoff.email : "");
-        return String(email || "").trim().toLowerCase() === OWNER_ME_EMAIL;
+        return String(getResolvedEmail() || "").trim().toLowerCase() === OWNER_ME_EMAIL;
       }
 
       function applyMovieLibraryOwnerUI() {
@@ -4871,9 +4882,12 @@
 
       function bindMovieLibraryListener() {
         applyMovieLibraryOwnerUI();
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) {
+          renderMovieLibrary(lastMovieLibVal || {});
+          return;
+        }
         if (movieLibRef && movieLibRoomId === roomId) {
-          renderMovieLibrary(lastMovieLibVal);
+          renderMovieLibrary(lastMovieLibVal || {});
           return;
         }
         if (movieLibRef) {
@@ -5013,7 +5027,15 @@
       updateMovieDrawerLabels = function() {
         _prevApplyLabels107();
         applyMovieLibraryOwnerUI();
+        if (typeof renderMovieLibrary === "function") renderMovieLibrary(lastMovieLibVal || {});
       };
+      // Re-check owner email once Firebase Auth finishes hydrating
+      if (auth && typeof auth.onAuthStateChanged === "function") {
+        auth.onAuthStateChanged(() => {
+          applyMovieLibraryOwnerUI();
+          bindMovieLibraryListener();
+        });
+      }
       const _prevConn106 = connectRoom;
       connectRoom = function(user) {
         _prevConn106(user);
