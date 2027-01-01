@@ -3035,7 +3035,7 @@
 
       const _prevSwitchRoom77 = switchToRoom;
       switchToRoom = function(roomKey) {
-        stopVoiceChat();
+        // Keep live voice call connected across ALL rooms in your group!
         _prevSwitchRoom77(roomKey);
         if (db && currentUser && !soloMode && roomRefCurrent) {
           roomRefCurrent.child("players").on("value", snap => {
@@ -3157,13 +3157,20 @@
       const peerConns = new Map();
       const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
       let voiceSignalRef = null;
+      let voiceMemberRef = null;
+      let voiceMembersListenerRef = null;
+
+      function getVoiceChannelId() {
+        return hasVipAccessNow() ? "private_voice_lobby" : "public_voice_lobby";
+      }
 
       function attachVoiceSignaling() {
         if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        const chId = getVoiceChannelId();
         if (voiceSignalRef) {
           try { voiceSignalRef.off(); } catch (e) {}
         }
-        voiceSignalRef = db.ref(`party_rooms/${roomId}/voice_signals/${currentUser.uid}`);
+        voiceSignalRef = db.ref(`party_rooms/${chId}/voice_signals/${currentUser.uid}`);
         voiceSignalRef.onDisconnect().remove();
         voiceSignalRef.on("child_added", async snap => {
           const msg = snap.val();
@@ -3184,11 +3191,38 @@
             }
           } catch (e) {}
         });
+
+        // Watch active voice members in THIS group's global lobby (works across ALL 5 rooms!)
+        if (voiceMembersListenerRef) {
+          try { voiceMembersListenerRef.off(); } catch (e) {}
+        }
+        voiceMembersListenerRef = db.ref(`party_rooms/${chId}/voice_members`);
+        voiceMembersListenerRef.on("value", snap => {
+          const val = snap.val() || {};
+          // Clean up departed peers
+          for (const [uid, pc] of peerConns.entries()) {
+            if (!val[uid]) {
+              try { pc.close(); } catch (e) {}
+              peerConns.delete(uid);
+              const oldAud = document.getElementById("aud-" + uid);
+              if (oldAud) oldAud.remove();
+            }
+          }
+          // If my mic is live, ensure we're connected to every other live member in this voice lobby
+          if (micActive) {
+            Object.keys(val).forEach(uid => {
+              if (uid !== currentUser.uid && !peerConns.has(uid)) {
+                createPeerConn(uid, true);
+              }
+            });
+          }
+        });
       }
 
       function sendVoiceSignal(toUid, payload) {
         if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        db.ref(`party_rooms/${roomId}/voice_signals/${toUid}`).push({
+        const chId = getVoiceChannelId();
+        db.ref(`party_rooms/${chId}/voice_signals/${toUid}`).push({
           ...payload,
           from: currentUser.uid,
           ts: Date.now()
@@ -3240,13 +3274,18 @@
           localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
           micActive = true;
           btn.classList.add("mic-live");
-          btn.textContent = isPrivateVip ? "🎙️ Private Live" : "🎙️ Mic Live";
+          const vip = hasVipAccessNow();
+          btn.textContent = vip ? "🎙️ VIP Live" : "🎙️ Mic Live";
           syncMyPlayer(true);
-          showToast(isPrivateVip ? "💖 Private VIP Mic LIVE" : "🎙️ Room Mic LIVE");
+          showToast(vip ? "💖 VIP Mic LIVE across all rooms" : "🎙️ Mic LIVE across all rooms");
 
-          if (db && currentUser && !soloMode) {
+          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+            const chId = getVoiceChannelId();
             attachVoiceSignaling();
-            const snap = await db.ref(`party_rooms/${roomId}/players`).once("value");
+            voiceMemberRef = db.ref(`party_rooms/${chId}/voice_members/${currentUser.uid}`);
+            voiceMemberRef.onDisconnect().remove();
+            voiceMemberRef.set({ name: myName, room: activeRoomKey, ts: Date.now() }).catch(() => {});
+            const snap = await db.ref(`party_rooms/${chId}/voice_members`).once("value");
             const val = snap.val() || {};
             Object.keys(val).forEach(uid => {
               if (uid !== currentUser.uid && !peerConns.has(uid)) {
@@ -3272,6 +3311,7 @@
         }
         peerConns.forEach(pc => { try { pc.close(); } catch (e) {} });
         peerConns.clear();
+        if (voiceMemberRef) { voiceMemberRef.remove().catch(() => {}); voiceMemberRef = null; }
         const bin = document.getElementById("remote-audio-bin");
         if (bin) bin.innerHTML = "";
         syncMyPlayer(true);
