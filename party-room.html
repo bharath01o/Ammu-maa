@@ -1874,7 +1874,12 @@
         roomRef.child("players").on("value", snap => {
           const val = snap.val() || {};
           const ids = Object.keys(val);
-          hudRoomMeta.textContent = `${ids.length} in ${isPrivateVip ? "private room" : "room"}`;
+          if (ids.length >= 2) {
+            hudRoomMeta.style.display = "inline";
+            hudRoomMeta.textContent = `👥 ${ids.length}`;
+          } else {
+            hudRoomMeta.style.display = "none";
+          }
 
           // Remove departed players
           for (const [uid, av] of remoteAvatars.entries()) {
@@ -2818,7 +2823,12 @@
           roomRefCurrent.child("players").on("value", snap => {
             const val = snap.val() || {};
             const ids = Object.keys(val);
-            hudRoomMeta.textContent = `${ids.length} in ${isPrivateVip ? "private room" : "room"}`;
+            if (ids.length >= 2) {
+            hudRoomMeta.style.display = "inline";
+            hudRoomMeta.textContent = `👥 ${ids.length}`;
+          } else {
+            hudRoomMeta.style.display = "none";
+          }
             for (const [uid, av] of remoteAvatars.entries()) {
               if (!val[uid]) { scene.remove(av); remoteAvatars.delete(uid); }
             }
@@ -3031,8 +3041,17 @@
       function patchRemoteLook(av, p) {
         if (!av || !p) return;
         const wantedChar = p.charId && CHAR_PRESETS[p.charId] ? p.charId : getCharPreset(null, p.color).id;
+        const labelText = (p.micOn ? "🎙️ " : "") + (p.name || "Friend");
         if (av.userData.charId !== wantedChar) {
-          rebuildAvatarCharacter(av, wantedChar, p.name || "Friend", isPrivateVip);
+          rebuildAvatarCharacter(av, wantedChar, labelText, isPrivateVip);
+          av.userData.lastTagLabel = labelText;
+        } else if (av.userData.lastTagLabel !== labelText) {
+          if (av.userData.nameTag) av.remove(av.userData.nameTag);
+          const tag = makeLabelSprite(labelText, isPrivateVip ? "rgba(190,24,93,0.88)" : "rgba(15,23,42,0.82)");
+          tag.position.y = 2.34;
+          av.add(tag);
+          av.userData.nameTag = tag;
+          av.userData.lastTagLabel = labelText;
         }
       }
 
@@ -3211,11 +3230,13 @@
               if (oldAud) oldAud.remove();
             }
           }
-          // If my mic is live, ensure we're connected to every other live member in this voice lobby
+          // Deterministic glare-free mesh: every live speaker connects to ALL others in the lobby!
           if (micActive) {
             Object.keys(val).forEach(uid => {
               if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                createPeerConn(uid, true);
+                // Only the lexicographically smaller UID sends the initial offer (zero glare!)
+                const shouldInitiate = String(currentUser.uid) < String(uid);
+                if (shouldInitiate) createPeerConn(uid, true);
               }
             });
           }
@@ -3253,6 +3274,7 @@
             bin.appendChild(aud);
           }
           aud.srcObject = e.streams[0];
+          aud.play().catch(() => {});
         };
         if (isInitiator) {
           pc.createOffer().then(offer => {
@@ -3292,7 +3314,9 @@
             const val = snap.val() || {};
             Object.keys(val).forEach(uid => {
               if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                createPeerConn(uid, true);
+                if (String(currentUser.uid) < String(uid)) {
+                  createPeerConn(uid, true);
+                }
               }
             });
           }
