@@ -1859,20 +1859,48 @@
         sh.position.y = 0.015;
         wrap.add(sh);
 
-        // Normalize scale cleanly so every realistic human stands ~1.88 units tall, grounded at y = 0
+        // Strip rogue Blender studio lights (e.g. 128,854 intensity Sun.002!) & giant floor Plane / WGT rig helpers!
+        const toRemove = [];
+        clonedScene.traverse((obj) => {
+          const nm = (obj.name || "").toLowerCase();
+          if (obj.isLight) {
+            toRemove.push(obj);
+          } else if (
+            nm === "plane" || nm.startsWith("plane.") ||
+            nm.includes("backdrop") || nm.includes("studio") ||
+            nm.includes("ground") || nm.startsWith("wgt-") ||
+            nm.startsWith("vis_") || nm.includes("camera")
+          ) {
+            obj.visible = false;
+            if (obj.isMesh) toRemove.push(obj);
+          }
+        });
+        toRemove.forEach((o) => { if (o.parent) o.parent.remove(o); });
+
+        // Normalize scale cleanly using ONLY visible character meshes (so rogue planes never shrink the man!)
         clonedScene.rotation.y = preset.glbYaw || 0;
-        const baseScale = preset.glbScale || 1.06;
+        const baseScale = preset.glbScale || 1.0;
         clonedScene.scale.set(baseScale, baseScale, baseScale);
         clonedScene.updateMatrixWorld(true);
         try {
-          const box = new THREE.Box3().setFromObject(clonedScene);
+          const box = new THREE.Box3();
+          clonedScene.traverse((obj) => {
+            if (obj.isMesh && obj.visible) {
+              box.expandByObject(obj);
+            }
+          });
           const h = box.max.y - box.min.y;
-          if (h > 0.05 && isFinite(h) && (h < 1.2 || h > 2.6)) {
+          if (h > 0.05 && isFinite(h)) {
             const adj = 1.88 / h;
             clonedScene.scale.multiplyScalar(adj);
             clonedScene.updateMatrixWorld(true);
           }
-          const box2 = new THREE.Box3().setFromObject(clonedScene);
+          const box2 = new THREE.Box3();
+          clonedScene.traverse((obj) => {
+            if (obj.isMesh && obj.visible) {
+              box2.expandByObject(obj);
+            }
+          });
           if (isFinite(box2.min.y)) {
             clonedScene.position.y -= box2.min.y;
           }
