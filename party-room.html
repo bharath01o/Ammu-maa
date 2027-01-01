@@ -673,7 +673,7 @@
     <button type="button" class="land-skip" id="btn-land-skip">Continue without locking</button>
   </div>
   <button type="button" class="rotate-pill hidden" id="btn-rotate-landscape">↻ Landscape</button>
-  <div id="remote-audio-bin" style="display:none;" aria-hidden="true"></div>
+  <div id="remote-audio-bin" style="position:fixed;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;" aria-hidden="true"></div>
 
   <!-- Sign-in Gate -->
   <div class="gate-overlay hidden" id="gate-overlay">
@@ -1072,7 +1072,7 @@
         sCtx.fillText(hasVipAccessNow() ? "💖 VIP CINEMA" : "THE PARTY CINEMA", 512, 270);
         sCtx.font = "26px system-ui, sans-serif";
         sCtx.fillStyle = "rgba(255,255,255,0.72)";
-        sCtx.fillText(hasVipAccessNow() ? "Tap to play together" : "Tap Add Movie (private screen)", 512, 330);
+        sCtx.fillText("Tap Add Movie to play for everyone", 512, 330);
         screenTex.needsUpdate = true;
       }
 
@@ -1288,7 +1288,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=103",
+          glbUrl: "./woman.glb?v=105",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1299,7 +1299,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=103",
+          glbUrl: "./woman.glb?v=105",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1310,7 +1310,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=103",
+          glbUrl: "./man.glb?v=105",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1321,7 +1321,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=103",
+          glbUrl: "./man.glb?v=105",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -2542,17 +2542,10 @@
           if (m && ROOM_MOODS[m]) applyMood(m);
         });
 
-        // Big screen sync (both Special IDs see the exact same movie in sync!)
-        if (isPrivateVip) {
-          roomRef.child("screen").on("value", snap => {
-            applyIncomingScreenSync(snap.val(), false);
-          });
-        } else {
-          try {
-            const mine = JSON.parse(localStorage.getItem(getPersonalMovieKey()) || "null");
-            if (mine && mine.url) applyIncomingScreenSync(mine, false);
-          } catch (e) {}
-        }
+        // Big screen sync (everyone in THIS room sees the same video; VIP private_cinema stays isolated)
+        roomRef.child("screen").on("value", snap => {
+          applyIncomingScreenSync(snap.val(), false);
+        });
 
         // Live reactions sync
         roomRef.child("reactions").orderByChild("ts").limitToLast(10).on("child_added", snap => {
@@ -2698,12 +2691,11 @@
         if (hasVipAccessNow()) {
           if (titleEl) titleEl.textContent = "💖 Shared VIP Movie Screen";
           if (descEl) descEl.textContent = "Either of you (Ammu or Me) can add a movie — both watch together in sync.";
-          if (syncBtn) syncBtn.style.display = "";
         } else {
-          if (titleEl) titleEl.textContent = "🎬 My Private Movie Screen";
-          if (descEl) descEl.textContent = "Only visible to you — other users cannot see or share your movie.";
-          if (syncBtn) syncBtn.style.display = "none";
+          if (titleEl) titleEl.textContent = "🎬 Shared Room Movie Screen";
+          if (descEl) descEl.textContent = "Anyone in the room can add a video — everyone watches together in sync.";
         }
+        if (syncBtn) syncBtn.style.display = "";
       }
 
       document.getElementById("btn-set-screen").onclick = () => {
@@ -2712,19 +2704,13 @@
           showToast("Paste a YouTube or MP4 link first");
           return;
         }
-        if (hasVipAccessNow()) {
-          const payload = { url, by: myName || "VIP", ts: Date.now() };
-          applyIncomingScreenSync(payload, true);
-          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
-            db.ref(`party_rooms/${roomId}/screen`).set(payload).catch(() => {});
-          }
-          showToast("🎬 Movie connected for both of you!");
+        const payload = { url, by: myName || (hasVipAccessNow() ? "VIP" : "Friend"), ts: Date.now() };
+        applyIncomingScreenSync(payload, true);
+        if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+          db.ref(`party_rooms/${roomId}/screen`).set(payload).catch(() => {});
+          showToast(hasVipAccessNow() ? "🎬 Movie connected for both of you!" : "🎬 Video playing for everyone in the room!");
         } else {
-          // Normal IDs: STRICTLY personal & isolated (NEVER written to shared room!)
-          const payload = { url, by: "You", ts: Date.now() };
-          try { localStorage.setItem(getPersonalMovieKey(), JSON.stringify(payload)); } catch (e) {}
-          applyIncomingScreenSync(payload, true);
-          showToast("🎬 Playing on your personal screen only");
+          showToast("🎬 Video playing on screen");
         }
         drawers.forEach(d => d.classList.add("hidden"));
       };
@@ -2743,12 +2729,8 @@
       document.getElementById("btn-clear-screen").onclick = () => {
         embedVideoUrl("");
         document.getElementById("screen-url-input").value = "";
-        if (hasVipAccessNow()) {
-          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
-            db.ref(`party_rooms/${roomId}/screen`).remove().catch(() => {});
-          }
-        } else {
-          try { localStorage.removeItem(getPersonalMovieKey()); } catch (e) {}
+        if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+          db.ref(`party_rooms/${roomId}/screen`).remove().catch(() => {});
         }
       };
       /* Hide button removed per user request (Stop Movie lives inside Add Movie drawer) */
@@ -3493,16 +3475,9 @@
             const m = snap.val();
             if (m && ROOM_MOODS[m] && activeRoomKey === "cinema") applyMood(m);
           });
-          if (isPrivateVip) {
-            roomRefCurrent.child("screen").on("value", snap => {
-              applyIncomingScreenSync(snap.val(), false);
-            });
-          } else {
-            try {
-              const mine = JSON.parse(localStorage.getItem(getPersonalMovieKey()) || "null");
-              if (mine && mine.url) applyIncomingScreenSync(mine, false);
-            } catch (e) {}
-          }
+          roomRefCurrent.child("screen").on("value", snap => {
+            applyIncomingScreenSync(snap.val(), false);
+          });
           roomRefCurrent.child("reactions").orderByChild("ts").limitToLast(10).on("child_added", snap => {
             const r = snap.val();
             if (r && r.emoji && (!r.ts || Date.now() - r.ts < 8000)) spawnFloatingReaction(r.emoji);
@@ -3829,12 +3804,41 @@
         }
       };
 
-      // === Live Mic Voice Chat (WebRTC P2P, STRICTLY SEPARATED per roomId: private_* vs public) ===
+      // === Live Mic Voice Chat v104 (WebRTC P2P + TURN + ICE Queue + Plain SDP + Autoplay Unlock) ===
       let localMicStream = null;
       let micActive = false;
+      let micAudioCtx = null;
+      let micMeterRaf = null;
+      let voiceStatusTimer = null;
       const peerConns = new Map();
-      const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+      const pendingIce = new Map();
+      const makingOffer = new Map();
+      const blockedAudios = new Set();
+      const RTC_CFG = {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+          {
+            urls: "turn:openrelay.metered.ca:80",
+            username: "openrelayproject",
+            credential: "openrelayproject"
+          },
+          {
+            urls: "turn:openrelay.metered.ca:443",
+            username: "openrelayproject",
+            credential: "openrelayproject"
+          },
+          {
+            urls: "turn:openrelay.metered.ca:443?transport=tcp",
+            username: "openrelayproject",
+            credential: "openrelayproject"
+          }
+        ],
+        iceCandidatePoolSize: 4
+      };
       let voiceSignalRef = null;
+      let voiceSignalChId = null;
       let voiceMemberRef = null;
       let voiceMembersListenerRef = null;
 
@@ -3842,32 +3846,172 @@
         return hasVipAccessNow() ? "private_voice_lobby" : "public_voice_lobby";
       }
 
+      function serializeSdp(desc) {
+        if (!desc) return null;
+        return { type: String(desc.type || ""), sdp: String(desc.sdp || "") };
+      }
+
+      function unlockBlockedVoiceAudio() {
+        if (blockedAudios.size === 0) return;
+        blockedAudios.forEach(aud => {
+          aud.muted = false;
+          aud.volume = 1.0;
+          aud.play().then(() => blockedAudios.delete(aud)).catch(() => {});
+        });
+      }
+      document.addEventListener("pointerdown", unlockBlockedVoiceAudio, { passive: true });
+      document.addEventListener("touchend", unlockBlockedVoiceAudio, { passive: true });
+
+      function updateMicButtonLabel() {
+        const btn = document.getElementById("btn-mic");
+        if (!btn) return;
+        if (!micActive) {
+          btn.classList.remove("mic-live");
+          btn.textContent = "🎙️ Mic Off";
+          return;
+        }
+        btn.classList.add("mic-live");
+        const vip = hasVipAccessNow();
+        let connected = 0;
+        let checking = 0;
+        peerConns.forEach(pc => {
+          const st = pc.connectionState || pc.iceConnectionState;
+          if (st === "connected" || st === "completed") connected++;
+          else if (st === "checking" || st === "connecting" || st === "new") checking++;
+        });
+        if (connected > 0) {
+          btn.textContent = (vip ? "💖 Live (" : "🎙️ Live (") + connected + ")";
+        } else if (checking > 0) {
+          btn.textContent = "🎙️ Linking…";
+        } else {
+          btn.textContent = vip ? "💖 VIP Live" : "🎙️ Mic Live";
+        }
+      }
+
+      function flushIceCandidates(remoteUid, pc) {
+        const q = pendingIce.get(remoteUid);
+        if (!q || !q.length || !pc.remoteDescription) return;
+        pendingIce.delete(remoteUid);
+        q.forEach(cand => {
+          pc.addIceCandidate(new RTCIceCandidate(cand)).catch(err => {
+            console.warn("Voice ICE flush error:", err);
+          });
+        });
+      }
+
+      function startMicLevelMeter(stream) {
+        stopMicLevelMeter();
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          micAudioCtx = new AudioCtx();
+          if (micAudioCtx.state === "suspended") micAudioCtx.resume().catch(() => {});
+          const src = micAudioCtx.createMediaStreamSource(stream);
+          const analyser = micAudioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const btn = document.getElementById("btn-mic");
+          const tick = () => {
+            if (!micActive || !micAudioCtx) return;
+            analyser.getByteFrequencyData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) sum += data[i];
+            const avg = sum / data.length;
+            if (btn) {
+              btn.style.boxShadow = avg > 14
+                ? "0 0 18px rgba(34, 197, 94, 0.95)"
+                : "";
+            }
+            micMeterRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        } catch (e) {}
+      }
+
+      function stopMicLevelMeter() {
+        if (micMeterRaf) { cancelAnimationFrame(micMeterRaf); micMeterRaf = null; }
+        if (micAudioCtx) { try { micAudioCtx.close(); } catch (e) {} micAudioCtx = null; }
+        const btn = document.getElementById("btn-mic");
+        if (btn) btn.style.boxShadow = "";
+      }
+
+      function cleanupVoicePeer(uid) {
+        const pc = peerConns.get(uid);
+        if (pc) {
+          try { pc.onicecandidate = null; pc.ontrack = null; pc.close(); } catch (e) {}
+          peerConns.delete(uid);
+        }
+        pendingIce.delete(uid);
+        makingOffer.delete(uid);
+        const oldAud = document.getElementById("aud-" + uid);
+        if (oldAud) {
+          blockedAudios.delete(oldAud);
+          oldAud.srcObject = null;
+          oldAud.remove();
+        }
+        updateMicButtonLabel();
+      }
+
       function attachVoiceSignaling() {
         if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
         const chId = getVoiceChannelId();
+        if (voiceSignalRef && voiceSignalChId === chId) return;
         if (voiceSignalRef) {
           try { voiceSignalRef.off(); } catch (e) {}
+          voiceSignalRef = null;
         }
+        voiceSignalChId = chId;
         voiceSignalRef = db.ref(`party_rooms/${chId}/voice_signals/${currentUser.uid}`);
         voiceSignalRef.onDisconnect().remove();
         voiceSignalRef.on("child_added", async snap => {
           const msg = snap.val();
           snap.ref.remove().catch(() => {});
           if (!msg || !msg.from || msg.from === currentUser.uid) return;
+          const remoteUid = msg.from;
+          const isPolite = String(currentUser.uid) > String(remoteUid);
           try {
-            let pc = peerConns.get(msg.from);
-            if (!pc) pc = createPeerConn(msg.from, false);
-            if (msg.type === "offer") {
-              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            let pc = peerConns.get(remoteUid);
+            if (!pc) pc = createPeerConn(remoteUid, false);
+            if (msg.type === "offer" && msg.sdp) {
+              const offerDesc = new RTCSessionDescription(
+                typeof msg.sdp === "string" ? { type: "offer", sdp: msg.sdp } : msg.sdp
+              );
+              const offerCollision = makingOffer.get(remoteUid) || pc.signalingState !== "stable";
+              if (offerCollision) {
+                if (!isPolite) return;
+                await pc.setLocalDescription({ type: "rollback" }).catch(() => {});
+              }
+              await pc.setRemoteDescription(offerDesc);
+              flushIceCandidates(remoteUid, pc);
+              attachLocalMicTracks(pc);
               const ans = await pc.createAnswer();
               await pc.setLocalDescription(ans);
-              sendVoiceSignal(msg.from, { type: "answer", sdp: ans });
-            } else if (msg.type === "answer") {
-              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+              sendVoiceSignal(remoteUid, { type: "answer", sdp: serializeSdp(pc.localDescription || ans) });
+            } else if (msg.type === "answer" && msg.sdp) {
+              if (pc.signalingState === "have-local-offer") {
+                const ansDesc = new RTCSessionDescription(
+                  typeof msg.sdp === "string" ? { type: "answer", sdp: msg.sdp } : msg.sdp
+                );
+                await pc.setRemoteDescription(ansDesc);
+                flushIceCandidates(remoteUid, pc);
+              }
             } else if (msg.type === "ice" && msg.candidate) {
-              await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+              if (pc.remoteDescription && pc.remoteDescription.type) {
+                await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(err => {
+                  console.warn("Voice addIceCandidate error:", err);
+                });
+              } else {
+                const q = pendingIce.get(remoteUid) || [];
+                if (q.length < 40) {
+                  q.push(msg.candidate);
+                  pendingIce.set(remoteUid, q);
+                }
+              }
             }
-          } catch (e) {}
+          } catch (err) {
+            console.warn("Voice signaling error:", err);
+          }
         });
 
         // Watch active voice members in THIS group's global lobby (works across ALL 5 rooms!)
@@ -3878,24 +4022,20 @@
         voiceMembersListenerRef.on("value", snap => {
           const val = snap.val() || {};
           // Clean up departed peers
-          for (const [uid, pc] of peerConns.entries()) {
-            if (!val[uid]) {
-              try { pc.close(); } catch (e) {}
-              peerConns.delete(uid);
-              const oldAud = document.getElementById("aud-" + uid);
-              if (oldAud) oldAud.remove();
-            }
+          for (const uid of Array.from(peerConns.keys())) {
+            if (!val[uid]) cleanupVoicePeer(uid);
           }
-          // Deterministic glare-free mesh: every live speaker connects to ALL others in the lobby!
+          // Connect to all active speakers (lexicographically smaller UID sends initial offer)
           if (micActive) {
             Object.keys(val).forEach(uid => {
               if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                // Only the lexicographically smaller UID sends the initial offer (zero glare!)
-                const shouldInitiate = String(currentUser.uid) < String(uid);
-                if (shouldInitiate) createPeerConn(uid, true);
+                if (String(currentUser.uid) < String(uid)) {
+                  createPeerConn(uid, true);
+                }
               }
             });
           }
+          updateMicButtonLabel();
         });
       }
 
@@ -3906,42 +4046,115 @@
           ...payload,
           from: currentUser.uid,
           ts: Date.now()
-        }).catch(() => {});
+        }).catch(err => {
+          console.warn("Voice signal push failed:", err);
+          showToast("Voice sync error — check connection");
+        });
+      }
+
+      function attachLocalMicTracks(pc) {
+        if (!localMicStream || !pc) return;
+        const existingSenders = pc.getSenders ? pc.getSenders() : [];
+        localMicStream.getAudioTracks().forEach(tr => {
+          tr.enabled = true;
+          const matchingSender = existingSenders.find(s => s.track && s.track.kind === "audio");
+          if (matchingSender) {
+            if (matchingSender.track !== tr) matchingSender.replaceTrack(tr).catch(() => {});
+          } else {
+            const emptyAudioSender = existingSenders.find(s => !s.track);
+            if (emptyAudioSender) {
+              emptyAudioSender.replaceTrack(tr).catch(() => {});
+            } else {
+              try { pc.addTrack(tr, localMicStream); } catch (e) {}
+            }
+          }
+        });
+      }
+
+      async function sendVoiceOffer(remoteUid, pc) {
+        if (!pc || makingOffer.get(remoteUid)) return;
+        try {
+          makingOffer.set(remoteUid, true);
+          const offer = await pc.createOffer({ offerToReceiveAudio: true });
+          await pc.setLocalDescription(offer);
+          sendVoiceSignal(remoteUid, { type: "offer", sdp: serializeSdp(pc.localDescription || offer) });
+        } catch (err) {
+          console.warn("Voice createOffer error:", err);
+        } finally {
+          makingOffer.set(remoteUid, false);
+        }
       }
 
       function createPeerConn(remoteUid, isInitiator) {
+        const old = peerConns.get(remoteUid);
+        if (old) cleanupVoicePeer(remoteUid);
         const pc = new RTCPeerConnection(RTC_CFG);
         peerConns.set(remoteUid, pc);
-        if (localMicStream) {
-          localMicStream.getTracks().forEach(tr => pc.addTrack(tr, localMicStream));
-        }
+        attachLocalMicTracks(pc);
         pc.onicecandidate = e => {
-          if (e.candidate) sendVoiceSignal(remoteUid, { type: "ice", candidate: e.candidate.toJSON() });
+          if (e.candidate) {
+            const c = e.candidate.toJSON ? e.candidate.toJSON() : {
+              candidate: e.candidate.candidate,
+              sdpMid: e.candidate.sdpMid,
+              sdpMLineIndex: e.candidate.sdpMLineIndex
+            };
+            sendVoiceSignal(remoteUid, { type: "ice", candidate: c });
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          const st = pc.connectionState;
+          updateMicButtonLabel();
+          if (st === "connected") {
+            showToast("🔊 Voice connected!");
+          } else if (st === "failed") {
+            showToast("Voice reconnecting…");
+            try { pc.restartIce(); } catch (e) {}
+            if (String(currentUser.uid) < String(remoteUid)) {
+              sendVoiceOffer(remoteUid, pc);
+            }
+          }
+        };
+        pc.oniceconnectionstatechange = () => {
+          updateMicButtonLabel();
+          if (pc.iceConnectionState === "failed") {
+            try { pc.restartIce(); } catch (e) {}
+          }
         };
         pc.ontrack = e => {
-          const bin = document.getElementById("remote-audio-bin");
-          if (!bin) return;
+          const bin = document.getElementById("remote-audio-bin") || document.body;
           let aud = document.getElementById("aud-" + remoteUid);
           if (!aud) {
             aud = document.createElement("audio");
             aud.id = "aud-" + remoteUid;
             aud.autoplay = true;
             aud.playsInline = true;
+            aud.setAttribute("playsinline", "");
+            aud.muted = false;
+            aud.volume = 1.0;
             bin.appendChild(aud);
           }
-          aud.srcObject = e.streams[0];
-          aud.play().catch(() => {});
+          const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+          aud.srcObject = stream;
+          aud.muted = false;
+          aud.volume = 1.0;
+          aud.play().then(() => {
+            blockedAudios.delete(aud);
+            updateMicButtonLabel();
+          }).catch(() => {
+            blockedAudios.add(aud);
+            showToast("Tap anywhere to hear voice 🔊");
+          });
         };
         if (isInitiator) {
-          pc.createOffer().then(offer => {
-            return pc.setLocalDescription(offer).then(() => sendVoiceSignal(remoteUid, { type: "offer", sdp: offer }));
-          }).catch(() => {});
+          sendVoiceOffer(remoteUid, pc);
         }
+        updateMicButtonLabel();
         return pc;
       }
 
       async function toggleLiveMic() {
         const btn = document.getElementById("btn-mic");
+        unlockBlockedVoiceAudio();
         if (micActive) {
           stopVoiceChat();
           showToast("Mic turned off");
@@ -3952,51 +4165,74 @@
           return;
         }
         try {
-          localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          if (btn) btn.textContent = "🎙️ Starting…";
+          localMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            },
+            video: false
+          });
           micActive = true;
-          btn.classList.add("mic-live");
-          const vip = hasVipAccessNow();
-          btn.textContent = vip ? "🎙️ VIP Live" : "🎙️ Mic Live";
+          startMicLevelMeter(localMicStream);
+          updateMicButtonLabel();
           syncMyPlayer(true);
-          showToast(vip ? "💖 VIP Mic LIVE across all rooms" : "🎙️ Mic LIVE across all rooms");
 
           if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
             const chId = getVoiceChannelId();
+            // Clear stale pending signals before listening fresh
+            await db.ref(`party_rooms/${chId}/voice_signals/${currentUser.uid}`).remove().catch(() => {});
             attachVoiceSignaling();
             voiceMemberRef = db.ref(`party_rooms/${chId}/voice_members/${currentUser.uid}`);
             voiceMemberRef.onDisconnect().remove();
-            voiceMemberRef.set({ name: myName, room: activeRoomKey, ts: Date.now() }).catch(() => {});
+            await voiceMemberRef.set({ name: myName, room: activeRoomKey, ts: Date.now() }).catch(() => {});
             const snap = await db.ref(`party_rooms/${chId}/voice_members`).once("value");
             const val = snap.val() || {};
-            Object.keys(val).forEach(uid => {
-              if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                if (String(currentUser.uid) < String(uid)) {
-                  createPeerConn(uid, true);
-                }
+            const others = Object.keys(val).filter(uid => uid !== currentUser.uid);
+            others.forEach(uid => {
+              const existingPc = peerConns.get(uid);
+              if (existingPc) {
+                attachLocalMicTracks(existingPc);
+                sendVoiceOffer(uid, existingPc);
+              } else if (String(currentUser.uid) < String(uid)) {
+                createPeerConn(uid, true);
               }
             });
+            showToast(
+              others.length > 0
+                ? "🎙️ Connecting voice to " + others.length + " friend" + (others.length > 1 ? "s" : "") + "…"
+                : (hasVipAccessNow() ? "💖 VIP Mic LIVE — waiting for Ammu" : "🎙️ Mic LIVE — waiting for friends")
+            );
+            if (voiceStatusTimer) clearInterval(voiceStatusTimer);
+            voiceStatusTimer = setInterval(updateMicButtonLabel, 2000);
+          } else {
+            showToast("Sign in online to talk with friends");
           }
         } catch (err) {
-          showToast("Allow Microphone permission to speak");
+          console.warn("getUserMedia error:", err);
+          if (btn) { btn.classList.remove("mic-live"); btn.textContent = "🎙️ Mic Off"; }
+          const msg = err && err.name === "NotAllowedError"
+            ? "Allow Microphone permission in Chrome settings"
+            : "Mic unavailable — close other calling apps";
+          showToast(msg);
         }
       }
 
       function stopVoiceChat() {
         micActive = false;
-        const btn = document.getElementById("btn-mic");
-        if (btn) {
-          btn.classList.remove("mic-live");
-          btn.textContent = "🎙️ Mic Off";
-        }
+        stopMicLevelMeter();
+        if (voiceStatusTimer) { clearInterval(voiceStatusTimer); voiceStatusTimer = null; }
         if (localMicStream) {
           localMicStream.getTracks().forEach(t => t.stop());
           localMicStream = null;
         }
-        peerConns.forEach(pc => { try { pc.close(); } catch (e) {} });
-        peerConns.clear();
+        Array.from(peerConns.keys()).forEach(uid => cleanupVoicePeer(uid));
         if (voiceMemberRef) { voiceMemberRef.remove().catch(() => {}); voiceMemberRef = null; }
         const bin = document.getElementById("remote-audio-bin");
         if (bin) bin.innerHTML = "";
+        blockedAudios.clear();
+        updateMicButtonLabel();
         syncMyPlayer(true);
       }
 
@@ -4111,7 +4347,7 @@
         const showMovieBtn = activeRoomKey === "cinema";
         const scrBtn = document.getElementById("btn-open-screen");
         const topBtn = document.getElementById("btn-top-movie");
-        const btnLabel = vip ? "📺 Add Movie" : "📺 My Movie";
+        const btnLabel = "📺 Add Movie";
         if (scrBtn) { scrBtn.classList.toggle("hidden", !showMovieBtn); scrBtn.textContent = btnLabel; }
         if (topBtn) { topBtn.classList.toggle("hidden", !showMovieBtn); topBtn.textContent = btnLabel; }
         const discoSongBtn = document.getElementById("btn-top-disco-song");
@@ -4146,21 +4382,21 @@
         applyVipMovieAndRoomUI();
       };
 
-      // === v86: Downloaded Local Movie Player (MP4/WebM/MOV) + VIP Play/Pause/Seek Sync ===
+      // === v105: Shared Local Movie Player + Multi-Peer Live WebRTC Streaming (Scoped per roomId!) ===
       let currentLocalBlobUrl = null;
       let isApplyingRemoteLocalSync = false;
       const pickLocalBtn = document.getElementById("btn-pick-local-movie");
       const localMovieInp = document.getElementById("local-movie-input");
 
-      function attachVipLocalSyncListeners(vidEl) {
-        if (!vidEl || !hasVipAccessNow() || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+      function attachRoomLocalSyncListeners(vidEl) {
+        if (!vidEl || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
         const syncRef = db.ref(`party_rooms/${roomId}/local_sync`);
         const pushState = (action) => {
           if (isApplyingRemoteLocalSync) return;
           syncRef.set({
             action,
             time: Number((vidEl.currentTime || 0).toFixed(2)),
-            by: myName || "VIP",
+            by: myName || (hasVipAccessNow() ? "VIP" : "Friend"),
             ts: Date.now()
           }).catch(() => {});
         };
@@ -4189,17 +4425,16 @@
             np.textContent = `📁 Playing local file: ${file.name}`;
           }
           const vidEl = document.getElementById("local-movie-player");
-          if (vidEl) attachVipLocalSyncListeners(vidEl);
+          if (vidEl) attachRoomLocalSyncListeners(vidEl);
           showToast(hasVipAccessNow()
-            ? `🎬 Playing "${file.name}" — if partner picks the same file, Play/Pause/Seek syncs live!`
-            : `🎬 Playing "${file.name}" on your private screen`);
+            ? `🎬 Playing "${file.name}" — tap Stream to Partner or sync Play/Pause!`
+            : `🎬 Playing "${file.name}" — tap Stream to All so everyone watches live!`);
           drawers.forEach(d => d.classList.add("hidden"));
         };
       }
 
-      // Listen for VIP partner's local movie Play/Pause/Seek sync
       function bindLocalSyncListener() {
-        if (!hasVipAccessNow() || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
         db.ref(`party_rooms/${roomId}/local_sync`).on("value", snap => {
           const st = snap.val();
           const vidEl = document.getElementById("local-movie-player");
@@ -4215,23 +4450,40 @@
           setTimeout(() => { isApplyingRemoteLocalSync = false; }, 250);
         });
       }
-      // === v87: Live P2P Movie Streaming (Special IDs — Partner watches WITHOUT downloading!) ===
-      let movieStreamPc = null;
+
+      // Live P2P Multi-Peer Movie Streaming (works for ALL players in their room!)
+      const movieStreamPcs = new Map();
+      const moviePendingIce = new Map();
       let movieSignalRef = null;
+      let movieSignalRoomId = null;
       let isStreamingOut = false;
+
+      function getStreamBtnLabel() {
+        return hasVipAccessNow() ? "📡 Stream to Partner" : "📡 Stream to All";
+      }
 
       function closeMovieStream() {
         isStreamingOut = false;
-        if (movieStreamPc) {
-          try { movieStreamPc.close(); } catch (e) {}
-          movieStreamPc = null;
-        }
+        movieStreamPcs.forEach(pc => {
+          try { pc.onicecandidate = null; pc.ontrack = null; pc.close(); } catch (e) {}
+        });
+        movieStreamPcs.clear();
+        moviePendingIce.clear();
         const sBtn = document.getElementById("btn-stream-local-movie");
-        if (sBtn) sBtn.textContent = "📡 Stream to Partner";
+        if (sBtn) sBtn.textContent = getStreamBtnLabel();
+      }
+
+      function flushMovieIce(remoteUid, pc) {
+        const q = moviePendingIce.get(remoteUid);
+        if (!q || !q.length || !pc.remoteDescription) return;
+        moviePendingIce.delete(remoteUid);
+        q.forEach(cand => {
+          pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        });
       }
 
       function sendMovieSignal(toUid, payload) {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode || !hasVipAccessNow()) return;
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
         db.ref(`party_rooms/${roomId}/movie_stream_signals/${toUid}`).push({
           ...payload,
           from: currentUser.uid,
@@ -4240,30 +4492,49 @@
       }
 
       function attachMovieStreamSignaling() {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode || !hasVipAccessNow()) return;
+        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
+        if (movieSignalRef && movieSignalRoomId === roomId) return;
         if (movieSignalRef) {
           try { movieSignalRef.off(); } catch (e) {}
         }
+        movieSignalRoomId = roomId;
         movieSignalRef = db.ref(`party_rooms/${roomId}/movie_stream_signals/${currentUser.uid}`);
         movieSignalRef.onDisconnect().remove();
         movieSignalRef.on("child_added", async snap => {
           const msg = snap.val();
           snap.ref.remove().catch(() => {});
           if (!msg || !msg.from || msg.from === currentUser.uid) return;
+          const remoteUid = msg.from;
           try {
-            if (!movieStreamPc) {
-              movieStreamPc = new RTCPeerConnection(RTC_CFG);
-              movieStreamPc.onicecandidate = e => {
-                if (e.candidate) sendMovieSignal(msg.from, { type: "ice", candidate: e.candidate.toJSON() });
+            let pc = movieStreamPcs.get(remoteUid);
+            if (!pc && msg.type !== "stop") {
+              pc = new RTCPeerConnection(RTC_CFG);
+              movieStreamPcs.set(remoteUid, pc);
+              pc.onicecandidate = e => {
+                if (e.candidate) {
+                  const c = e.candidate.toJSON ? e.candidate.toJSON() : {
+                    candidate: e.candidate.candidate,
+                    sdpMid: e.candidate.sdpMid,
+                    sdpMLineIndex: e.candidate.sdpMLineIndex
+                  };
+                  sendMovieSignal(remoteUid, { type: "ice", candidate: c });
+                }
               };
-              movieStreamPc.ontrack = e => {
-                if (!e.streams || !e.streams[0]) return;
+              pc.ontrack = e => {
+                const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
                 activeScreenUrl = "p2p-live-stream";
-                videoSlot.innerHTML = `<video id="remote-movie-stream" autoplay playsinline controls style="width:100%;height:100%;background:#000;"></video>`;
-                const rv = document.getElementById("remote-movie-stream");
+                let rv = document.getElementById("remote-movie-stream");
+                if (!rv) {
+                  videoSlot.innerHTML = `<video id="remote-movie-stream" autoplay playsinline controls style="width:100%;height:100%;background:#000;"></video>`;
+                  rv = document.getElementById("remote-movie-stream");
+                }
                 if (rv) {
-                  rv.srcObject = e.streams[0];
-                  rv.play().catch(() => {});
+                  rv.srcObject = stream;
+                  rv.muted = false;
+                  rv.volume = 1.0;
+                  rv.play().catch(() => {
+                    showToast("Tap the video to play live stream 🔊");
+                  });
                 }
                 if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
                   videoOverlay.classList.remove("hidden");
@@ -4271,37 +4542,53 @@
                 const np = document.getElementById("screen-now-playing");
                 if (np) {
                   np.style.display = "block";
-                  np.textContent = "📡 Watching live streamed movie from partner!";
+                  np.textContent = "📡 Watching live streamed video!";
                 }
-                showToast("📡 Partner is streaming a movie live on your screen!");
+                showToast("📡 Someone is streaming a video live on your screen!");
               };
             }
-            if (msg.type === "offer") {
-              await movieStreamPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-              const ans = await movieStreamPc.createAnswer();
-              await movieStreamPc.setLocalDescription(ans);
-              sendMovieSignal(msg.from, { type: "answer", sdp: ans });
-            } else if (msg.type === "answer") {
-              await movieStreamPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-            } else if (msg.type === "ice" && msg.candidate) {
-              await movieStreamPc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+            if (msg.type === "offer" && msg.sdp && pc) {
+              const offerDesc = new RTCSessionDescription(
+                typeof msg.sdp === "string" ? { type: "offer", sdp: msg.sdp } : msg.sdp
+              );
+              await pc.setRemoteDescription(offerDesc);
+              flushMovieIce(remoteUid, pc);
+              const ans = await pc.createAnswer();
+              await pc.setLocalDescription(ans);
+              sendMovieSignal(remoteUid, { type: "answer", sdp: serializeSdp(pc.localDescription || ans) });
+            } else if (msg.type === "answer" && msg.sdp && pc) {
+              if (pc.signalingState === "have-local-offer") {
+                const ansDesc = new RTCSessionDescription(
+                  typeof msg.sdp === "string" ? { type: "answer", sdp: msg.sdp } : msg.sdp
+                );
+                await pc.setRemoteDescription(ansDesc);
+                flushMovieIce(remoteUid, pc);
+              }
+            } else if (msg.type === "ice" && msg.candidate && pc) {
+              if (pc.remoteDescription && pc.remoteDescription.type) {
+                await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+              } else {
+                const q = moviePendingIce.get(remoteUid) || [];
+                if (q.length < 40) {
+                  q.push(msg.candidate);
+                  moviePendingIce.set(remoteUid, q);
+                }
+              }
             } else if (msg.type === "stop") {
               closeMovieStream();
               embedVideoUrl("");
-              showToast("Partner stopped movie stream");
+              showToast("Live video stream ended");
             }
-          } catch (e) {}
+          } catch (err) {
+            console.warn("Movie stream signaling error:", err);
+          }
         });
       }
 
-      async function startStreamingLocalMovieToPartner() {
-        if (!hasVipAccessNow()) {
-          showToast("Live movie streaming is only for VIP Special IDs");
-          return;
-        }
+      async function startStreamingLocalMovieToAll() {
         const vidEl = document.getElementById("local-movie-player");
         if (!vidEl) {
-          showToast("Pick a downloaded movie first!");
+          showToast("Pick a downloaded video first!");
           return;
         }
         const capture = vidEl.captureStream || vidEl.mozCaptureStream;
@@ -4313,44 +4600,59 @@
           showToast("Waiting for live connection…");
           return;
         }
-        // Find partner UID in private_cinema
         const snap = await db.ref(`party_rooms/${roomId}/players`).once("value");
         const players = snap.val() || {};
-        const partnerUid = Object.keys(players).find(u => u !== currentUser.uid);
-        if (!partnerUid) {
-          showToast("Ask your partner to join the VIP Cinema room first!");
+        const peerUids = Object.keys(players).filter(u => u !== currentUser.uid);
+        if (peerUids.length === 0) {
+          showToast(hasVipAccessNow()
+            ? "Ask your partner to join the VIP Cinema room first!"
+            : "Wait for friends to join the Cinema room first!");
           return;
         }
         try {
           closeMovieStream();
           const stream = capture.call(vidEl);
-          movieStreamPc = new RTCPeerConnection(RTC_CFG);
-          stream.getTracks().forEach(tr => movieStreamPc.addTrack(tr, stream));
-          movieStreamPc.onicecandidate = e => {
-            if (e.candidate) sendMovieSignal(partnerUid, { type: "ice", candidate: e.candidate.toJSON() });
-          };
-          const offer = await movieStreamPc.createOffer();
-          await movieStreamPc.setLocalDescription(offer);
-          sendMovieSignal(partnerUid, { type: "offer", sdp: offer });
+          for (const targetUid of peerUids) {
+            const pc = new RTCPeerConnection(RTC_CFG);
+            movieStreamPcs.set(targetUid, pc);
+            stream.getTracks().forEach(tr => pc.addTrack(tr, stream));
+            pc.onicecandidate = e => {
+              if (e.candidate) {
+                const c = e.candidate.toJSON ? e.candidate.toJSON() : {
+                  candidate: e.candidate.candidate,
+                  sdpMid: e.candidate.sdpMid,
+                  sdpMLineIndex: e.candidate.sdpMLineIndex
+                };
+                sendMovieSignal(targetUid, { type: "ice", candidate: c });
+              }
+            };
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            sendMovieSignal(targetUid, { type: "offer", sdp: serializeSdp(pc.localDescription || offer) });
+          }
           isStreamingOut = true;
           const sBtn = document.getElementById("btn-stream-local-movie");
-          if (sBtn) sBtn.textContent = "📡 Streaming Live!";
+          if (sBtn) sBtn.textContent = `📡 Streaming (${peerUids.length})`;
           if (vidEl.paused) vidEl.play().catch(() => {});
-          showToast("📡 Streaming your movie live to partner (no download needed)!");
+          showToast(`📡 Streaming live to ${peerUids.length} viewer${peerUids.length > 1 ? "s" : ""} (no download needed)!`);
         } catch (err) {
+          console.warn("startStreaming error:", err);
           showToast("Couldn't start stream — keep the video playing in Chrome");
         }
       }
 
       const streamBtn = document.getElementById("btn-stream-local-movie");
-      if (streamBtn) streamBtn.onclick = startStreamingLocalMovieToPartner;
+      if (streamBtn) streamBtn.onclick = startStreamingLocalMovieToAll;
 
-      // Show Stream button only for Special IDs inside VIP Cinema
+      // Show Stream button for ALL users inside Cinema
       const _prevApplyLabels87 = updateMovieDrawerLabels;
       updateMovieDrawerLabels = function() {
         _prevApplyLabels87();
         const sb = document.getElementById("btn-stream-local-movie");
-        if (sb) sb.classList.toggle("hidden", !hasVipAccessNow());
+        if (sb) {
+          sb.classList.remove("hidden");
+          if (!isStreamingOut) sb.textContent = getStreamBtnLabel();
+        }
       };
 
       const _prevConn86 = connectRoom;
