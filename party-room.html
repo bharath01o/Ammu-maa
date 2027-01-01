@@ -1877,34 +1877,43 @@
         });
         toRemove.forEach((o) => { if (o.parent) o.parent.remove(o); });
 
-        // Normalize scale cleanly using ONLY visible character meshes (so rogue planes never shrink the man!)
+        // Always disable frustumCulled on imported skinned meshes so Three.js r128 never hides them!
+        clonedScene.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.frustumCulled = false;
+          }
+        });
+
+        // Normalize scale cleanly from raw geometry bounds (avoid double-scaling cm models!)
         clonedScene.rotation.y = preset.glbYaw || 0;
-        const baseScale = preset.glbScale || 1.0;
-        clonedScene.scale.set(baseScale, baseScale, baseScale);
+        clonedScene.scale.set(1, 1, 1);
+        clonedScene.position.set(0, 0, 0);
         clonedScene.updateMatrixWorld(true);
         try {
-          const box = new THREE.Box3();
+          let minY = Infinity, maxY = -Infinity;
           clonedScene.traverse((obj) => {
-            if (obj.isMesh && obj.visible) {
-              box.expandByObject(obj);
-            }
+            if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+            const g = obj.geometry;
+            if (!g.boundingBox) g.computeBoundingBox();
+            if (!g.boundingBox) return;
+            const bb = g.boundingBox;
+            if (isFinite(bb.min.y) && bb.min.y < minY) minY = bb.min.y;
+            if (isFinite(bb.max.y) && bb.max.y > maxY) maxY = bb.max.y;
           });
-          const h = box.max.y - box.min.y;
-          if (h > 0.05 && isFinite(h)) {
-            const adj = 1.88 / h;
-            clonedScene.scale.multiplyScalar(adj);
-            clonedScene.updateMatrixWorld(true);
+          const rawH = maxY - minY;
+          let targetScale = preset.glbScale || 1.0;
+          if (rawH > 0.05 && isFinite(rawH)) {
+            targetScale = 1.88 / rawH;
           }
-          const box2 = new THREE.Box3();
-          clonedScene.traverse((obj) => {
-            if (obj.isMesh && obj.visible) {
-              box2.expandByObject(obj);
-            }
-          });
-          if (isFinite(box2.min.y)) {
-            clonedScene.position.y -= box2.min.y;
+          clonedScene.scale.set(targetScale, targetScale, targetScale);
+          if (isFinite(minY)) {
+            clonedScene.position.y = -minY * targetScale;
           }
-        } catch (e) {}
+          clonedScene.updateMatrixWorld(true);
+          console.log("GLB mounted:", preset.id, "rawH:", rawH.toFixed(2), "scale:", targetScale.toFixed(5), "posY:", clonedScene.position.y.toFixed(3));
+        } catch (e) {
+          console.warn("GLB normalize error:", e);
+        }
 
         // Preserve TRUE realistic human skin, hair, eyes, and clothes with subtle warm indoor lighting bounce!
         clonedScene.traverse((obj) => {
