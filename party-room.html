@@ -167,7 +167,40 @@
       height: 100%;
       border: 0;
       display: block;
+      object-fit: contain;
     }
+    .video-overlay.is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      left: 0 !important;
+      top: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      transform: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      z-index: 95 !important;
+      box-shadow: none !important;
+    }
+    .video-fs-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 6;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(11, 18, 38, 0.78);
+      color: #f8fafc;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .video-fs-btn:active { transform: scale(0.95); }
     
 
     /* Floating Reactions Layer */
@@ -262,18 +295,23 @@
       bottom: max(68px, calc(env(safe-area-inset-bottom) + 60px));
       max-width: 440px;
       margin: 0 auto;
-      max-height: 52vh;
+      max-height: min(74vh, calc(100vh - 118px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       z-index: 40;
-      background: rgba(11, 18, 38, 0.94);
+      background: rgba(11, 18, 38, 0.95);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 18px;
-      padding: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       backdrop-filter: blur(14px);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
       touch-action: pan-y;
+    }
+    #drawer-screen {
+      max-width: min(560px, calc(100vw - 24px));
     }
     .drawer.hidden { display: none !important; }
     .drawer-head {
@@ -706,7 +744,7 @@
 
   <!-- Synced Big Screen Video Player Overlay -->
   <div class="video-overlay hidden" id="video-overlay">
-    
+    <button type="button" class="video-fs-btn" id="btn-toggle-video-fs" aria-label="Toggle Full Screen or Theatre Screen">⛶ Full Screen</button>
     <div id="video-slot" style="width:100%;height:100%;"></div>
   </div>
 
@@ -802,18 +840,19 @@
       <button type="button" class="drawer-send" id="btn-set-screen">Play</button>
     </div>
     <div class="chip-grid">
+      <button type="button" class="opt-chip hidden" id="btn-upload-movie-file" style="background:rgba(34,197,94,0.26);border-color:rgba(34,197,94,0.65);color:#bbf7d0;font-weight:800;">📤 Upload Video (2 GB)</button>
+      <input type="file" id="upload-movie-file-input" accept="video/*,.mp4,.webm,.mov" style="display:none;" />
       <button type="button" class="opt-chip" id="btn-pick-local-movie" style="background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.55);color:#bae6fd;font-weight:800;">📁 Pick Downloaded Movie</button>
       <input type="file" id="local-movie-input" accept="video/*,.mp4,.webm,.mov,.mkv" style="display:none;" />
       <button type="button" class="opt-chip hidden" id="btn-stream-local-movie" style="background:rgba(236,72,153,0.22);border-color:rgba(236,72,153,0.6);color:#fbcfe8;font-weight:800;">📡 Stream to Partner</button>
-      <button type="button" class="opt-chip" id="btn-show-screen">Show on Screen</button>
+      <button type="button" class="opt-chip" id="btn-show-screen">🎬 Theatre Screen</button>
+      <button type="button" class="opt-chip" id="btn-drawer-fullscreen">⛶ Full Screen</button>
       <button type="button" class="opt-chip" id="btn-sync-screen">↺ Sync Time</button>
       <button type="button" class="opt-chip" id="btn-clear-screen">Stop Movie</button>
     </div>
-    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+    <div style="margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
         <span style="font-size:0.78rem;font-weight:800;color:#e2e8f0;">📚 Shared Movie Library (Watch Anytime)</span>
-        <button type="button" class="opt-chip hidden" id="btn-upload-movie-file" style="padding:5px 10px;font-size:0.7rem;background:rgba(34,197,94,0.22);border-color:rgba(34,197,94,0.55);color:#bbf7d0;font-weight:800;">📤 Upload Video</button>
-        <input type="file" id="upload-movie-file-input" accept="video/*,.mp4,.webm,.mov" style="display:none;" />
       </div>
       <div id="movie-upload-progress-wrap" style="display:none;margin:6px 0;">
         <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
@@ -1308,7 +1347,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=107",
+          glbUrl: "./woman.glb?v=109",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1319,7 +1358,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=107",
+          glbUrl: "./woman.glb?v=109",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1330,7 +1369,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=107",
+          glbUrl: "./man.glb?v=109",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1341,7 +1380,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=107",
+          glbUrl: "./man.glb?v=109",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -2397,8 +2436,67 @@
       }
 
       // Project the Movie Player directly over the 3D Front Cinema Screen!
+      let videoIsFullScreen = false;
+      function setVideoViewMode(fullScreen) {
+        videoIsFullScreen = !!fullScreen;
+        if (!videoOverlay) return;
+        const btn = document.getElementById("btn-toggle-video-fs");
+        if (videoIsFullScreen) {
+          videoOverlay.classList.remove("hidden");
+          videoOverlay.classList.add("is-fullscreen");
+          videoOverlay.style.left = "0px";
+          videoOverlay.style.top = "0px";
+          videoOverlay.style.width = "100vw";
+          videoOverlay.style.height = "100vh";
+          videoOverlay.style.transform = "none";
+          if (btn) btn.textContent = "🎬 Theatre Screen";
+          if (videoOverlay.requestFullscreen) {
+            videoOverlay.requestFullscreen().catch(() => {});
+          } else if (videoOverlay.webkitRequestFullscreen) {
+            try { videoOverlay.webkitRequestFullscreen(); } catch (e) {}
+          }
+        } else {
+          videoOverlay.classList.remove("is-fullscreen");
+          if (btn) btn.textContent = "⛶ Full Screen";
+          if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+          } else if (document.webkitFullscreenElement) {
+            try { document.webkitExitFullscreen(); } catch (e) {}
+          }
+          syncOverlayToFrontScreen();
+        }
+      }
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && videoIsFullScreen) {
+          videoIsFullScreen = false;
+          if (videoOverlay) videoOverlay.classList.remove("is-fullscreen");
+          const btn = document.getElementById("btn-toggle-video-fs");
+          if (btn) btn.textContent = "⛶ Full Screen";
+          syncOverlayToFrontScreen();
+        }
+      });
+      const toggleFsBtn = document.getElementById("btn-toggle-video-fs");
+      if (toggleFsBtn) {
+        toggleFsBtn.onclick = e => {
+          e.stopPropagation();
+          setVideoViewMode(!videoIsFullScreen);
+        };
+      }
+      const drawerFsBtn = document.getElementById("btn-drawer-fullscreen");
+      if (drawerFsBtn) {
+        drawerFsBtn.onclick = () => {
+          if (!activeScreenUrl) {
+            showToast("Play a movie first, then tap Full Screen");
+            return;
+          }
+          drawers.forEach(d => d.classList.add("hidden"));
+          setVideoViewMode(true);
+        };
+      }
+
       function syncOverlayToFrontScreen() {
         if (!activeScreenUrl || !videoOverlay || videoOverlay.classList.contains("hidden")) return;
+        if (videoIsFullScreen) return;
         if (typeof activeRoomKey !== "undefined" && activeRoomKey !== "cinema") {
           videoOverlay.classList.add("hidden");
           return;
@@ -2743,8 +2841,13 @@
         }
       };
       document.getElementById("btn-show-screen").onclick = () => {
-        if (activeScreenUrl) videoOverlay.classList.remove("hidden");
-        else showToast("Paste a YouTube or MP4 link first");
+        if (activeScreenUrl) {
+          drawers.forEach(d => d.classList.add("hidden"));
+          setVideoViewMode(false);
+          videoOverlay.classList.remove("hidden");
+        } else {
+          showToast("Paste a YouTube or MP4 link first");
+        }
       };
       document.getElementById("btn-clear-screen").onclick = () => {
         embedVideoUrl("");
@@ -4872,7 +4975,7 @@
               err => {
                 console.warn("Firebase Storage upload error:", err);
                 uploadMovieBtn.disabled = false;
-                uploadMovieBtn.textContent = "📤 Upload Video";
+                uploadMovieBtn.textContent = "📤 Upload Video (2 GB)";
                 if (wrap) wrap.style.display = "none";
                 showToast("Enable Firebase Storage in Console, or paste a link & tap Save Link");
               },
@@ -4892,14 +4995,14 @@
                   showToast("Upload finished but couldn't save link — try again");
                 } finally {
                   uploadMovieBtn.disabled = false;
-                  uploadMovieBtn.textContent = "📤 Upload Video";
+                  uploadMovieBtn.textContent = "📤 Upload Video (2 GB)";
                   if (wrap) wrap.style.display = "none";
                 }
               }
             );
           } catch (e) {
             uploadMovieBtn.disabled = false;
-            uploadMovieBtn.textContent = "📤 Upload Video";
+            uploadMovieBtn.textContent = "📤 Upload Video (2 GB)";
             if (wrap) wrap.style.display = "none";
             showToast("Enable Firebase Storage in Console, or paste a link & tap Save Link");
           }
