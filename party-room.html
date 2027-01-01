@@ -930,9 +930,13 @@
       // === Three.js 3D Cinema Room ===
       const canvas = document.getElementById("scene-canvas");
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = false;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(ROOM_MOODS.cinema.bg);
@@ -1094,29 +1098,129 @@
       tier3.position.set(0, 0.55, 8.5);
       scene.add(tier3);
 
-      // Build cozy cinema sofas
+      // Premium cinema recliners: layered cushions, stitched seams, cup holders and feet.
       const cinemaSeatMeshes = [];
       function addSofa(x, y, z, color, idx) {
         const g = new THREE.Group();
-        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 1.05), mat);
-        seat.position.set(0, 0.28, 0);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.88, 0.26), mat);
-        back.position.set(0, 0.65, 0.44);
-        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 1.05), mat);
-        armL.position.set(-0.82, 0.42, 0);
+        const upholstery = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
+        const cushion = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(1.18), roughness: 0.86 });
+        const dark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.48, metalness: 0.18 });
+        const chrome = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 });
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.24, 1.18), dark);
+        base.position.set(0, 0.16, 0.02);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.30, 0.92), upholstery);
+        seat.position.set(0, 0.38, -0.08);
+        const seatPad = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 0.72), cushion);
+        seatPad.position.set(0, 0.56, -0.12);
+
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.02, 0.30), upholstery);
+        back.position.set(0, 0.88, 0.42);
+        back.rotation.x = -0.10;
+        const backPad = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.78, 0.13), cushion);
+        backPad.position.set(0, 0.94, 0.235);
+        backPad.rotation.x = -0.10;
+        const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.30, 0.24), cushion);
+        headrest.position.set(0, 1.42, 0.29);
+        headrest.rotation.x = -0.10;
+
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.57, 1.16), upholstery);
+        armL.position.set(-0.82, 0.47, 0.00);
         const armR = armL.clone();
         armR.position.x = 0.82;
-        g.add(seat, back, armL, armR);
+
+        // Small piping lines make the upholstery read as padded rather than block geometry.
+        const seamMat = new THREE.MeshStandardMaterial({ color: 0xf1c7a5, roughness: 0.8 });
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.018, 0.025), seamMat);
+        seam.position.set(0, 1.30, 0.16);
+        const lowerSeam = seam.clone();
+        lowerSeam.position.y = 0.62;
+
+        // Cup holders sit on the front end of both arm rests.
+        const cupHolders = [];
+        [-0.82, 0.82].forEach(side => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.035, 20), chrome);
+          ring.position.set(side, 0.77, -0.36);
+          const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 20), dark);
+          hole.position.set(side, 0.79, -0.36);
+          g.add(ring, hole);
+          cupHolders.push(ring, hole);
+        });
+
+        const footL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.12), dark);
+        footL.position.set(-0.66, 0.07, 0.42);
+        const footR = footL.clone();
+        footR.position.x = 0.66;
+        g.add(base, seat, seatPad, back, backPad, headrest, armL, armR, seam, lowerSeam, footL, footR);
+
         g.position.set(x, y, z);
-        g.userData.seatInfo = { x, y: y + 0.49, z: z - 0.12, rot: Math.PI, label: "Cinema Sofa " + (idx + 1) };
-        [seat, back, armL, armR].forEach(m => {
+        g.userData.seatInfo = { x, y: y + 0.49, z: z - 0.12, rot: Math.PI, label: "Premium Recliner " + (idx + 1) };
+        [base, seat, seatPad, back, backPad, headrest, armL, armR, seam, lowerSeam, ...cupHolders, footL, footR].forEach(m => {
           m.userData.seatInfo = g.userData.seatInfo;
           cinemaSeatMeshes.push(m);
         });
         scene.add(g);
       }
-      SEATS.forEach((s, i) => addSofa(s.x, s.y, s.z, i < 4 ? 0x7f1d1d : (i < 8 ? 0x581c87 : 0x1e3a8a), i));
+      SEATS.forEach((s, i) => addSofa(s.x, s.y, s.z, i < 4 ? 0x7f1d1d : (i < 8 ? 0x6d244f : 0x243f79), i));
+
+      // Architectural cinema finish: acoustic wall panels, brass trims and low-level aisle lights.
+      const darkPanelMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.6 });
+      const acousticPanelMat = new THREE.MeshStandardMaterial({ color: 0x17243d, roughness: 0.92 });
+      const acousticTrimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.55, roughness: 0.38 });
+      for (let i = 0; i < 13; i++) {
+        const x = -11.2 + i * 1.86;
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.28, 5.8, 0.16), acousticPanelMat);
+        panel.position.set(x, 4.7, -11.38);
+        scene.add(panel);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.035, 5.9, 0.19), acousticTrimMat);
+        trim.position.set(x + 0.68, 4.7, -11.27);
+        scene.add(trim);
+      }
+
+      // Side-wall ribbing and warm sconces create a finished auditorium shell.
+      for (let side of [-1, 1]) {
+        for (let i = 0; i < 8; i++) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.12, 6.4, 0.20), acousticTrimMat);
+          rib.position.set(side * 12.78, 3.7, -8.5 + i * 2.7);
+          scene.add(rib);
+        }
+        for (let i = 0; i < 5; i++) {
+          const sconce = new THREE.Group();
+          const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.34), darkPanelMat);
+          plate.position.set(side * 12.68, 3.2, -7 + i * 4.2);
+          const glow = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.14), new THREE.MeshBasicMaterial({ color: 0xfbbf72 }));
+          glow.position.set(side * 12.55, 3.2, -7 + i * 4.2);
+          sconce.add(plate, glow);
+          scene.add(sconce);
+          const lamp = new THREE.PointLight(0xfbbf72, 0.32, 4.5);
+          lamp.position.set(side * 11.8, 3.2, -7 + i * 4.2);
+          scene.add(lamp);
+        }
+      }
+
+      // Ceiling star field and elegant perimeter cove lighting.
+      const starMat = new THREE.MeshBasicMaterial({ color: 0x9ccaff });
+      for (let i = 0; i < 105; i++) {
+        const star = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), starMat);
+        star.position.set((Math.random() - 0.5) * 23, 10.18, (Math.random() - 0.5) * 21);
+        scene.add(star);
+      }
+      const coveMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+      [-12.5, 12.5].forEach(x => {
+        const cove = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 23), coveMat);
+        cove.position.set(x, 9.95, 1);
+        scene.add(cove);
+      });
+      for (let i = 0; i < 12; i++) {
+        const stepLight = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 0.10), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+        stepLight.position.set(i % 2 ? 0.92 : -0.92, 0.13 + Math.floor(i / 4) * 0.55, 2.2 + Math.floor(i / 4) * 3.0);
+        scene.add(stepLight);
+      }
+
+      // Gold edge trim around the screen stage.
+      const stageTrim = new THREE.Mesh(new THREE.BoxGeometry(17.65, 0.075, 2.9), new THREE.MeshStandardMaterial({ color: 0xc08a45, metalness: 0.72, roughness: 0.3 }));
+      stageTrim.position.set(0, 0.57, -9.8);
+      scene.add(stageTrim);
 
       // Snack / Popcorn Counter on right side
       const barCounter = new THREE.Mesh(
@@ -2991,721 +3095,4 @@
       function setCharPreviewModel(charId) {
         initCharPreview();
         if (!prevScene) return;
-        if (prevModel) prevScene.remove(prevModel);
-        const preset = CHAR_PRESETS[charId] || CHAR_PRESETS.girl_yellow;
-        prevModel = buildCharacterBody(preset);
-        prevModel.position.y = 0;
-        prevScene.add(prevModel);
-        const lbl = document.getElementById("char-preview-label");
-        if (lbl) lbl.textContent = preset.label;
-      }
-      function renderCharPreviewLoop() {
-        const modal = document.getElementById("avatar-modal");
-        if (prevRenderer && prevScene && prevCam && modal && !modal.classList.contains("hidden")) {
-          const w = prevRenderer.domElement.clientWidth || 180;
-          const h = prevRenderer.domElement.clientHeight || 175;
-          if (prevRenderer.domElement.width !== w || prevRenderer.domElement.height !== h) {
-            prevRenderer.setSize(w, h, false);
-            prevCam.aspect = w / h;
-            prevCam.updateProjectionMatrix();
-          }
-          if (prevModel) {
-            prevModel.rotation.y = Math.sin(performance.now() * 0.0012) * 0.65;
-          }
-          prevRenderer.render(prevScene, prevCam);
-        }
-        prevAnimId = requestAnimationFrame(renderCharPreviewLoop);
-      }
-
-      // Override syncMyPlayer to include charId & micOn
-      syncMyPlayer = function(force = false) {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        const now = Date.now();
-        if (!force && now - lastSyncTs < 120) return;
-        lastSyncTs = now;
-        const preset = getCharPreset(myCharId, myColor);
-        db.ref(`party_rooms/${roomId}/players/${currentUser.uid}`).set({
-          name: myName,
-          charId: preset.id,
-          color: preset.jacket,
-          micOn: micActive,
-          x: Number(myAvatar.position.x.toFixed(2)),
-          y: Number(myAvatar.position.y.toFixed(2)),
-          z: Number(myAvatar.position.z.toFixed(2)),
-          rot: Number(myAvatar.rotation.y.toFixed(2)),
-          pose: myPose,
-          ts: now
-        }).catch(() => {});
-      };
-
-      function patchRemoteLook(av, p) {
-        if (!av || !p) return;
-        const wantedChar = p.charId && CHAR_PRESETS[p.charId] ? p.charId : getCharPreset(null, p.color).id;
-        const labelText = (p.micOn ? "🎙️ " : "") + (p.name || "Friend");
-        if (av.userData.charId !== wantedChar) {
-          rebuildAvatarCharacter(av, wantedChar, labelText, isPrivateVip);
-          av.userData.lastTagLabel = labelText;
-        } else if (av.userData.lastTagLabel !== labelText) {
-          if (av.userData.nameTag) av.remove(av.userData.nameTag);
-          const tag = makeLabelSprite(labelText, isPrivateVip ? "rgba(190,24,93,0.88)" : "rgba(15,23,42,0.82)");
-          tag.position.y = 2.34;
-          av.add(tag);
-          av.userData.nameTag = tag;
-          av.userData.lastTagLabel = labelText;
-        }
-      }
-
-      const _prevSwitchRoom77 = switchToRoom;
-      switchToRoom = function(roomKey) {
-        // Keep live voice call connected across ALL rooms in your group!
-        _prevSwitchRoom77(roomKey);
-        if (db && currentUser && !soloMode && roomRefCurrent) {
-          roomRefCurrent.child("players").on("value", snap => {
-            const val = snap.val() || {};
-            Object.keys(val).forEach(uid => {
-              if (uid === currentUser.uid) return;
-              const av = remoteAvatars.get(uid);
-              if (av) patchRemoteLook(av, val[uid]);
-            });
-          });
-        }
-      };
-
-      // === 1-Time Auto Landscape Mode ===
-      async function requestLandscapeOnce() {
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen().catch(() => {});
-          }
-          if (screen.orientation && screen.orientation.lock) {
-            await screen.orientation.lock("landscape").catch(() => {});
-          }
-          localStorage.setItem(LAND_PERM_KEY, "1");
-        } catch (e) {}
-        updateRotateHint();
-      }
-      function updateRotateHint() {
-        const btn = document.getElementById("btn-rotate-landscape");
-        if (!btn) return;
-        btn.classList.toggle("hidden", !(window.innerHeight > window.innerWidth));
-      }
-      document.getElementById("btn-rotate-landscape").onclick = requestLandscapeOnce;
-      window.addEventListener("resize", updateRotateHint);
-      updateRotateHint();
-
-      // === 1-Time Boy/Girl Character Picker Controls ===
-      const avatarModal = document.getElementById("avatar-modal");
-      const avNameInput = document.getElementById("av-name-input");
-      let selectedCharId = "girl_yellow";
-
-      function openAvatarPicker() {
-        if (avatarLocked) return; // strictly 1-time!
-        selectedCharId = isPrivateVip
-          ? (currentUser && String(currentUser.email || "").toLowerCase() === "priyankacv1206@gmail.com" ? "girl_yellow" : "boy_blue")
-          : "girl_yellow";
-        avNameInput.value = myName || "Guest";
-        document.getElementById("avatar-room-sub").textContent = isPrivateVip
-          ? "💖 Private VIP Room — choose your character once"
-          : "🎬 Public Party World — choose your character once";
-        document.querySelectorAll("#char-grid .char-card").forEach(c => {
-          c.classList.toggle("active", c.getAttribute("data-char") === selectedCharId);
-        });
-        avatarModal.classList.remove("hidden");
-        setCharPreviewModel(selectedCharId);
-      }
-
-      document.querySelectorAll("#char-grid .char-card").forEach(card => {
-        card.addEventListener("click", () => {
-          selectedCharId = card.getAttribute("data-char") || "girl_yellow";
-          document.querySelectorAll("#char-grid .char-card").forEach(c => c.classList.toggle("active", c === card));
-          setCharPreviewModel(selectedCharId);
-        });
-      });
-
-      document.getElementById("btn-enter-party").onclick = async () => {
-        const chosenName = avNameInput.value.trim() || myName || "Guest";
-        myName = chosenName.slice(0, 16);
-        myCharId = selectedCharId;
-        myColor = CHAR_PRESETS[myCharId].jacket;
-        avatarLocked = true;
-        try {
-          localStorage.setItem(getCharStorageKey(), JSON.stringify({
-            charId: myCharId,
-            name: myName,
-            lockedAt: Date.now()
-          }));
-        } catch (e) {}
-        rebuildAvatarCharacter(myAvatar, myCharId, myName, isPrivateVip);
-        avatarModal.classList.add("hidden");
-        const avBtn = document.getElementById("btn-open-avatar");
-        if (avBtn) avBtn.classList.add("hidden");
-        syncMyPlayer(true);
-        await requestLandscapeOnce();
-        showToast(`Welcome, ${myName}! Character saved forever.`);
-      };
-
-      const _prevConnect77 = connectRoom;
-      connectRoom = function(user) {
-        _prevConnect77(user);
-        const alreadyChosen = loadLockedChar();
-        if (alreadyChosen) {
-          rebuildAvatarCharacter(myAvatar, myCharId, myName, isPrivateVip);
-          avatarModal.classList.add("hidden");
-          const avBtn = document.getElementById("btn-open-avatar");
-          if (avBtn) avBtn.classList.add("hidden");
-          syncMyPlayer(true);
-          if (localStorage.getItem(LAND_PERM_KEY) === "1") {
-            requestLandscapeOnce();
-          }
-        } else {
-          openAvatarPicker();
-        }
-        if (db && user && !soloMode) {
-          attachVoiceSignaling();
-          db.ref(`party_rooms/${roomId}/players`).on("value", snap => {
-            const val = snap.val() || {};
-            Object.keys(val).forEach(uid => {
-              if (uid === user.uid) return;
-              const av = remoteAvatars.get(uid);
-              if (av) patchRemoteLook(av, val[uid]);
-            });
-          });
-        }
-      };
-
-      // === Live Mic Voice Chat (WebRTC P2P, STRICTLY SEPARATED per roomId: private_* vs public) ===
-      let localMicStream = null;
-      let micActive = false;
-      const peerConns = new Map();
-      const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-      let voiceSignalRef = null;
-      let voiceMemberRef = null;
-      let voiceMembersListenerRef = null;
-
-      function getVoiceChannelId() {
-        return hasVipAccessNow() ? "private_voice_lobby" : "public_voice_lobby";
-      }
-
-      function attachVoiceSignaling() {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        const chId = getVoiceChannelId();
-        if (voiceSignalRef) {
-          try { voiceSignalRef.off(); } catch (e) {}
-        }
-        voiceSignalRef = db.ref(`party_rooms/${chId}/voice_signals/${currentUser.uid}`);
-        voiceSignalRef.onDisconnect().remove();
-        voiceSignalRef.on("child_added", async snap => {
-          const msg = snap.val();
-          snap.ref.remove().catch(() => {});
-          if (!msg || !msg.from || msg.from === currentUser.uid) return;
-          try {
-            let pc = peerConns.get(msg.from);
-            if (!pc) pc = createPeerConn(msg.from, false);
-            if (msg.type === "offer") {
-              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-              const ans = await pc.createAnswer();
-              await pc.setLocalDescription(ans);
-              sendVoiceSignal(msg.from, { type: "answer", sdp: ans });
-            } else if (msg.type === "answer") {
-              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-            } else if (msg.type === "ice" && msg.candidate) {
-              await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
-            }
-          } catch (e) {}
-        });
-
-        // Watch active voice members in THIS group's global lobby (works across ALL 5 rooms!)
-        if (voiceMembersListenerRef) {
-          try { voiceMembersListenerRef.off(); } catch (e) {}
-        }
-        voiceMembersListenerRef = db.ref(`party_rooms/${chId}/voice_members`);
-        voiceMembersListenerRef.on("value", snap => {
-          const val = snap.val() || {};
-          // Clean up departed peers
-          for (const [uid, pc] of peerConns.entries()) {
-            if (!val[uid]) {
-              try { pc.close(); } catch (e) {}
-              peerConns.delete(uid);
-              const oldAud = document.getElementById("aud-" + uid);
-              if (oldAud) oldAud.remove();
-            }
-          }
-          // Deterministic glare-free mesh: every live speaker connects to ALL others in the lobby!
-          if (micActive) {
-            Object.keys(val).forEach(uid => {
-              if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                // Only the lexicographically smaller UID sends the initial offer (zero glare!)
-                const shouldInitiate = String(currentUser.uid) < String(uid);
-                if (shouldInitiate) createPeerConn(uid, true);
-              }
-            });
-          }
-        });
-      }
-
-      function sendVoiceSignal(toUid, payload) {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        const chId = getVoiceChannelId();
-        db.ref(`party_rooms/${chId}/voice_signals/${toUid}`).push({
-          ...payload,
-          from: currentUser.uid,
-          ts: Date.now()
-        }).catch(() => {});
-      }
-
-      function createPeerConn(remoteUid, isInitiator) {
-        const pc = new RTCPeerConnection(RTC_CFG);
-        peerConns.set(remoteUid, pc);
-        if (localMicStream) {
-          localMicStream.getTracks().forEach(tr => pc.addTrack(tr, localMicStream));
-        }
-        pc.onicecandidate = e => {
-          if (e.candidate) sendVoiceSignal(remoteUid, { type: "ice", candidate: e.candidate.toJSON() });
-        };
-        pc.ontrack = e => {
-          const bin = document.getElementById("remote-audio-bin");
-          if (!bin) return;
-          let aud = document.getElementById("aud-" + remoteUid);
-          if (!aud) {
-            aud = document.createElement("audio");
-            aud.id = "aud-" + remoteUid;
-            aud.autoplay = true;
-            aud.playsInline = true;
-            bin.appendChild(aud);
-          }
-          aud.srcObject = e.streams[0];
-          aud.play().catch(() => {});
-        };
-        if (isInitiator) {
-          pc.createOffer().then(offer => {
-            return pc.setLocalDescription(offer).then(() => sendVoiceSignal(remoteUid, { type: "offer", sdp: offer }));
-          }).catch(() => {});
-        }
-        return pc;
-      }
-
-      async function toggleLiveMic() {
-        const btn = document.getElementById("btn-mic");
-        if (micActive) {
-          stopVoiceChat();
-          showToast("Mic turned off");
-          return;
-        }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast("Mic not supported on this browser");
-          return;
-        }
-        try {
-          localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          micActive = true;
-          btn.classList.add("mic-live");
-          const vip = hasVipAccessNow();
-          btn.textContent = vip ? "🎙️ VIP Live" : "🎙️ Mic Live";
-          syncMyPlayer(true);
-          showToast(vip ? "💖 VIP Mic LIVE across all rooms" : "🎙️ Mic LIVE across all rooms");
-
-          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
-            const chId = getVoiceChannelId();
-            attachVoiceSignaling();
-            voiceMemberRef = db.ref(`party_rooms/${chId}/voice_members/${currentUser.uid}`);
-            voiceMemberRef.onDisconnect().remove();
-            voiceMemberRef.set({ name: myName, room: activeRoomKey, ts: Date.now() }).catch(() => {});
-            const snap = await db.ref(`party_rooms/${chId}/voice_members`).once("value");
-            const val = snap.val() || {};
-            Object.keys(val).forEach(uid => {
-              if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                if (String(currentUser.uid) < String(uid)) {
-                  createPeerConn(uid, true);
-                }
-              }
-            });
-          }
-        } catch (err) {
-          showToast("Allow Microphone permission to speak");
-        }
-      }
-
-      function stopVoiceChat() {
-        micActive = false;
-        const btn = document.getElementById("btn-mic");
-        if (btn) {
-          btn.classList.remove("mic-live");
-          btn.textContent = "🎙️ Mic Off";
-        }
-        if (localMicStream) {
-          localMicStream.getTracks().forEach(t => t.stop());
-          localMicStream = null;
-        }
-        peerConns.forEach(pc => { try { pc.close(); } catch (e) {} });
-        peerConns.clear();
-        if (voiceMemberRef) { voiceMemberRef.remove().catch(() => {}); voiceMemberRef = null; }
-        const bin = document.getElementById("remote-audio-bin");
-        if (bin) bin.innerHTML = "";
-        syncMyPlayer(true);
-      }
-
-      // === v78: Tap directly on 3D Seats to Sit, Auto-Landscape on Every Open & VIP-Only Movie Control ===
-      const seatRaycaster = new THREE.Raycaster();
-      const seatPointer = new THREE.Vector2();
-      let tapStartX = 0, tapStartY = 0;
-      canvas.addEventListener("pointerdown", e => {
-        tapStartX = e.clientX;
-        tapStartY = e.clientY;
-      });
-      canvas.addEventListener("pointerup", e => {
-        // Ignore camera drag swipes
-        if (Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY) > 12) return;
-        const rect = canvas.getBoundingClientRect();
-        seatPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        seatPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        seatRaycaster.setFromCamera(seatPointer, camera);
-        const hits = seatRaycaster.intersectObjects(getTappableSeatMeshes(), false);
-        if (hits.length > 0 && hits[0].object.userData.seatInfo) {
-          sitAtSeat(hits[0].object.userData.seatInfo);
-          return;
-        }
-        // Special IDs can also tap the front 3D Cinema screen directly to Add Movie
-        if (activeRoomKey === "cinema" && typeof bigScreen !== "undefined") {
-          const scrHits = seatRaycaster.intersectObject(bigScreen, false);
-          if (scrHits.length > 0) {
-            openDrawer("drawer-screen");
-          }
-        }
-      });
-
-      // === v82: Reliable Auto-Landscape Fullscreen (Android Chrome gesture-safe) ===
-      let userSkippedLandscape = false;
-      const landOverlay = document.getElementById("land-prompt-overlay");
-
-      async function forceLandscapeNow() {
-        try {
-          const el = document.documentElement;
-          if (!document.fullscreenElement) {
-            if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-          }
-          if (screen.orientation && screen.orientation.lock) {
-            await screen.orientation.lock("landscape").catch(() => {});
-          } else if (screen.lockOrientation) {
-            screen.lockOrientation("landscape");
-          }
-        } catch (e) {}
-        setTimeout(syncLandscapePrompt, 180);
-      }
-
-      function syncLandscapePrompt() {
-        const isPortrait = window.innerHeight > window.innerWidth;
-        const avatarOpen = avatarModal && !avatarModal.classList.contains("hidden");
-        const gateOpen = gateOverlay && !gateOverlay.classList.contains("hidden");
-        if (landOverlay) {
-          const shouldShow = isPortrait && !userSkippedLandscape && !avatarOpen && !gateOpen;
-          landOverlay.classList.toggle("hidden", !shouldShow);
-        }
-        updateRotateHint();
-      }
-
-      if (landOverlay) {
-        landOverlay.addEventListener("click", (e) => {
-          if (e.target && e.target.id === "btn-land-skip") return;
-          forceLandscapeNow();
-        });
-      }
-      const landGoBtn = document.getElementById("btn-land-go");
-      if (landGoBtn) landGoBtn.onclick = (e) => { e.stopPropagation(); forceLandscapeNow(); };
-      const landSkipBtn = document.getElementById("btn-land-skip");
-      if (landSkipBtn) {
-        landSkipBtn.onclick = (e) => {
-          e.stopPropagation();
-          userSkippedLandscape = true;
-          if (landOverlay) landOverlay.classList.add("hidden");
-          updateRotateHint();
-        };
-      }
-
-      function autoLandscapeOnOpen() {
-        forceLandscapeNow();
-        syncLandscapePrompt();
-      }
-      window.addEventListener("resize", syncLandscapePrompt);
-      window.addEventListener("orientationchange", () => setTimeout(syncLandscapePrompt, 200));
-      document.addEventListener("fullscreenchange", syncLandscapePrompt);
-      // Try immediately on load + keep portrait tap-to-rotate ready
-      autoLandscapeOnOpen();
-
-      // Update Movie button visibility & Special VIP Room styling on every connect / room switch
-      function hasVipAccessNow() {
-        if (isPrivateVip) return true;
-        if (currentUser && currentUser.email && SPECIAL_EMAILS.has(String(currentUser.email).toLowerCase())) {
-          isPrivateVip = true;
-          return true;
-        }
-        if (handoff && handoff.isSpecial === true) {
-          isPrivateVip = true;
-          return true;
-        }
-        if (handoff && handoff.email && SPECIAL_EMAILS.has(String(handoff.email).toLowerCase())) {
-          isPrivateVip = true;
-          return true;
-        }
-        return false;
-      }
-
-      function applyVipMovieAndRoomUI() {
-        const vip = hasVipAccessNow();
-        const showMovieBtn = activeRoomKey === "cinema";
-        const scrBtn = document.getElementById("btn-open-screen");
-        const topBtn = document.getElementById("btn-top-movie");
-        const btnLabel = vip ? "📺 Add Movie" : "📺 My Movie";
-        if (scrBtn) { scrBtn.classList.toggle("hidden", !showMovieBtn); scrBtn.textContent = btnLabel; }
-        if (topBtn) { topBtn.classList.toggle("hidden", !showMovieBtn); topBtn.textContent = btnLabel; }
-        const def = ROOM_DEFS[activeRoomKey] || ROOM_DEFS.cinema;
-        hudRoomName.textContent = vip
-          ? `💖 VIP ${def.icon} ${def.title}`
-          : `${def.icon} ${def.title}`;
-        // Clean HUD: hide unwanted subtitle clutter!
-        if (hudRoomMeta) hudRoomMeta.style.display = "none";
-        updateMovieDrawerLabels();
-      }
-
-      const topMovieBtn = document.getElementById("btn-top-movie");
-      if (topMovieBtn) {
-        topMovieBtn.onclick = () => {
-          updateMovieDrawerLabels();
-          openDrawer("drawer-screen");
-        };
-      }
-      // Run immediately on load so Special IDs see Add Movie right away (even before auth resolves!)
-      applyVipMovieAndRoomUI();
-      const _prevConnect78 = connectRoom;
-      connectRoom = function(user) {
-        _prevConnect78(user);
-        applyVipMovieAndRoomUI();
-        autoLandscapeOnOpen();
-      };
-      const _prevSwitch78 = switchToRoom;
-      switchToRoom = function(roomKey) {
-        _prevSwitch78(roomKey);
-        applyVipMovieAndRoomUI();
-      };
-
-      // === v86: Downloaded Local Movie Player (MP4/WebM/MOV) + VIP Play/Pause/Seek Sync ===
-      let currentLocalBlobUrl = null;
-      let isApplyingRemoteLocalSync = false;
-      const pickLocalBtn = document.getElementById("btn-pick-local-movie");
-      const localMovieInp = document.getElementById("local-movie-input");
-
-      function attachVipLocalSyncListeners(vidEl) {
-        if (!vidEl || !hasVipAccessNow() || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        const syncRef = db.ref(`party_rooms/${roomId}/local_sync`);
-        const pushState = (action) => {
-          if (isApplyingRemoteLocalSync) return;
-          syncRef.set({
-            action,
-            time: Number((vidEl.currentTime || 0).toFixed(2)),
-            by: myName || "VIP",
-            ts: Date.now()
-          }).catch(() => {});
-        };
-        vidEl.addEventListener("play", () => pushState("play"));
-        vidEl.addEventListener("pause", () => pushState("pause"));
-        vidEl.addEventListener("seeked", () => pushState("seek"));
-      }
-
-      if (pickLocalBtn && localMovieInp) {
-        pickLocalBtn.onclick = () => localMovieInp.click();
-        localMovieInp.onchange = () => {
-          const file = localMovieInp.files && localMovieInp.files[0];
-          if (!file) return;
-          if (currentLocalBlobUrl) {
-            try { URL.revokeObjectURL(currentLocalBlobUrl); } catch (e) {}
-          }
-          currentLocalBlobUrl = URL.createObjectURL(file);
-          activeScreenUrl = currentLocalBlobUrl;
-          videoSlot.innerHTML = `<video id="local-movie-player" src="${currentLocalBlobUrl}" controls autoplay playsinline style="width:100%;height:100%;background:#000;"></video>`;
-          if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
-            videoOverlay.classList.remove("hidden");
-          }
-          const np = document.getElementById("screen-now-playing");
-          if (np) {
-            np.style.display = "block";
-            np.textContent = `📁 Playing local file: ${file.name}`;
-          }
-          const vidEl = document.getElementById("local-movie-player");
-          if (vidEl) attachVipLocalSyncListeners(vidEl);
-          showToast(hasVipAccessNow()
-            ? `🎬 Playing "${file.name}" — if partner picks the same file, Play/Pause/Seek syncs live!`
-            : `🎬 Playing "${file.name}" on your private screen`);
-          drawers.forEach(d => d.classList.add("hidden"));
-        };
-      }
-
-      // Listen for VIP partner's local movie Play/Pause/Seek sync
-      function bindLocalSyncListener() {
-        if (!hasVipAccessNow() || !db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        db.ref(`party_rooms/${roomId}/local_sync`).on("value", snap => {
-          const st = snap.val();
-          const vidEl = document.getElementById("local-movie-player");
-          if (!st || !vidEl || st.by === myName) return;
-          isApplyingRemoteLocalSync = true;
-          try {
-            if (typeof st.time === "number" && Math.abs((vidEl.currentTime || 0) - st.time) > 1.8) {
-              vidEl.currentTime = st.time;
-            }
-            if (st.action === "play" && vidEl.paused) vidEl.play().catch(() => {});
-            if (st.action === "pause" && !vidEl.paused) vidEl.pause();
-          } catch (e) {}
-          setTimeout(() => { isApplyingRemoteLocalSync = false; }, 250);
-        });
-      }
-      // === v87: Live P2P Movie Streaming (Special IDs — Partner watches WITHOUT downloading!) ===
-      let movieStreamPc = null;
-      let movieSignalRef = null;
-      let isStreamingOut = false;
-
-      function closeMovieStream() {
-        isStreamingOut = false;
-        if (movieStreamPc) {
-          try { movieStreamPc.close(); } catch (e) {}
-          movieStreamPc = null;
-        }
-        const sBtn = document.getElementById("btn-stream-local-movie");
-        if (sBtn) sBtn.textContent = "📡 Stream to Partner";
-      }
-
-      function sendMovieSignal(toUid, payload) {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode || !hasVipAccessNow()) return;
-        db.ref(`party_rooms/${roomId}/movie_stream_signals/${toUid}`).push({
-          ...payload,
-          from: currentUser.uid,
-          ts: Date.now()
-        }).catch(() => {});
-      }
-
-      function attachMovieStreamSignaling() {
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode || !hasVipAccessNow()) return;
-        if (movieSignalRef) {
-          try { movieSignalRef.off(); } catch (e) {}
-        }
-        movieSignalRef = db.ref(`party_rooms/${roomId}/movie_stream_signals/${currentUser.uid}`);
-        movieSignalRef.onDisconnect().remove();
-        movieSignalRef.on("child_added", async snap => {
-          const msg = snap.val();
-          snap.ref.remove().catch(() => {});
-          if (!msg || !msg.from || msg.from === currentUser.uid) return;
-          try {
-            if (!movieStreamPc) {
-              movieStreamPc = new RTCPeerConnection(RTC_CFG);
-              movieStreamPc.onicecandidate = e => {
-                if (e.candidate) sendMovieSignal(msg.from, { type: "ice", candidate: e.candidate.toJSON() });
-              };
-              movieStreamPc.ontrack = e => {
-                if (!e.streams || !e.streams[0]) return;
-                activeScreenUrl = "p2p-live-stream";
-                videoSlot.innerHTML = `<video id="remote-movie-stream" autoplay playsinline controls style="width:100%;height:100%;background:#000;"></video>`;
-                const rv = document.getElementById("remote-movie-stream");
-                if (rv) {
-                  rv.srcObject = e.streams[0];
-                  rv.play().catch(() => {});
-                }
-                if (typeof activeRoomKey === "undefined" || activeRoomKey === "cinema") {
-                  videoOverlay.classList.remove("hidden");
-                }
-                const np = document.getElementById("screen-now-playing");
-                if (np) {
-                  np.style.display = "block";
-                  np.textContent = "📡 Watching live streamed movie from partner!";
-                }
-                showToast("📡 Partner is streaming a movie live on your screen!");
-              };
-            }
-            if (msg.type === "offer") {
-              await movieStreamPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-              const ans = await movieStreamPc.createAnswer();
-              await movieStreamPc.setLocalDescription(ans);
-              sendMovieSignal(msg.from, { type: "answer", sdp: ans });
-            } else if (msg.type === "answer") {
-              await movieStreamPc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-            } else if (msg.type === "ice" && msg.candidate) {
-              await movieStreamPc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
-            } else if (msg.type === "stop") {
-              closeMovieStream();
-              embedVideoUrl("");
-              showToast("Partner stopped movie stream");
-            }
-          } catch (e) {}
-        });
-      }
-
-      async function startStreamingLocalMovieToPartner() {
-        if (!hasVipAccessNow()) {
-          showToast("Live movie streaming is only for VIP Special IDs");
-          return;
-        }
-        const vidEl = document.getElementById("local-movie-player");
-        if (!vidEl) {
-          showToast("Pick a downloaded movie first!");
-          return;
-        }
-        const capture = vidEl.captureStream || vidEl.mozCaptureStream;
-        if (!capture) {
-          showToast("This browser doesn't support live video streaming — try Chrome");
-          return;
-        }
-        if (!db || !currentUser || currentUser._isHandoffStub || soloMode) {
-          showToast("Waiting for live connection…");
-          return;
-        }
-        // Find partner UID in private_cinema
-        const snap = await db.ref(`party_rooms/${roomId}/players`).once("value");
-        const players = snap.val() || {};
-        const partnerUid = Object.keys(players).find(u => u !== currentUser.uid);
-        if (!partnerUid) {
-          showToast("Ask your partner to join the VIP Cinema room first!");
-          return;
-        }
-        try {
-          closeMovieStream();
-          const stream = capture.call(vidEl);
-          movieStreamPc = new RTCPeerConnection(RTC_CFG);
-          stream.getTracks().forEach(tr => movieStreamPc.addTrack(tr, stream));
-          movieStreamPc.onicecandidate = e => {
-            if (e.candidate) sendMovieSignal(partnerUid, { type: "ice", candidate: e.candidate.toJSON() });
-          };
-          const offer = await movieStreamPc.createOffer();
-          await movieStreamPc.setLocalDescription(offer);
-          sendMovieSignal(partnerUid, { type: "offer", sdp: offer });
-          isStreamingOut = true;
-          const sBtn = document.getElementById("btn-stream-local-movie");
-          if (sBtn) sBtn.textContent = "📡 Streaming Live!";
-          if (vidEl.paused) vidEl.play().catch(() => {});
-          showToast("📡 Streaming your movie live to partner (no download needed)!");
-        } catch (err) {
-          showToast("Couldn't start stream — keep the video playing in Chrome");
-        }
-      }
-
-      const streamBtn = document.getElementById("btn-stream-local-movie");
-      if (streamBtn) streamBtn.onclick = startStreamingLocalMovieToPartner;
-
-      // Show Stream button only for Special IDs inside VIP Cinema
-      const _prevApplyLabels87 = updateMovieDrawerLabels;
-      updateMovieDrawerLabels = function() {
-        _prevApplyLabels87();
-        const sb = document.getElementById("btn-stream-local-movie");
-        if (sb) sb.classList.toggle("hidden", !hasVipAccessNow());
-      };
-
-      const _prevConn86 = connectRoom;
-      connectRoom = function(user) {
-        _prevConn86(user);
-        bindLocalSyncListener();
-        attachMovieStreamSignaling();
-      };
-
-      document.getElementById("btn-mic").onclick = toggleLiveMic;
-      window.addEventListener("beforeunload", () => { stopVoiceChat(); closeMovieStream(); });
-
-    })();
-  </script>
-</body>
-</html>
+        if (prevModel) prevScene.remove(p
