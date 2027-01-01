@@ -119,14 +119,15 @@
     }
     .hud-room-info {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
+      gap: 6px;
       background: var(--panel);
       border: 1px solid var(--border);
       backdrop-filter: blur(10px);
-      padding: 5px 14px;
+      padding: 6px 12px;
       border-radius: 999px;
-      max-width: 56%;
+      max-width: 48vw;
     }
     .hud-room-name {
       font-size: 0.78rem;
@@ -687,15 +688,17 @@
     </div>
   </div>
 
-  <!-- Top HUD -->
+  <!-- Top HUD (Left-aligned room badge so Top Center stays clear for the big screen!) -->
   <header class="hud-top">
-    <a href="index.html" class="hud-pill">← Home</a>
-    <div class="hud-room-info">
-      <span class="hud-room-name" id="hud-room-name">🎬 3D Cinema Room</span>
-      <span class="hud-room-meta" id="hud-room-meta">Connecting…</span>
+    <div style="display:flex;gap:6px;align-items:center;min-width:0;">
+      <a href="index.html" class="hud-pill">← Home</a>
+      <div class="hud-room-info">
+        <span class="hud-room-name" id="hud-room-name">🎬 Movies</span>
+        <span class="hud-room-meta" id="hud-room-meta" style="display:none;"></span>
+      </div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
-      <button type="button" class="hud-pill hidden" id="btn-top-movie" style="background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border-color:transparent;font-weight:800;">📺 Add Movie</button>
+      <button type="button" class="hud-pill" id="btn-top-movie" style="background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border-color:transparent;font-weight:800;">📺 Add Movie</button>
       <button type="button" class="hud-pill" id="btn-cam-toggle">🎥 View</button>
     </div>
   </header>
@@ -856,12 +859,21 @@
 
       // Seats (world X, Z positions on 3 tiered sofa rows)
       const SEATS = [
-        { x: -2.2, y: 0.1, z: 2.8 },
-        { x:  0.0, y: 0.1, z: 2.8 },
-        { x:  2.2, y: 0.1, z: 2.8 },
-        { x: -2.4, y: 0.55, z: 5.2 },
-        { x:  0.0, y: 0.55, z: 5.2 },
-        { x:  2.4, y: 0.55, z: 5.2 }
+        // Row 1 (Ground level)
+        { x: -4.2, y: 0.0,  z: 2.4 },
+        { x: -1.6, y: 0.0,  z: 2.4 },
+        { x:  1.6, y: 0.0,  z: 2.4 },
+        { x:  4.2, y: 0.0,  z: 2.4 },
+        // Row 2 (Tier 1 elevated)
+        { x: -4.4, y: 0.55, z: 5.4 },
+        { x: -1.7, y: 0.55, z: 5.4 },
+        { x:  1.7, y: 0.55, z: 5.4 },
+        { x:  4.4, y: 0.55, z: 5.4 },
+        // Row 3 (Tier 2 elevated)
+        { x: -4.6, y: 1.10, z: 8.4 },
+        { x: -1.8, y: 1.10, z: 8.4 },
+        { x:  1.8, y: 1.10, z: 8.4 },
+        { x:  4.6, y: 1.10, z: 8.4 }
       ];
 
       const AVATAR_COLORS = [0x38bdf8, 0xf472b6, 0x34d399, 0xfbbf24, 0xa78bfa, 0xfb7185, 0x60a5fa];
@@ -955,48 +967,48 @@
 
       // Center aisle carpet
       const aisle = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.4, 16),
+        new THREE.PlaneGeometry(1.6, 24),
         new THREE.MeshStandardMaterial({ color: 0x4c1d24, roughness: 0.95 })
       );
       aisle.rotation.x = -Math.PI / 2;
-      aisle.position.set(0, 0.015, 1.5);
+      aisle.position.set(0, 0.015, 0.8);
       scene.add(aisle);
 
       // Glowing aisle LED strips
       const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
       [-0.78, 0.78].forEach(x => {
-        const s = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 14), stripMat);
-        s.position.set(x, 0.02, 1.5);
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 22), stripMat);
+        s.position.set(x, 0.02, 0.8);
         scene.add(s);
       });
 
       // Walls
       const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, side: THREE.DoubleSide });
-      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 8), wallMat);
-      backWall.position.set(0, 4, -8);
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(26, 10.5), wallMat);
+      backWall.position.set(0, 5.25, -11.6);
       scene.add(backWall);
 
-      const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 8), wallMat);
-      frontWall.position.set(0, 4, 10.5);
+      const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(26, 10.5), wallMat);
+      frontWall.position.set(0, 5.25, 13.5);
       frontWall.rotation.y = Math.PI;
       scene.add(frontWall);
 
-      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), wallMat);
-      leftWall.position.set(-9, 4, 1.2);
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(26, 10.5), wallMat);
+      leftWall.position.set(-13, 5.25, 1.0);
       leftWall.rotation.y = Math.PI / 2;
       scene.add(leftWall);
 
-      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), wallMat);
-      rightWall.position.set(9, 4, 1.2);
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(26, 10.5), wallMat);
+      rightWall.position.set(13, 5.25, 1.0);
       rightWall.rotation.y = -Math.PI / 2;
       scene.add(rightWall);
 
       const ceiling = new THREE.Mesh(
-        new THREE.PlaneGeometry(18, 20),
+        new THREE.PlaneGeometry(26, 26),
         new THREE.MeshStandardMaterial({ color: 0x060912, roughness: 1 })
       );
       ceiling.rotation.x = Math.PI / 2;
-      ceiling.position.set(0, 7.6, 1.2);
+      ceiling.position.set(0, 10.4, 1.0);
       scene.add(ceiling);
 
       // Giant Cinema Screen (dynamic CanvasTexture)
@@ -1024,45 +1036,39 @@
 
         sCtx.fillStyle = "#ffffff";
         sCtx.textAlign = "center";
-        sCtx.font = "bold 56px Georgia, serif";
-        sCtx.fillText(isPrivateVip ? "💖 PRIVATE VIP CINEMA · TAP TO ADD MOVIE" : "THE PARTY CINEMA", 512, 230);
-        sCtx.font = "28px system-ui, sans-serif";
-        sCtx.fillStyle = "rgba(255,255,255,0.88)";
-        sCtx.fillText(
-          activeScreenUrl ? "Video is playing — tap 'Screen' to watch!" : "Tap 'Screen' below to paste YouTube or MP4",
-          512, 292
-        );
-        sCtx.font = "bold 22px system-ui, sans-serif";
-        sCtx.fillStyle = "#fde68a";
-        sCtx.fillText(`Mood: ${mood.label}  •  Walk, Sit, Dance & Chat Live`, 512, 344);
+        sCtx.font = "bold 58px Georgia, serif";
+        sCtx.fillText(hasVipAccessNow() ? "💖 VIP CINEMA" : "THE PARTY CINEMA", 512, 270);
+        sCtx.font = "26px system-ui, sans-serif";
+        sCtx.fillStyle = "rgba(255,255,255,0.72)";
+        sCtx.fillText(hasVipAccessNow() ? "Tap to play together" : "Tap Add Movie (private screen)", 512, 330);
         screenTex.needsUpdate = true;
       }
 
       const screenFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(10.6, 6.0, 0.25),
+        new THREE.BoxGeometry(16.1, 8.2, 0.28),
         new THREE.MeshStandardMaterial({ color: 0x0b0f1c, roughness: 0.4, metalness: 0.5 })
       );
-      screenFrame.position.set(0, 3.65, -7.75);
+      screenFrame.position.set(0, 4.75, -11.4);
       scene.add(screenFrame);
 
       const bigScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(10.1, 5.55),
+        new THREE.PlaneGeometry(15.4, 7.6),
         new THREE.MeshBasicMaterial({ map: screenTex })
       );
-      bigScreen.position.set(0, 3.65, -7.6);
+      bigScreen.position.set(0, 4.75, -11.22);
       scene.add(bigScreen);
 
       // Raised Stage
       const stage = new THREE.Mesh(
-        new THREE.BoxGeometry(11.6, 0.45, 2.5),
+        new THREE.BoxGeometry(17.5, 0.55, 2.8),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 })
       );
-      stage.position.set(0, 0.22, -6.6);
+      stage.position.set(0, 0.275, -9.8);
       scene.add(stage);
 
       // Rotating Disco Ball
       const discoGroup = new THREE.Group();
-      discoGroup.position.set(0, 6.45, 0.2);
+      discoGroup.position.set(0, 9.1, -1.0);
       const discoBall = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.55, 1),
         new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.15, flatShading: true })
@@ -1070,13 +1076,20 @@
       discoGroup.add(discoBall);
       scene.add(discoGroup);
 
-      // Tiered Platform for Row 2 Sofas
+      // Stadium Tiered Platforms for Row 2 & Row 3 Sofas
       const tier2 = new THREE.Mesh(
-        new THREE.BoxGeometry(11, 0.45, 3.2),
+        new THREE.BoxGeometry(14.5, 0.55, 3.0),
         new THREE.MeshStandardMaterial({ color: 0x1a1f33, roughness: 0.85 })
       );
-      tier2.position.set(0, 0.225, 5.3);
+      tier2.position.set(0, 0.275, 5.5);
       scene.add(tier2);
+
+      const tier3 = new THREE.Mesh(
+        new THREE.BoxGeometry(14.5, 1.10, 3.0),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 })
+      );
+      tier3.position.set(0, 0.55, 8.5);
+      scene.add(tier3);
 
       // Build cozy cinema sofas
       const cinemaSeatMeshes = [];
@@ -1100,29 +1113,29 @@
         });
         scene.add(g);
       }
-      SEATS.forEach((s, i) => addSofa(s.x, s.y, s.z, i < 3 ? 0x7f1d1d : 0x581c87, i));
+      SEATS.forEach((s, i) => addSofa(s.x, s.y, s.z, i < 4 ? 0x7f1d1d : (i < 8 ? 0x581c87 : 0x1e3a8a), i));
 
       // Snack / Popcorn Counter on right side
       const barCounter = new THREE.Mesh(
         new THREE.BoxGeometry(1.4, 1.05, 4.2),
         new THREE.MeshStandardMaterial({ color: 0x2a1f3d, roughness: 0.5 })
       );
-      barCounter.position.set(7.4, 0.52, -1.5);
+      barCounter.position.set(11.2, 0.52, -1.5);
       scene.add(barCounter);
       const popcornBox = new THREE.Mesh(
         new THREE.BoxGeometry(0.55, 0.72, 0.55),
         new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.2 })
       );
-      popcornBox.position.set(7.35, 1.4, -1.2);
+      popcornBox.position.set(11.15, 1.4, -1.2);
       scene.add(popcornBox);
 
       // Decorative speakers beside screen
-      [-6.3, 6.3].forEach(x => {
+      [-9.2, 9.2].forEach(x => {
         const spk = new THREE.Mesh(
           new THREE.BoxGeometry(1.0, 2.3, 0.8),
           new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 })
         );
-        spk.position.set(x, 1.15, -7.2);
+        spk.position.set(x, 1.5, -10.7);
         scene.add(spk);
         const cone = new THREE.Mesh(
           new THREE.CircleGeometry(0.32, 20),
@@ -1739,8 +1752,8 @@
         }
         const w = window.innerWidth, h = window.innerHeight;
         // Project top-left and bottom-right corners of 3D bigScreen (10.6 x 5.2 centered at 0, 3.65, -7.6)
-        const tl = new THREE.Vector3(-5.3, 6.25, -7.58).project(camera);
-        const br = new THREE.Vector3(5.3, 1.05, -7.58).project(camera);
+        const tl = new THREE.Vector3(-7.7, 8.55, -11.18).project(camera);
+        const br = new THREE.Vector3(7.7, 0.95, -11.18).project(camera);
         if (tl.z > 1 || br.z > 1) return; // behind camera
         const x1 = (tl.x * 0.5 + 0.5) * w;
         const y1 = (-tl.y * 0.5 + 0.5) * h;
@@ -1841,11 +1854,11 @@
         // Character visual preset applied in v77 block below
 
         hudRoomName.textContent = isPrivateVip ? "💖 Private VIP Cinema" : "🎬 Public 3D Cinema";
-        hudRoomMeta.textContent = isPrivateVip ? "Private room (only you two)" : "Live multiplayer";
+        hudRoomMeta.style.display = "none";
         gateOverlay.classList.add("hidden");
 
         if (!db || !user || user._isHandoffStub || soloMode) {
-          hudRoomMeta.textContent = "Solo preview";
+          hudRoomMeta.style.display = "none";
           return;
         }
 
@@ -1892,9 +1905,16 @@
         });
 
         // Big screen sync (both Special IDs see the exact same movie in sync!)
-        roomRef.child("screen").on("value", snap => {
-          applyIncomingScreenSync(snap.val(), false);
-        });
+        if (isPrivateVip) {
+          roomRef.child("screen").on("value", snap => {
+            applyIncomingScreenSync(snap.val(), false);
+          });
+        } else {
+          try {
+            const mine = JSON.parse(localStorage.getItem(getPersonalMovieKey()) || "null");
+            if (mine && mine.url) applyIncomingScreenSync(mine, false);
+          } catch (e) {}
+        }
 
         // Live reactions sync
         roomRef.child("reactions").orderByChild("ts").limitToLast(10).on("child_added", snap => {
@@ -1956,10 +1976,7 @@
 
       document.getElementById("btn-open-react").onclick = () => openDrawer("drawer-react");
       document.getElementById("btn-open-screen").onclick = () => {
-        if (!isPrivateVip) {
-          showToast("Movie control is only for Special VIP IDs");
-          return;
-        }
+        updateMovieDrawerLabels();
         openDrawer("drawer-screen");
       };
       document.getElementById("btn-open-lights").onclick = () => openDrawer("drawer-lights");
@@ -2031,22 +2048,46 @@
       });
 
       // Watch Together Big Screen
-      document.getElementById("btn-set-screen").onclick = () => {
-        if (!isPrivateVip) {
-          showToast("Only Special VIP IDs can connect a movie");
-          return;
+      function getPersonalMovieKey() {
+        const id = (currentUser && currentUser.uid) ? currentUser.uid : "guest";
+        return "ammu_normal_private_movie_v84_" + id;
+      }
+
+      function updateMovieDrawerLabels() {
+        const titleEl = document.querySelector("#drawer-screen .drawer-title");
+        const descEl = document.querySelector("#drawer-screen p");
+        const syncBtn = document.getElementById("btn-sync-screen");
+        if (hasVipAccessNow()) {
+          if (titleEl) titleEl.textContent = "💖 Shared VIP Movie Screen";
+          if (descEl) descEl.textContent = "Either of you (Ammu or Me) can add a movie — both watch together in sync.";
+          if (syncBtn) syncBtn.style.display = "";
+        } else {
+          if (titleEl) titleEl.textContent = "🎬 My Private Movie Screen";
+          if (descEl) descEl.textContent = "Only visible to you — other users cannot see or share your movie.";
+          if (syncBtn) syncBtn.style.display = "none";
         }
+      }
+
+      document.getElementById("btn-set-screen").onclick = () => {
         const url = document.getElementById("screen-url-input").value.trim();
         if (!url) {
           showToast("Paste a YouTube or MP4 link first");
           return;
         }
-        const payload = { url, by: myName || "VIP", ts: Date.now() };
-        applyIncomingScreenSync(payload, true);
-        if (db && currentUser && !soloMode) {
-          db.ref(`party_rooms/${roomId}/screen`).set(payload).catch(() => {});
+        if (hasVipAccessNow()) {
+          const payload = { url, by: myName || "VIP", ts: Date.now() };
+          applyIncomingScreenSync(payload, true);
+          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+            db.ref(`party_rooms/${roomId}/screen`).set(payload).catch(() => {});
+          }
+          showToast("🎬 Movie connected for both of you!");
+        } else {
+          // Normal IDs: STRICTLY personal & isolated (NEVER written to shared room!)
+          const payload = { url, by: "You", ts: Date.now() };
+          try { localStorage.setItem(getPersonalMovieKey(), JSON.stringify(payload)); } catch (e) {}
+          applyIncomingScreenSync(payload, true);
+          showToast("🎬 Playing on your personal screen only");
         }
-        showToast("🎬 Movie connected on screen for both of you!");
         drawers.forEach(d => d.classList.add("hidden"));
       };
       document.getElementById("btn-sync-screen").onclick = () => {
@@ -2062,11 +2103,14 @@
         else showToast("Paste a YouTube or MP4 link first");
       };
       document.getElementById("btn-clear-screen").onclick = () => {
-        if (!isPrivateVip) return;
         embedVideoUrl("");
         document.getElementById("screen-url-input").value = "";
-        if (db && currentUser && !soloMode) {
-          db.ref(`party_rooms/${roomId}/screen`).remove().catch(() => {});
+        if (hasVipAccessNow()) {
+          if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+            db.ref(`party_rooms/${roomId}/screen`).remove().catch(() => {});
+          }
+        } else {
+          try { localStorage.removeItem(getPersonalMovieKey()); } catch (e) {}
         }
       };
       /* Hide button removed per user request (Stop Movie lives inside Add Movie drawer) */
@@ -2191,7 +2235,7 @@
       // Immediately continue with main site session — NEVER show 2nd sign-in gate!
       if (hasFreshHandoff) {
         gateOverlay.classList.add("hidden");
-        hudRoomMeta.textContent = "Connecting room…";
+        hudRoomMeta.style.display = "none";
         // Enter instantly using handed-off profile while Firebase Auth finishes restoring in background
         enteredFromHandoff = true;
         connectRoom({
@@ -2440,7 +2484,7 @@
       function buildArcadeRoom() {
         clearRoomDecor();
         const fl = new THREE.Mesh(
-          new THREE.PlaneGeometry(18, 20),
+          new THREE.PlaneGeometry(26, 26),
           new THREE.MeshStandardMaterial({ color: 0x0b0820, roughness: 0.5, metalness: 0.3 })
         );
         fl.rotation.x = -Math.PI / 2;
@@ -2503,7 +2547,7 @@
       function buildDiscoRoom() {
         clearRoomDecor();
         const fl = new THREE.Mesh(
-          new THREE.PlaneGeometry(18, 20),
+          new THREE.PlaneGeometry(26, 26),
           new THREE.MeshStandardMaterial({ color: 0x07040f, roughness: 0.35, metalness: 0.6 })
         );
         fl.rotation.x = -Math.PI / 2;
@@ -2795,9 +2839,16 @@
             const m = snap.val();
             if (m && ROOM_MOODS[m] && activeRoomKey === "cinema") applyMood(m);
           });
-          roomRefCurrent.child("screen").on("value", snap => {
-            applyIncomingScreenSync(snap.val(), false);
-          });
+          if (isPrivateVip) {
+            roomRefCurrent.child("screen").on("value", snap => {
+              applyIncomingScreenSync(snap.val(), false);
+            });
+          } else {
+            try {
+              const mine = JSON.parse(localStorage.getItem(getPersonalMovieKey()) || "null");
+              if (mine && mine.url) applyIncomingScreenSync(mine, false);
+            } catch (e) {}
+          }
           roomRefCurrent.child("reactions").orderByChild("ts").limitToLast(10).on("child_added", snap => {
             const r = snap.val();
             if (r && r.emoji && (!r.ts || Date.now() - r.ts < 8000)) spawnFloatingReaction(r.emoji);
@@ -2812,7 +2863,7 @@
             }
           });
         } else {
-          hudRoomMeta.textContent = "Solo preview";
+          hudRoomMeta.style.display = "none";
         }
 
         drawers.forEach(d => d.classList.add("hidden"));
@@ -3247,7 +3298,7 @@
           return;
         }
         // Special IDs can also tap the front 3D Cinema screen directly to Add Movie
-        if (isPrivateVip && activeRoomKey === "cinema" && typeof bigScreen !== "undefined") {
+        if (activeRoomKey === "cinema" && typeof bigScreen !== "undefined") {
           const scrHits = seatRaycaster.intersectObject(bigScreen, false);
           if (scrHits.length > 0) {
             openDrawer("drawer-screen");
@@ -3334,24 +3385,25 @@
 
       function applyVipMovieAndRoomUI() {
         const vip = hasVipAccessNow();
-        const showMovieBtn = vip && activeRoomKey === "cinema";
+        const showMovieBtn = activeRoomKey === "cinema";
         const scrBtn = document.getElementById("btn-open-screen");
         const topBtn = document.getElementById("btn-top-movie");
-        if (scrBtn) scrBtn.classList.toggle("hidden", !showMovieBtn);
-        if (topBtn) topBtn.classList.toggle("hidden", !showMovieBtn);
+        const btnLabel = vip ? "📺 Add Movie" : "📺 My Movie";
+        if (scrBtn) { scrBtn.classList.toggle("hidden", !showMovieBtn); scrBtn.textContent = btnLabel; }
+        if (topBtn) { topBtn.classList.toggle("hidden", !showMovieBtn); topBtn.textContent = btnLabel; }
         const def = ROOM_DEFS[activeRoomKey] || ROOM_DEFS.cinema;
         hudRoomName.textContent = vip
           ? `💖 VIP ${def.icon} ${def.title}`
           : `${def.icon} ${def.title}`;
+        // Clean HUD: hide unwanted subtitle clutter!
+        if (hudRoomMeta) hudRoomMeta.style.display = "none";
+        updateMovieDrawerLabels();
       }
 
       const topMovieBtn = document.getElementById("btn-top-movie");
       if (topMovieBtn) {
         topMovieBtn.onclick = () => {
-          if (!hasVipAccessNow()) {
-            showToast("Movie control is only for Special VIP IDs");
-            return;
-          }
+          updateMovieDrawerLabels();
           openDrawer("drawer-screen");
         };
       }
