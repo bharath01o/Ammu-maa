@@ -167,20 +167,7 @@
       border: 0;
       display: block;
     }
-    .video-close-btn {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      z-index: 2;
-      background: rgba(15, 23, 42, 0.85);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    
 
     /* Floating Reactions Layer */
     .fx-layer {
@@ -566,6 +553,51 @@
     .rotate-pill.hidden { display: none !important; }
     .hidden { display: none !important; }
 
+    .land-prompt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      background: rgba(5, 9, 20, 0.92);
+      backdrop-filter: blur(12px);
+      text-align: center;
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    .land-prompt-overlay.hidden { display: none !important; }
+    .land-icon {
+      font-size: 2.8rem;
+      animation: tiltPhone 1.8s ease-in-out infinite;
+    }
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+    .land-btn {
+      background: linear-gradient(135deg, #ec4899, #f43f5e);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(236, 72, 153, 0.4);
+    }
+    .land-skip {
+      background: transparent;
+      border: 0;
+      color: #94a3b8;
+      font-size: 0.76rem;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -631,6 +663,14 @@
       </div>
     </div>
   </div>
+    <!-- Tap-for-Landscape Fullscreen Prompt (Android Chrome safe) -->
+  <div class="land-prompt-overlay hidden" id="land-prompt-overlay">
+    <div class="land-icon">📱</div>
+    <h2 style="margin:0;font-family:Georgia,serif;font-size:1.2rem;">Enter Landscape Fullscreen</h2>
+    <p style="margin:0;max-width:290px;font-size:0.8rem;color:#cbd5e1;">Tap anywhere to lock your screen sideways for the full 3D Party Room view.</p>
+    <button type="button" class="land-btn" id="btn-land-go">↻ Switch to Landscape</button>
+    <button type="button" class="land-skip" id="btn-land-skip">Continue without locking</button>
+  </div>
   <button type="button" class="rotate-pill hidden" id="btn-rotate-landscape">↻ Landscape</button>
   <div id="remote-audio-bin" style="display:none;" aria-hidden="true"></div>
 
@@ -662,7 +702,7 @@
 
   <!-- Synced Big Screen Video Player Overlay -->
   <div class="video-overlay hidden" id="video-overlay">
-    <button type="button" class="video-close-btn" id="btn-close-video">Hide ✕</button>
+    
     <div id="video-slot" style="width:100%;height:100%;"></div>
   </div>
 
@@ -2029,7 +2069,7 @@
           db.ref(`party_rooms/${roomId}/screen`).remove().catch(() => {});
         }
       };
-      document.getElementById("btn-close-video").onclick = () => videoOverlay.classList.add("hidden");
+      /* Hide button removed per user request (Stop Movie lives inside Add Movie drawer) */
 
       // Chat form
       document.getElementById("chat-form").addEventListener("submit", e => {
@@ -3195,26 +3235,64 @@
         }
       });
 
-      // Always try going Landscape automatically whenever Party Room opens!
-      async function autoLandscapeOnOpen() {
+      // === v82: Reliable Auto-Landscape Fullscreen (Android Chrome gesture-safe) ===
+      let userSkippedLandscape = false;
+      const landOverlay = document.getElementById("land-prompt-overlay");
+
+      async function forceLandscapeNow() {
         try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen().catch(() => {});
+          const el = document.documentElement;
+          if (!document.fullscreenElement) {
+            if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
           }
           if (screen.orientation && screen.orientation.lock) {
             await screen.orientation.lock("landscape").catch(() => {});
+          } else if (screen.lockOrientation) {
+            screen.lockOrientation("landscape");
           }
         } catch (e) {}
+        setTimeout(syncLandscapePrompt, 180);
+      }
+
+      function syncLandscapePrompt() {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const avatarOpen = avatarModal && !avatarModal.classList.contains("hidden");
+        const gateOpen = gateOverlay && !gateOverlay.classList.contains("hidden");
+        if (landOverlay) {
+          const shouldShow = isPortrait && !userSkippedLandscape && !avatarOpen && !gateOpen;
+          landOverlay.classList.toggle("hidden", !shouldShow);
+        }
         updateRotateHint();
       }
-      // Run immediately on open + on first user tap if Android Chrome requires a gesture
+
+      if (landOverlay) {
+        landOverlay.addEventListener("click", (e) => {
+          if (e.target && e.target.id === "btn-land-skip") return;
+          forceLandscapeNow();
+        });
+      }
+      const landGoBtn = document.getElementById("btn-land-go");
+      if (landGoBtn) landGoBtn.onclick = (e) => { e.stopPropagation(); forceLandscapeNow(); };
+      const landSkipBtn = document.getElementById("btn-land-skip");
+      if (landSkipBtn) {
+        landSkipBtn.onclick = (e) => {
+          e.stopPropagation();
+          userSkippedLandscape = true;
+          if (landOverlay) landOverlay.classList.add("hidden");
+          updateRotateHint();
+        };
+      }
+
+      function autoLandscapeOnOpen() {
+        forceLandscapeNow();
+        syncLandscapePrompt();
+      }
+      window.addEventListener("resize", syncLandscapePrompt);
+      window.addEventListener("orientationchange", () => setTimeout(syncLandscapePrompt, 200));
+      document.addEventListener("fullscreenchange", syncLandscapePrompt);
+      // Try immediately on load + keep portrait tap-to-rotate ready
       autoLandscapeOnOpen();
-      const firstGestureLand = () => {
-        if (window.innerHeight > window.innerWidth) {
-          autoLandscapeOnOpen();
-        }
-      };
-      window.addEventListener("pointerdown", firstGestureLand, { once: true, capture: true });
 
       // Update Movie button visibility & Special VIP Room styling on every connect / room switch
       function hasVipAccessNow() {
