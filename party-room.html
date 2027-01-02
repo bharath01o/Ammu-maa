@@ -1347,7 +1347,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=113",
+          glbUrl: "./woman.glb?v=114",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1358,7 +1358,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=113",
+          glbUrl: "./woman.glb?v=114",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1369,7 +1369,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=113",
+          glbUrl: "./man.glb?v=114",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1380,7 +1380,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=113",
+          glbUrl: "./man.glb?v=114",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -2188,13 +2188,13 @@
               const squash = 1 + Math.sin(beat * 2) * 0.035;
               wrap.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
             } else if (p === "walk") {
-              const step = t * 8.6;
+              const step = t * 6.4;
               const half = Math.sin(step * 0.5);
               wrap.position.x = 0;
-              wrap.position.y = Math.abs(Math.sin(step)) * 0.095;
-              wrap.rotation.x = 0.11 + Math.abs(Math.sin(step)) * 0.03;
-              wrap.rotation.y = half * 0.15;
-              wrap.rotation.z = half * 0.065;
+              wrap.position.y = Math.abs(Math.sin(step)) * 0.032;
+              wrap.rotation.x = 0.04;
+              wrap.rotation.y = half * 0.06;
+              wrap.rotation.z = half * 0.02;
               wrap.scale.set(1, 1, 1);
             } else if (p === "sit") {
               wrap.position.x = 0;
@@ -4184,6 +4184,16 @@
           }
         });
 
+        // v114: Auto-join voice lobby as listener (speaking:false) so 1-side Mic ON can be HEARD by everyone!
+        voiceMemberRef = db.ref(`party_rooms/${chId}/voice_members/${currentUser.uid}`);
+        voiceMemberRef.onDisconnect().remove();
+        voiceMemberRef.set({
+          name: myName,
+          room: activeRoomKey,
+          speaking: !!micActive,
+          ts: Date.now()
+        }).catch(() => {});
+
         // Watch active voice members in THIS group's global lobby (works across ALL 5 rooms!)
         if (voiceMembersListenerRef) {
           try { voiceMembersListenerRef.off(); } catch (e) {}
@@ -4195,11 +4205,15 @@
           for (const uid of Array.from(peerConns.keys())) {
             if (!val[uid]) cleanupVoicePeer(uid);
           }
-          // Connect to all active speakers (lexicographically smaller UID sends initial offer)
+          // Speaker connects to ALL peers in the lobby (both speakers AND listeners with Mic OFF!)
           if (micActive) {
             Object.keys(val).forEach(uid => {
-              if (uid !== currentUser.uid && !peerConns.has(uid)) {
-                if (String(currentUser.uid) < String(uid)) {
+              if (uid === currentUser.uid) return;
+              const existingPc = peerConns.get(uid);
+              const peerSpeaking = !!(val[uid] && val[uid].speaking);
+              if (!existingPc) {
+                // If peer is only listening, WE always initiate; if both speak, smaller UID initiates (zero glare)
+                if (!peerSpeaking || String(currentUser.uid) < String(uid)) {
                   createPeerConn(uid, true);
                 }
               }
@@ -4356,16 +4370,17 @@
             attachVoiceSignaling();
             voiceMemberRef = db.ref(`party_rooms/${chId}/voice_members/${currentUser.uid}`);
             voiceMemberRef.onDisconnect().remove();
-            await voiceMemberRef.set({ name: myName, room: activeRoomKey, ts: Date.now() }).catch(() => {});
+            await voiceMemberRef.set({ name: myName, room: activeRoomKey, speaking: true, ts: Date.now() }).catch(() => {});
             const snap = await db.ref(`party_rooms/${chId}/voice_members`).once("value");
             const val = snap.val() || {};
             const others = Object.keys(val).filter(uid => uid !== currentUser.uid);
             others.forEach(uid => {
               const existingPc = peerConns.get(uid);
+              const peerSpeaking = !!(val[uid] && val[uid].speaking);
               if (existingPc) {
                 attachLocalMicTracks(existingPc);
                 sendVoiceOffer(uid, existingPc);
-              } else if (String(currentUser.uid) < String(uid)) {
+              } else if (!peerSpeaking || String(currentUser.uid) < String(uid)) {
                 createPeerConn(uid, true);
               }
             });
@@ -4397,11 +4412,19 @@
           localMicStream.getTracks().forEach(t => t.stop());
           localMicStream = null;
         }
-        Array.from(peerConns.keys()).forEach(uid => cleanupVoicePeer(uid));
-        if (voiceMemberRef) { voiceMemberRef.remove().catch(() => {}); voiceMemberRef = null; }
-        const bin = document.getElementById("remote-audio-bin");
-        if (bin) bin.innerHTML = "";
-        blockedAudios.clear();
+        // Detach outgoing mic track on existing PCs while KEEPING incoming audio so we still hear others!
+        peerConns.forEach(pc => {
+          try {
+            (pc.getSenders ? pc.getSenders() : []).forEach(s => {
+              if (s.track && s.track.kind === "audio") {
+                s.replaceTrack(null).catch(() => {});
+              }
+            });
+          } catch (e) {}
+        });
+        if (voiceMemberRef) {
+          voiceMemberRef.set({ name: myName, room: activeRoomKey, speaking: false, ts: Date.now() }).catch(() => {});
+        }
         updateMicButtonLabel();
         syncMyPlayer(true);
       }
