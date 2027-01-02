@@ -185,6 +185,7 @@
       box-shadow: none !important;
     }
     .video-fs-btn {
+      display: none;
       position: absolute;
       top: 10px;
       right: 10px;
@@ -200,6 +201,7 @@
       backdrop-filter: blur(8px);
       -webkit-tap-highlight-color: transparent;
     }
+    .video-overlay.is-fullscreen .video-fs-btn { display: inline-flex; }
     .video-fs-btn:active { transform: scale(0.95); }
     
 
@@ -739,6 +741,7 @@
       <button type="button" class="hud-pill" id="btn-top-movie" style="background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;border-color:transparent;font-weight:800;">📺 Add Movie</button>
       <button type="button" class="hud-pill hidden" id="btn-top-disco-song" style="background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;border-color:transparent;font-weight:800;">🎵 DJ Song</button>
       <button type="button" class="hud-pill" id="btn-cam-toggle">🎥 View</button>
+      <button type="button" class="hud-pill" id="btn-top-settings" aria-label="Settings" title="Settings" style="padding:6px 10px;font-size:0.95rem;">⚙️</button>
     </div>
   </header>
 
@@ -798,6 +801,26 @@
       <button type="button" class="opt-chip" data-react="😂">😂 Laugh</button>
       <button type="button" class="opt-chip" data-react="👏">👏 Clap</button>
       <button type="button" class="opt-chip" data-react="🍿">🍿 Popcorn</button>
+    </div>
+  </div>
+
+  <!-- Settings Drawer (v120) -->
+  <div class="drawer hidden" id="drawer-settings">
+    <div class="drawer-head">
+      <h3 class="drawer-title">⚙️ Settings</h3>
+      <button type="button" class="drawer-close" data-close-drawer="1">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;">
+      <label for="settings-name-input" style="font-size:0.74rem;font-weight:700;color:#cbd5e1;">Your Name</label>
+      <div class="drawer-input-row">
+        <input type="text" class="drawer-input" id="settings-name-input" maxlength="18" placeholder="Enter your name…" />
+        <button type="button" class="drawer-send" id="btn-settings-save-name">Save</button>
+      </div>
+    </div>
+    <div class="chip-grid" style="margin-top:4px;">
+      <button type="button" class="opt-chip" id="btn-settings-char" style="background:rgba(168,85,247,0.22);border-color:rgba(168,85,247,0.55);color:#e9d5ff;font-weight:800;">🧍 Change Character</button>
+      <button type="button" class="opt-chip" id="btn-settings-voice-mute" style="background:rgba(56,189,248,0.2);border-color:rgba(56,189,248,0.5);color:#bae6fd;font-weight:800;">🔊 Voice On</button>
+      <button type="button" class="opt-chip" id="btn-settings-mic" style="background:rgba(34,197,94,0.18);border-color:rgba(34,197,94,0.5);color:#bbf7d0;font-weight:800;">🎙️ Mic Off</button>
     </div>
   </div>
 
@@ -1368,7 +1391,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=119",
+          glbUrl: "./man.glb?v=122",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1379,7 +1402,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=119",
+          glbUrl: "./man.glb?v=122",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -2865,10 +2888,17 @@
           }
         });
 
-        // Live chat sync
+        // v122: Live chat starts EMPTY only on fresh entry/re-entry (ALL IDs); switching rooms preserves session chat!
+        window.__chatJoinTs = Date.now();
+        window.__seenChatKeys = new Set();
+        chatList.innerHTML = "";
         roomRef.child("chat").orderByChild("ts").limitToLast(30).on("child_added", snap => {
           const c = snap.val();
           if (!c || !c.text) return;
+          if ((c.ts || 0) < (window.__chatJoinTs || 0)) return;
+          const k = roomId + ":" + (snap.key || (c.ts + "_" + c.text));
+          if (window.__seenChatKeys.has(k)) return;
+          window.__seenChatKeys.add(k);
           appendChatMsg(c.name || "Guest", c.text);
           if (c.ts && Date.now() - c.ts < 10000) {
             if (c.uid === user.uid) showAvatarBubble(myAvatar, c.text);
@@ -3746,7 +3776,8 @@
         }
         remoteAvatars.forEach(av => scene.remove(av));
         remoteAvatars.clear();
-        chatList.innerHTML = "";
+        // v122: Switching rooms keeps your session chat! (Only re-entry/refresh clears chat.)
+        if (!window.__chatJoinTs) window.__chatJoinTs = Date.now();
         embedVideoUrl("");
 
         applyRoomVisuals(roomKey);
@@ -3799,9 +3830,14 @@
             const r = snap.val();
             if (r && r.emoji && (!r.ts || Date.now() - r.ts < 8000)) spawnFloatingReaction(r.emoji);
           });
+          if (!window.__seenChatKeys) window.__seenChatKeys = new Set();
           roomRefCurrent.child("chat").orderByChild("ts").limitToLast(30).on("child_added", snap => {
             const c = snap.val();
             if (!c || !c.text) return;
+            if ((c.ts || 0) < (window.__chatJoinTs || 0)) return;
+            const k = roomId + ":" + (snap.key || (c.ts + "_" + c.text));
+            if (window.__seenChatKeys.has(k)) return;
+            window.__seenChatKeys.add(k);
             appendChatMsg(c.name || "Guest", c.text);
             if (c.ts && Date.now() - c.ts < 10000) {
               if (c.uid === currentUser.uid) showAvatarBubble(myAvatar, c.text);
@@ -4124,6 +4160,7 @@
       // === Live Mic Voice Chat v104 (WebRTC P2P + TURN + ICE Queue + Plain SDP + Autoplay Unlock) ===
       let localMicStream = null;
       let micActive = false;
+      let voiceMutedAll = false;
       let micAudioCtx = null;
       let micMeterRaf = null;
       let voiceStatusTimer = null;
@@ -4152,7 +4189,9 @@
             credential: "openrelayproject"
           }
         ],
-        iceCandidatePoolSize: 4
+        iceCandidatePoolSize: 8,
+        bundlePolicy: "max-bundle",
+        rtcpMuxPolicy: "require"
       };
       let voiceSignalRef = null;
       let voiceSignalChId = null;
@@ -4163,13 +4202,22 @@
         return hasVipAccessNow() ? "private_voice_lobby" : "public_voice_lobby";
       }
 
+      function boostOpusClarity(sdp) {
+        if (!sdp) return sdp;
+        return String(sdp).replace(
+          /a=fmtp:(\d+) minptime=10;useinbandfec=1/g,
+          "a=fmtp:$1 minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=48000;stereo=0;cbr=0"
+        );
+      }
+
       function serializeSdp(desc) {
         if (!desc) return null;
-        return { type: String(desc.type || ""), sdp: String(desc.sdp || "") };
+        return { type: String(desc.type || ""), sdp: boostOpusClarity(desc.sdp || "") };
       }
 
       function unlockBlockedVoiceAudio() {
         if (blockedAudios.size === 0) return;
+        if (voiceMutedAll) return;
         blockedAudios.forEach(aud => {
           aud.muted = false;
           aud.volume = 1.0;
@@ -4313,6 +4361,11 @@
                 await pc.setRemoteDescription(ansDesc);
                 flushIceCandidates(remoteUid, pc);
               }
+            } else if (msg.type === "request_offer") {
+              if (micActive) {
+                attachLocalMicTracks(pc);
+                sendVoiceOffer(remoteUid, pc);
+              }
             } else if (msg.type === "ice" && msg.candidate) {
               if (pc.remoteDescription && pc.remoteDescription.type) {
                 await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(err => {
@@ -4352,20 +4405,26 @@
           for (const uid of Array.from(peerConns.keys())) {
             if (!val[uid]) cleanupVoicePeer(uid);
           }
-          // Speaker connects to ALL peers in the lobby (both speakers AND listeners with Mic OFF!)
-          if (micActive) {
-            Object.keys(val).forEach(uid => {
-              if (uid === currentUser.uid) return;
-              const existingPc = peerConns.get(uid);
-              const peerSpeaking = !!(val[uid] && val[uid].speaking);
+          // v121: Speaker connects to ALL peers; Listener auto-requests offer from any already-live speaker!
+          Object.keys(val).forEach(uid => {
+            if (uid === currentUser.uid) return;
+            const existingPc = peerConns.get(uid);
+            const peerSpeaking = !!(val[uid] && val[uid].speaking);
+            if (micActive) {
               if (!existingPc) {
-                // If peer is only listening, WE always initiate; if both speak, smaller UID initiates (zero glare)
                 if (!peerSpeaking || String(currentUser.uid) < String(uid)) {
                   createPeerConn(uid, true);
                 }
               }
-            });
-          }
+            } else if (peerSpeaking && !existingPc) {
+              // Wait briefly for speaker's offer; if not connected in 1.6s, nudge speaker!
+              setTimeout(() => {
+                if (!micActive && !peerConns.has(uid)) {
+                  sendVoiceSignal(uid, { type: "request_offer" });
+                }
+              }, 1600);
+            }
+          });
           updateMicButtonLabel();
         });
       }
@@ -4466,8 +4525,8 @@
           }
           const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
           aud.srcObject = stream;
-          aud.muted = false;
-          aud.volume = 1.0;
+          aud.muted = !!voiceMutedAll;
+          aud.volume = voiceMutedAll ? 0 : 1.0;
           aud.play().then(() => {
             blockedAudios.delete(aud);
             updateMicButtonLabel();
@@ -4501,7 +4560,9 @@
             audio: {
               echoCancellation: true,
               noiseSuppression: true,
-              autoGainControl: true
+              autoGainControl: true,
+              sampleRate: 48000,
+              channelCount: 1
             },
             video: false
           });
@@ -5491,7 +5552,91 @@
         }
       };
 
-      document.getElementById("btn-mic").onclick = toggleLiveMic;
+      // === v120: Settings Drawer (Name, Character, Voice Mute/On, Mic On/Off) ===
+      function syncSettingsUI() {
+        const nameInp = document.getElementById("settings-name-input");
+        if (nameInp && document.activeElement !== nameInp) nameInp.value = myName || "";
+        const muteBtn = document.getElementById("btn-settings-voice-mute");
+        if (muteBtn) {
+          muteBtn.textContent = voiceMutedAll ? "🔇 Voice Muted" : "🔊 Voice On";
+          muteBtn.style.background = voiceMutedAll ? "rgba(244,63,94,0.22)" : "rgba(56,189,248,0.2)";
+          muteBtn.style.borderColor = voiceMutedAll ? "rgba(244,63,94,0.55)" : "rgba(56,189,248,0.5)";
+          muteBtn.style.color = voiceMutedAll ? "#fecdd3" : "#bae6fd";
+        }
+        const micBtn = document.getElementById("btn-settings-mic");
+        if (micBtn) {
+          micBtn.textContent = micActive ? "🎙️ Mic Live" : "🎙️ Mic Off";
+          micBtn.style.background = micActive ? "rgba(34,197,94,0.34)" : "rgba(34,197,94,0.14)";
+        }
+      }
+      function applyVoiceMuteAll(muted) {
+        voiceMutedAll = !!muted;
+        const bin = document.getElementById("remote-audio-bin");
+        if (bin) {
+          bin.querySelectorAll("audio").forEach(aud => {
+            aud.muted = voiceMutedAll;
+            aud.volume = voiceMutedAll ? 0 : 1.0;
+            if (!voiceMutedAll) aud.play().catch(() => {});
+          });
+        }
+        syncSettingsUI();
+        showToast(voiceMutedAll ? "🔇 Others' voice muted" : "🔊 Voice audio unmuted");
+      }
+
+      const topSettingsBtn = document.getElementById("btn-top-settings");
+      if (topSettingsBtn) {
+        topSettingsBtn.onclick = () => {
+          syncSettingsUI();
+          openDrawer("drawer-settings");
+        };
+      }
+      const saveNameBtn = document.getElementById("btn-settings-save-name");
+      if (saveNameBtn) {
+        saveNameBtn.onclick = () => {
+          const inp = document.getElementById("settings-name-input");
+          const clean = (inp ? inp.value : "").trim().slice(0, 18);
+          if (!clean) { showToast("Enter a name first"); return; }
+          myName = clean;
+          if (myAvatar && myAvatar.userData && myAvatar.userData.label) {
+            myAvatar.remove(myAvatar.userData.label);
+            const sp = makeNameSprite(myName, isPrivateVip);
+            sp.position.y = 2.48;
+            myAvatar.add(sp);
+            myAvatar.userData.label = sp;
+          }
+          try {
+            const k = "ammu_party_char_locked_v77_" + ((currentUser && currentUser.uid) ? currentUser.uid : "guest");
+            const saved = JSON.parse(localStorage.getItem(k) || "{}");
+            saved.name = myName;
+            localStorage.setItem(k, JSON.stringify(saved));
+          } catch (e) {}
+          syncMyPlayer(true);
+          if (voiceMemberRef) {
+            voiceMemberRef.update({ name: myName, ts: Date.now() }).catch(() => {});
+          }
+          showToast(`Name updated to "${myName}"`);
+        };
+      }
+      const settingsCharBtn = document.getElementById("btn-settings-char");
+      if (settingsCharBtn) {
+        settingsCharBtn.onclick = () => {
+          drawers.forEach(d => d.classList.add("hidden"));
+          if (typeof openAvatarPicker === "function") openAvatarPicker();
+        };
+      }
+      const settingsMuteBtn = document.getElementById("btn-settings-voice-mute");
+      if (settingsMuteBtn) {
+        settingsMuteBtn.onclick = () => applyVoiceMuteAll(!voiceMutedAll);
+      }
+      const settingsMicBtn = document.getElementById("btn-settings-mic");
+      if (settingsMicBtn) {
+        settingsMicBtn.onclick = async () => {
+          await toggleLiveMic();
+          syncSettingsUI();
+        };
+      }
+
+      document.getElementById("btn-mic").onclick = async () => { await toggleLiveMic(); syncSettingsUI(); };
       window.addEventListener("beforeunload", () => { stopVoiceChat(); closeMovieStream(); });
 
     })();
