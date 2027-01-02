@@ -1348,7 +1348,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=115",
+          glbUrl: "./woman.glb?v=116",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1359,7 +1359,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=115",
+          glbUrl: "./woman.glb?v=116",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1370,7 +1370,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=115",
+          glbUrl: "./man.glb?v=116",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1381,7 +1381,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=115",
+          glbUrl: "./man.glb?v=116",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -1947,33 +1947,57 @@
           }
         });
 
-        // Normalize scale cleanly from raw geometry bounds (avoid double-scaling cm models!)
+        // v116: Normalize height & ground feet using TRUE world-space Box3 (handles Z-up, rotated & quantized GLBs!)
         clonedScene.rotation.y = preset.glbYaw || 0;
         clonedScene.scale.set(1, 1, 1);
         clonedScene.position.set(0, 0, 0);
         clonedScene.updateMatrixWorld(true);
         try {
-          let minY = Infinity, maxY = -Infinity;
+          const box = new THREE.Box3();
+          const corner = new THREE.Vector3();
           clonedScene.traverse((obj) => {
             if (!obj.isMesh || !obj.visible || !obj.geometry) return;
             const g = obj.geometry;
             if (!g.boundingBox) g.computeBoundingBox();
             if (!g.boundingBox) return;
-            const bb = g.boundingBox;
-            if (isFinite(bb.min.y) && bb.min.y < minY) minY = bb.min.y;
-            if (isFinite(bb.max.y) && bb.max.y > maxY) maxY = bb.max.y;
+            const b = g.boundingBox;
+            for (const x of [b.min.x, b.max.x]) {
+              for (const y of [b.min.y, b.max.y]) {
+                for (const z of [b.min.z, b.max.z]) {
+                  corner.set(x, y, z).applyMatrix4(obj.matrixWorld);
+                  box.expandByPoint(corner);
+                }
+              }
+            }
           });
-          const rawH = maxY - minY;
+          const rawH = box.max.y - box.min.y;
+          const targetH = 1.78;
           let targetScale = preset.glbScale || 1.0;
-          if (rawH > 0.05 && isFinite(rawH)) {
-            targetScale = 1.88 / rawH;
+          if (rawH > 0.01 && isFinite(rawH)) {
+            targetScale = targetH / rawH;
           }
           clonedScene.scale.set(targetScale, targetScale, targetScale);
-          if (isFinite(minY)) {
-            clonedScene.position.y = -minY * targetScale;
+          clonedScene.updateMatrixWorld(true);
+          // Recompute final world-space bottom Y so feet sit FLAT on y = 0 right on the floor!
+          const finalBox = new THREE.Box3();
+          clonedScene.traverse((obj) => {
+            if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+            const b = obj.geometry.boundingBox;
+            if (!b) return;
+            for (const x of [b.min.x, b.max.x]) {
+              for (const y of [b.min.y, b.max.y]) {
+                for (const z of [b.min.z, b.max.z]) {
+                  corner.set(x, y, z).applyMatrix4(obj.matrixWorld);
+                  finalBox.expandByPoint(corner);
+                }
+              }
+            }
+          });
+          if (isFinite(finalBox.min.y)) {
+            clonedScene.position.y = -finalBox.min.y;
           }
           clonedScene.updateMatrixWorld(true);
-          console.log("GLB mounted:", preset.id, "rawH:", rawH.toFixed(2), "scale:", targetScale.toFixed(5), "posY:", clonedScene.position.y.toFixed(3));
+          console.log("GLB mounted v116:", preset.id, "rawH:", rawH.toFixed(3), "scale:", targetScale.toFixed(5), "posY:", clonedScene.position.y.toFixed(3));
         } catch (e) {
           console.warn("GLB normalize error:", e);
         }
