@@ -10477,13 +10477,13 @@ function initPartyRoomV72() {
         const fbUser = (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser : null;
         localStorage.setItem("ammu_party_handoff_v74", JSON.stringify({
           isSpecial: !isNorm,
-          email: (fbUser && fbUser.email) ? String(fbUser.email).toLowerCase() : (typeof currentAuthEmail !== "undefined" && currentAuthEmail ? String(currentAuthEmail).toLowerCase() : ""),
+          email: (fbUser && fbUser.email) ? String(fbUser.email).toLowerCase() : String(localStorage.getItem("ammu_device_user_email_v1") || "").toLowerCase(),
           name: (fbUser && fbUser.displayName) ? String(fbUser.displayName).split(" ")[0] : "",
           uid: (fbUser && fbUser.uid) ? String(fbUser.uid) : "",
           ts: Date.now()
         }));
       } catch (err) {}
-      window.location.href = "party-room.html?v=110";
+      window.location.href = "party-room.html?v=111";
     }
   });
 
