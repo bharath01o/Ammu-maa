@@ -1368,7 +1368,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=117",
+          glbUrl: "./man.glb?v=119",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1379,7 +1379,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=117",
+          glbUrl: "./man.glb?v=119",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -2416,29 +2416,41 @@
         u.legR.position.y = 0.77;
 
         if (p === "walk") {
-          const w = t * 6.8;
+          // v119: Natural, smooth, energetic walk cycle with counter-twist, lean & phase-offset knees
+          const w = t * 7.6;
           const stride = Math.sin(w);
           const opp = -stride;
+          const liftL = Math.max(0, Math.sin(w + 0.72));
+          const liftR = Math.max(0, Math.sin(w + Math.PI + 0.72));
+          const bob = (Math.sin(w * 2 - 0.5) * 0.5 + 0.5) * 0.048;
+          const sway = Math.sin(w) * 0.022;
           if (rig) {
-            rig.position.x = 0;
-            rig.position.y = Math.abs(Math.sin(w)) * 0.036;
-            rig.rotation.y = stride * 0.06;
-            rig.rotation.z = 0;
+            rig.position.x = sway;
+            rig.position.y = bob;
+            rig.rotation.x = 0.075 + Math.sin(w * 2) * 0.012;
+            rig.rotation.y = stride * 0.09;
+            rig.rotation.z = stride * 0.032;
           }
-          u.torso.rotation.z = 0;
-          u.head.rotation.x = 0;
-          u.head.rotation.z = 0;
+          u.torso.position.y = 1.00 + bob * 0.15;
+          u.torso.rotation.z = -stride * 0.045;
+          u.head.position.y = 1.56 + bob * 0.22;
+          u.head.rotation.x = -0.055 + Math.sin(w * 2) * 0.025;
+          u.head.rotation.y = -stride * 0.055;
+          u.head.rotation.z = -stride * 0.022;
 
-          u.legL.rotation.set(stride * 0.50, 0, 0);
-          u.legR.rotation.set(opp * 0.50, 0, 0);
-          if (shinL) shinL.rotation.x = Math.max(0, -stride) * 0.55;
-          if (shinR) shinR.rotation.x = Math.max(0, -opp) * 0.55;
+          // Smooth thigh stride + delayed knee bend on swing phase
+          u.legL.rotation.set(stride * 0.62, 0, -0.02);
+          u.legR.rotation.set(opp * 0.62, 0, 0.02);
+          if (shinL) shinL.rotation.x = liftL * 0.78 + 0.05;
+          if (shinR) shinR.rotation.x = liftR * 0.78 + 0.05;
 
-          u.armL.rotation.set(opp * 0.45, 0, -0.14);
-          u.armR.rotation.set(stride * 0.45, 0, 0.14);
-          if (foreL) foreL.rotation.x = -0.22 - Math.max(0, stride) * 0.26;
-          if (foreR) foreR.rotation.x = -0.22 - Math.max(0, opp) * 0.26;
+          // Opposite natural arm swing with soft elbow follow-through
+          u.armL.rotation.set(opp * 0.56, stride * 0.06, -0.17 - Math.max(0, opp) * 0.05);
+          u.armR.rotation.set(stride * 0.56, -stride * 0.06, 0.17 + Math.max(0, stride) * 0.05);
+          if (foreL) foreL.rotation.x = -0.18 - Math.max(0, opp) * 0.42;
+          if (foreR) foreR.rotation.x = -0.18 - Math.max(0, stride) * 0.42;
         } else if (p === "dance") {
+          if (rig) rig.rotation.x = 0;
           const beat = t * 6.283; // ~120 BPM
           const sway = Math.sin(beat * 0.5);
           const bounce = Math.abs(Math.sin(beat)) * 0.06;
@@ -5241,12 +5253,43 @@
       };
       applyMovieLibraryOwnerUI();
 
-      // === v89: Disco Club DJ Music Player (Audio Link, YouTube Link, or Local MP3!) ===
+      // === v118: Disco Club DJ Fast Real-Time Sync (Exact Timestamp Seek + Autoplay Unlock + Stop/Pause Sync) ===
       const discoAudio = document.getElementById("disco-audio-el");
       const discoNowEl = document.getElementById("disco-now-playing");
       const discoYtSlot = document.getElementById("disco-yt-slot");
       let discoMp3BlobUrl = null;
       let lastDiscoSongKey = "";
+      let discoBlockedByAutoplay = false;
+      let discoListenerRef = null;
+      let discoListenerRoomId = null;
+      let latestDiscoState = null;
+
+      function getDiscoRoomId() {
+        return hasVipAccessNow() ? "private_disco" : "disco";
+      }
+
+      function unlockDiscoAudio() {
+        if (!discoBlockedByAutoplay || !discoAudio || !discoAudio.src) return;
+        discoAudio.play().then(() => {
+          discoBlockedByAutoplay = false;
+          if (latestDiscoState && latestDiscoState.playing !== false) {
+            const elapsed = getDiscoElapsedSec(latestDiscoState);
+            if (isFinite(elapsed) && elapsed > 1 && Math.abs((discoAudio.currentTime || 0) - elapsed) > 1.5) {
+              try { discoAudio.currentTime = elapsed; } catch (err) {}
+            }
+          }
+        }).catch(() => {});
+      }
+      document.addEventListener("pointerdown", unlockDiscoAudio, { passive: true });
+      document.addEventListener("touchend", unlockDiscoAudio, { passive: true });
+
+      function getDiscoElapsedSec(st) {
+        if (!st) return 0;
+        const basePos = Number(st.pos || 0);
+        if (st.playing === false) return Math.max(0, basePos);
+        const dtSec = st.ts ? Math.max(0, (Date.now() - Number(st.ts)) / 1000) : 0;
+        return Math.max(0, basePos + dtSec);
+      }
 
       function showDiscoNow(text) {
         if (!discoNowEl) return;
@@ -5259,46 +5302,106 @@
         }
       }
 
-      function playDiscoSource(url, label, isLocalFile = false) {
+      function playDiscoSource(url, label, isLocalFile = false, startSec = 0, shouldPlay = true) {
         if (!url) return;
+        const safeStart = Math.max(0, Math.floor(Number(startSec) || 0));
         const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
         if (ytMatch && ytMatch[1]) {
-          // Stop HTML5 audio, play YouTube audio/video inside drawer mini-player
+          discoBlockedByAutoplay = false;
           if (discoAudio) { discoAudio.pause(); discoAudio.src = ""; }
           if (discoYtSlot) {
             discoYtSlot.style.display = "block";
-            discoYtSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:0;"></iframe>`;
+            discoYtSlot.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=${shouldPlay ? 1 : 0}&rel=0&playsinline=1&start=${safeStart}" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:0;"></iframe>`;
           }
-          showDiscoNow(`🎵 Playing YouTube: ${label || "DJ Track"}`);
+          showDiscoNow(`🎵 Live YouTube: ${label || "DJ Track"}${safeStart > 0 ? ` (${safeStart}s)` : ""}`);
         } else {
-          // Direct MP3 / audio link or local MP3 blob!
           if (discoYtSlot) { discoYtSlot.innerHTML = ""; discoYtSlot.style.display = "none"; }
           if (discoAudio) {
-            discoAudio.src = url;
+            const needSrc = discoAudio.src !== url;
+            if (needSrc) discoAudio.src = url;
             discoAudio.volume = Number((document.getElementById("disco-vol-slider") || {}).value || 0.85);
-            discoAudio.play().catch(() => showToast("Tap Play / Pause to start audio"));
+            const seekToTarget = () => {
+              if (safeStart > 0 && isFinite(safeStart)) {
+                try { discoAudio.currentTime = safeStart; } catch (e) {}
+              }
+            };
+            if (needSrc) {
+              discoAudio.onloadedmetadata = seekToTarget;
+            } else {
+              seekToTarget();
+            }
+            if (shouldPlay) {
+              discoAudio.play().then(() => {
+                discoBlockedByAutoplay = false;
+              }).catch(() => {
+                discoBlockedByAutoplay = true;
+                showToast("Tap anywhere to hear Disco song 🎵");
+              });
+            } else {
+              discoAudio.pause();
+            }
           }
-          showDiscoNow(`🎵 Now Playing: ${label || "Custom Song"}`);
+          showDiscoNow(`🎵 Live DJ: ${label || "Custom Song"}`);
         }
         // Automatically turn on Dance pose if idle!
-        if (activeRoomKey === "disco" && myPose === "idle") {
+        if (shouldPlay && activeRoomKey === "disco" && myPose === "idle") {
           myPose = "dance";
           myAvatar.userData.pose = "dance";
           const dbBtn = document.getElementById("btn-dance");
           if (dbBtn) dbBtn.classList.add("active");
           syncMyPlayer(true);
         }
-        if (!isLocalFile) showToast(`🎵 DJ Track: ${label || "Playing!"}`);
+        if (!isLocalFile && shouldPlay) showToast(`🎵 DJ Sync: ${label || "Playing live!"}`);
       }
 
       function stopDiscoSong(syncClear = false) {
+        discoBlockedByAutoplay = false;
         if (discoAudio) { discoAudio.pause(); discoAudio.src = ""; }
         if (discoYtSlot) { discoYtSlot.innerHTML = ""; discoYtSlot.style.display = "none"; }
         showDiscoNow("");
         lastDiscoSongKey = "";
+        latestDiscoState = null;
         if (syncClear && db && currentUser && !currentUser._isHandoffStub && !soloMode) {
-          const discoRoomId = hasVipAccessNow() ? "private_disco" : "disco";
-          db.ref(`party_rooms/${discoRoomId}/dj_song`).remove().catch(() => {});
+          db.ref(`party_rooms/${getDiscoRoomId()}/dj_song`).remove().catch(() => {});
+        }
+      }
+
+      function applyIncomingDiscoState(s) {
+        latestDiscoState = s || null;
+        if (activeRoomKey !== "disco") return;
+        if (!s || !s.url) {
+          if (lastDiscoSongKey) {
+            stopDiscoSong(false);
+            showToast("DJ stopped the song");
+          }
+          return;
+        }
+        const elapsed = getDiscoElapsedSec(s);
+        const shouldPlay = s.playing !== false;
+        const key = `${s.url}_${s.ts || ""}_${shouldPlay ? 1 : 0}`;
+        const inp = document.getElementById("disco-song-url");
+        if (inp && inp.value !== s.url) inp.value = s.url;
+        if (key === lastDiscoSongKey) {
+          // Fast drift correction for direct MP3/audio if off by >1.5s
+          if (shouldPlay && discoAudio && discoAudio.src === s.url && !discoAudio.paused && Math.abs((discoAudio.currentTime || 0) - elapsed) > 1.5) {
+            try { discoAudio.currentTime = elapsed; } catch (e) {}
+          }
+          return;
+        }
+        lastDiscoSongKey = key;
+        playDiscoSource(s.url, `Added by ${s.by || "DJ"}`, false, elapsed, shouldPlay);
+      }
+
+      function syncDiscoSongNow() {
+        if (activeRoomKey !== "disco") return;
+        if (latestDiscoState) {
+          lastDiscoSongKey = "";
+          applyIncomingDiscoState(latestDiscoState);
+        } else if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
+          db.ref(`party_rooms/${getDiscoRoomId()}/dj_song`).once("value").then(snap => {
+            lastDiscoSongKey = "";
+            applyIncomingDiscoState(snap.val());
+          }).catch(() => {});
         }
       }
 
@@ -5310,14 +5413,14 @@
         discoPlayUrlBtn.onclick = () => {
           const url = (document.getElementById("disco-song-url").value || "").trim();
           if (!url) { showToast("Paste an MP3 or YouTube link first"); return; }
-          const payload = { url, by: myName || "DJ", ts: Date.now() };
-          lastDiscoSongKey = url + "_" + payload.ts;
-          playDiscoSource(url, `Added by ${payload.by}`, false);
+          const payload = { url, by: myName || "DJ", pos: 0, playing: true, ts: Date.now() };
+          latestDiscoState = payload;
+          lastDiscoSongKey = `${url}_${payload.ts}_1`;
+          playDiscoSource(url, `Added by ${payload.by}`, false, 0, true);
           if (db && currentUser && !currentUser._isHandoffStub && !soloMode) {
-            const discoRoomId = hasVipAccessNow() ? "private_disco" : "disco";
-            db.ref(`party_rooms/${discoRoomId}/dj_song`).set(payload).catch(() => {});
+            db.ref(`party_rooms/${getDiscoRoomId()}/dj_song`).set(payload).catch(() => {});
           }
-          showToast("🎵 Song synced to Disco room!");
+          showToast("🎵 Song synced live to everyone in Disco!");
         };
       }
 
@@ -5330,8 +5433,8 @@
           if (!file) return;
           if (discoMp3BlobUrl) { try { URL.revokeObjectURL(discoMp3BlobUrl); } catch (e) {} }
           discoMp3BlobUrl = URL.createObjectURL(file);
-          playDiscoSource(discoMp3BlobUrl, file.name, true);
-          showToast(`🎵 Playing "${file.name}"`);
+          playDiscoSource(discoMp3BlobUrl, file.name, true, 0, true);
+          showToast(`🎵 Playing "${file.name}" on your device`);
         };
       }
 
@@ -5339,36 +5442,53 @@
       if (discoToggleBtn) {
         discoToggleBtn.onclick = () => {
           if (!discoAudio || !discoAudio.src) { showToast("Play an MP3 or audio link first"); return; }
-          if (discoAudio.paused) discoAudio.play().catch(() => {});
+          const willPlay = discoAudio.paused;
+          if (willPlay) discoAudio.play().catch(() => {});
           else discoAudio.pause();
+          // Sync Play/Pause + exact timestamp live to everyone in Disco!
+          if (latestDiscoState && latestDiscoState.url && db && currentUser && !currentUser._isHandoffStub && !soloMode && discoAudio.src === latestDiscoState.url) {
+            const payload = {
+              ...latestDiscoState,
+              pos: Number((discoAudio.currentTime || 0).toFixed(2)),
+              playing: willPlay,
+              by: myName || "DJ",
+              ts: Date.now()
+            };
+            latestDiscoState = payload;
+            lastDiscoSongKey = `${payload.url}_${payload.ts}_${willPlay ? 1 : 0}`;
+            db.ref(`party_rooms/${getDiscoRoomId()}/dj_song`).set(payload).catch(() => {});
+          }
         };
       }
       const discoStopBtn = document.getElementById("btn-disco-stop");
-      if (discoStopBtn) discoStopBtn.onclick = () => { stopDiscoSong(true); showToast("Song stopped"); };
+      if (discoStopBtn) discoStopBtn.onclick = () => { stopDiscoSong(true); showToast("Song stopped for everyone"); };
 
       const discoVol = document.getElementById("disco-vol-slider");
       if (discoVol) discoVol.oninput = () => { if (discoAudio) discoAudio.volume = Number(discoVol.value); };
 
-      // Sync shared Disco song link within your group (private_disco for Special IDs, disco for Normal IDs)
+      // Sync shared Disco song within your group (private_disco for Special IDs, disco for Normal IDs)
       function bindDiscoSongListener() {
         if (!db || !currentUser || currentUser._isHandoffStub || soloMode) return;
-        const discoRoomId = hasVipAccessNow() ? "private_disco" : "disco";
-        db.ref(`party_rooms/${discoRoomId}/dj_song`).on("value", snap => {
-          if (activeRoomKey !== "disco") return;
-          const s = snap.val();
-          if (!s || !s.url) return;
-          const key = s.url + "_" + (s.ts || "");
-          if (key === lastDiscoSongKey) return;
-          lastDiscoSongKey = key;
-          const inp = document.getElementById("disco-song-url");
-          if (inp) inp.value = s.url;
-          playDiscoSource(s.url, `Added by ${s.by || "DJ"}`, false);
-        });
+        const discoRoomId = getDiscoRoomId();
+        if (discoListenerRef && discoListenerRoomId === discoRoomId) return;
+        if (discoListenerRef) { try { discoListenerRef.off(); } catch (e) {} }
+        discoListenerRoomId = discoRoomId;
+        discoListenerRef = db.ref(`party_rooms/${discoRoomId}/dj_song`);
+        discoListenerRef.on("value", snap => applyIncomingDiscoState(snap.val()));
       }
       const _prevConn89 = connectRoom;
       connectRoom = function(user) {
         _prevConn89(user);
         bindDiscoSongListener();
+        if (activeRoomKey === "disco") syncDiscoSongNow();
+      };
+      const _prevSwitch118 = switchToRoom;
+      switchToRoom = function(roomKey) {
+        _prevSwitch118(roomKey);
+        if (roomKey === "disco") {
+          bindDiscoSongListener();
+          syncDiscoSongNow();
+        }
       };
 
       document.getElementById("btn-mic").onclick = toggleLiveMic;
