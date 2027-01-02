@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1348,7 +1347,7 @@
       const CHAR_PRESETS = {
         girl_yellow: {
           id: "girl_yellow", gender: "girl", label: "Woman · Denim",
-          glbUrl: "./woman.glb?v=110",
+          glbUrl: "./woman.glb?v=111",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x3b2316, jacket: 0x3b6ea5, shorts: 0x2a3345, eyes: 0x22150e },
@@ -1359,7 +1358,7 @@
         },
         girl_pink: {
           id: "girl_pink", gender: "girl", label: "Woman · Rose",
-          glbUrl: "./woman.glb?v=110",
+          glbUrl: "./woman.glb?v=111",
           glbFallbackUrl: "https://assets.babylonjs.com/meshes/HVGirl.glb",
           glbScale: 1.0, glbYaw: 0, isRealistic: true, modelType: "custom_woman",
           styleColors: { head: 0xeab696, body: 0xeab696, hair: 0x24150e, jacket: 0xd96c94, shorts: 0x1f2937, eyes: 0x22150e },
@@ -1370,7 +1369,7 @@
         },
         boy_blue: {
           id: "boy_blue", gender: "boy", label: "Man · Realistic",
-          glbUrl: "./man.glb?v=110",
+          glbUrl: "./man.glb?v=111",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: null,
@@ -1381,7 +1380,7 @@
         },
         boy_red: {
           id: "boy_red", gender: "boy", label: "Man · Warm",
-          glbUrl: "./man.glb?v=110",
+          glbUrl: "./man.glb?v=111",
           glbFallbackUrl: "https://readyplayerme.github.io/visage/male.glb",
           glbScale: 0.01, glbYaw: 0, isRealistic: true, modelType: "custom_man",
           outfitTint: 0xffe4d6,
@@ -2727,6 +2726,8 @@
       document.getElementById("btn-open-react").onclick = () => openDrawer("drawer-react");
       document.getElementById("btn-open-screen").onclick = () => {
         updateMovieDrawerLabels();
+        if (typeof applyMovieLibraryOwnerUI === "function") applyMovieLibraryOwnerUI();
+        if (typeof bindMovieLibraryListener === "function") bindMovieLibraryListener();
         openDrawer("drawer-screen");
       };
       document.getElementById("btn-open-lights").onclick = () => openDrawer("drawer-lights");
@@ -4804,6 +4805,10 @@
           const raw = JSON.parse(localStorage.getItem("ammu_party_handoff_v74") || "null");
           if (raw && raw.email) return raw.email;
         } catch (e) {}
+        try {
+          const savedEmail = localStorage.getItem("ammu_device_user_email_v1");
+          if (savedEmail) return savedEmail;
+        } catch (e) {}
         return "";
       }
 
@@ -5186,4 +5191,3 @@
   </script>
 </body>
 </html>
-```
